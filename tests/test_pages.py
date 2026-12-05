@@ -58,7 +58,8 @@ def test_customer_page_does_not_link_to_admin(client):
 
 
 @pytest.mark.parametrize("name", ["common.js", "app.js", "admin.js", "admin-charts.js", "style.css", "site.css",
-                                  "packages.js", "join.js",
+                                  "packages.js", "join.js", "header.css", "art/logo.svg", "art/logo-light.svg",
+                                  "art/logo-mark.svg",
                                   "photos/hero.jpg", "credits.html"])
 def test_static_files(client, name):
     response = client.get(f"/static/{name}")

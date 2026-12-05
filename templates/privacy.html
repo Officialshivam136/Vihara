@@ -8,7 +8,10 @@
   <link rel="icon" href="/static/icons/app-192.png">
 </head>
 <body>
-  <header class="site"><a class="brand" href="/">{{ business.name }}</a></header>
+  <header class="site">
+    <a class="brand" href="/">{% if business.name == "Vihara" %}<img src="/static/art/logo.svg" alt="Vihara" width="163" height="40">{% else %}{{ business.name }}{% endif %}</a>
+    <a class="back-home" href="/">Back to home</a>
+  </header>
   <main class="reading">
     <h1>Privacy notice</h1>
     <p class="hint">Version {{ version }}</p>

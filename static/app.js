@@ -12,46 +12,55 @@ const HONEYMOON = "honeymoon";
 // for illustration: they are not any vendor's own work.
 const SERVICES = {
   photographer: {
+    icon: "camera",
     short: "Photography", label: "Photography", title: "Photographers", one: "photographer",
     about: "Wedding photography and films of your day.",
     photos: ["photography", "couple", "package-classic"],
   },
   caterer: {
+    icon: "food",
     short: "Catering", label: "Catering & Food", title: "Caterers", one: "caterer",
     about: "Food and service for your guests.",
     photos: ["catering"],
   },
   decorator: {
+    icon: "lamp",
     short: "Decor", label: "Decor & Lighting", title: "Decorators", one: "decorator",
     about: "Mandap, stage, flowers and lighting.",
     photos: ["decor", "decor-2", "package-premium"],
   },
   venue: {
+    icon: "venue",
     short: "Venue", label: "Venues", title: "Venues", one: "venue",
     about: "A place for your celebration.",
     photos: ["venues", "package-royal"],
   },
   makeup: {
+    icon: "brush",
     short: "Makeup", label: "Makeup & Beauty", title: "Makeup Artists", one: "makeup artist",
     about: "Bridal and groom looks for your functions.",
     photos: ["makeup"],
   },
   entertainment: {
+    icon: "music",
     short: "Music", label: "Entertainment", title: "Entertainment", one: "entertainment act",
     about: "Music and performers for your functions.",
     photos: ["entertainment"],
   },
   invites: {
+    icon: "envelope",
     short: "Invites", label: "Invites & Gifting", title: "Invitation Makers", one: "invitation maker",
     about: "Invitations, favors and gifts.",
     photos: ["invites"],
   },
   mehendi: {
+    icon: "sparkle",
     short: "Mehendi", label: "Mehendi", title: "Mehendi Artists", one: "mehendi artist",
     about: "Mehendi for the bride and family.",
     photos: ["mehendi", "more"],
   },
   honeymoon: {
+    icon: "pin",
     short: "Honeymoon", label: "Honeymoon", title: "Honeymoon Partners", one: "honeymoon partner",
     about: "Help with your first trip together.",
     photos: ["honeymoon"],
@@ -463,10 +472,14 @@ function drawHeading() {
     : category ? service(category).label : "All services";
 
   const tabs = [["", "All"], ...state.categories.map((name) => [name, service(name).label])];
-  $("service-tabs").replaceChildren(...tabs.map(([name, label]) => el("a", {
+  const row = $("service-tabs");
+  row.replaceChildren(...tabs.map(([name, label]) => el("a", {
     href: name ? `#/services/${name}` : "#/services",
     "aria-current": name === category ? "page" : "false",
   }, label)));
+  // On a phone the row scrolls sideways: keep the chosen service in view.
+  const current = row.querySelector('[aria-current="page"]');
+  if (current) row.scrollLeft = current.offsetLeft - (row.clientWidth - current.offsetWidth) / 2;
 }
 
 // One vendor per category: once one is ticked, the others are disabled.
@@ -581,16 +594,48 @@ function pickService(category) {
 
 // The services, listed in the Explore menu and again in the footer.
 function drawMenu() {
-  const links = () => state.categories.map((category) =>
-    el("li", {}, el("a", { href: `#/services/${category}` }, service(category).label)));
+  const entry = (href, ...content) => el("li", {}, el("a", { href }, ...content));
   $("explore-menu").replaceChildren(
-    el("li", {}, el("a", { href: "#/services" }, "All services")), ...links());
-  $("foot-service-list").replaceChildren(...links());
+    entry("#/services", icon("bundle"), "All services"),
+    ...state.categories.map((category) => entry(`#/services/${category}`,
+      icon(service(category).icon || "sparkle"), service(category).label)));
+  $("foot-service-list").replaceChildren(...state.categories.map((category) =>
+    entry(`#/services/${category}`, service(category).label)));
 }
 
 function openMenu(open) {
   $("explore-menu").hidden = !open;
   $("nav-services").setAttribute("aria-expanded", String(open));
+}
+
+/* ---------- header ---------- */
+
+const header = document.querySelector("header.site");
+
+// The drop-down menu on phones. Wide screens show its links in the header.
+function openSiteMenu(open) {
+  header.classList.toggle("open", open);
+  $("menu-toggle").setAttribute("aria-expanded", String(open));
+  if (!open) openMenu(false);
+}
+
+// Which header button leads to the page being shown.
+const NAV_FOR = {
+  search: "nav-services",
+  vendor: "nav-services",
+  package: "nav-packages",
+  bundle: "nav-bundle",
+  checkout: "nav-bundle",
+  join: "nav-vendors",
+  lookup: "nav-booking",
+  confirmation: "nav-booking",
+};
+
+function markNav(view) {
+  for (const id of new Set(Object.values(NAV_FOR))) {
+    if (NAV_FOR[view] === id) $(id).setAttribute("aria-current", "page");
+    else $(id).removeAttribute("aria-current");
+  }
 }
 
 /* ---------- vendor page ---------- */
@@ -976,7 +1021,8 @@ function route() {
     $("package-crumb").textContent = pack.name;
     $("package-about").textContent = `${pack.about}. Up to ${inLakh(pack.budget)}.`;
   }
-  openMenu(false);
+  openSiteMenu(false);
+  markNav(view);
 
   for (const name of VIEWS) $(`view-${name}`).hidden = name !== view;
   // The one search bar goes to whichever page needs it.
@@ -1054,18 +1100,35 @@ $("budget").addEventListener("input", () => {
   drawRemaining();
 });
 $("nav-services").addEventListener("click", () => openMenu($("explore-menu").hidden));
+$("menu-toggle").addEventListener("click", () => {
+  openSiteMenu(!header.classList.contains("open"));
+});
 document.addEventListener("click", (event) => {
   if (!event.target.closest(".explore")) openMenu(false);
+  if (!event.target.closest("header.site")) openSiteMenu(false);
 });
 document.addEventListener("keydown", (event) => {
-  if (event.key === "Escape" && !$("explore-menu").hidden) {
+  if (event.key !== "Escape") return;
+  if (!$("explore-menu").hidden) {
     openMenu(false);
     $("nav-services").focus();
+  } else if (header.classList.contains("open")) {
+    openSiteMenu(false);
+    $("menu-toggle").focus();
   }
 });
-$("explore-menu").addEventListener("click", () => openMenu(false));
+// Choosing something closes the menus, even if the page does not change.
+$("site-menu").addEventListener("click", (event) => {
+  if (event.target.closest("a, #nav-packages, #install")) openSiteMenu(false);
+});
+$("nav-booking").addEventListener("click", () => openSiteMenu(false));
+window.matchMedia("(min-width: 960px)").addEventListener("change", () => openSiteMenu(false));
+const shadeHeader = () => header.classList.toggle("scrolled", window.scrollY > 8);
+window.addEventListener("scroll", shadeHeader, { passive: true });
+shadeHeader();
 $("nav-packages").addEventListener("click", () => showOnHome("packages"));
 $("nav-search").addEventListener("click", () => {
+  openSiteMenu(false);
   const focus = () => {
     $("filter-box").open = true;
     if (state.date && state.city) $("find-name").focus();

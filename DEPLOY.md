@@ -3,11 +3,20 @@
 **Live since 2026-12-05 at <https://vihara-in.vercel.app>**, in the Vercel project
 `vihara-in`. (`vihara.vercel.app` belongs to someone else.)
 
-To publish a change, run this in the project folder:
+The project is connected to the GitHub repository: **every push to `main`
+publishes to the live site.** Nothing runs the tests first, so run them yourself:
 
 ```powershell
-vercel --prod
+.venv\Scripts\python -m pytest
+git status                      # check that only what you mean to publish is listed
+git add -A
+git commit -m "What changed"
+git push
 ```
+
+If a deployment fails to build, the previous one stays live. A push to any other
+branch makes a preview copy, which will not work because the settings exist only
+for production.
 
 Keep `"framework": "flask"` in `vercel.json`. Without it a new project serves the
 folder as plain files: the app does not run and the source code can be downloaded.

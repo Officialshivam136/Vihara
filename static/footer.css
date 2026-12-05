@@ -9,9 +9,10 @@
   border-top: 3px solid #d7a752;
 }
 .foot-top { display: grid; gap: 8px 40px; align-items: center; }
-.foot-art { display: block; width: min(100%, 360px); height: auto; margin: 0 auto; }
-.foot-brand { margin: 0; font: 700 2rem var(--serif); color: #fff; }
-.foot-about { margin: 2px 0 20px; }
+.foot-art { display: block; width: min(70%, 360px); height: auto; margin: 0 auto; }
+.foot-brand { margin: 0; }
+.foot-brand img { display: block; width: auto; height: 52px; max-width: 100%; }
+.foot-about { margin: 10px 0 20px; }
 
 .foot-columns { display: grid; grid-template-columns: 1fr 1fr; gap: 20px 16px; }
 .foot-services { grid-column: 1 / -1; grid-row: 2; }

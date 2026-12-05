@@ -3,7 +3,7 @@
    and above all booking data always come fresh from the server. */
 "use strict";
 
-const CACHE = "offline-v9"; // change the number if a file below changes
+const CACHE = "offline-v10"; // change the number if a file below changes
 const OFFLINE = "/static/offline.html";
 const FILES = [OFFLINE, "/static/style.css", "/static/icons/app-192.png"];
 

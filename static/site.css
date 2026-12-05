@@ -19,35 +19,6 @@
 .i-sparkle { --icon: url("art/icon-sparkle.svg"); }
 .i-pencil { --icon: url("art/icon-pencil.svg"); }
 
-/* ---------- header ---------- */
-.customer header.site { row-gap: 2px; }
-@media (min-width: 1080px) {
-  .customer header.site { position: sticky; top: 0; z-index: 5; box-shadow: 0 2px 14px rgb(74 13 33 / 6%); }
-}
-.main-nav { order: 3; display: flex; flex-wrap: wrap; width: 100%; }
-.main-nav .nav-link { padding: 8px 6px; font-size: 0.86rem; white-space: nowrap; }
-.full-label { display: none; }
-.explore { position: relative; }
-.caret { display: inline-block; width: 7px; height: 7px; margin-left: 4px; vertical-align: 2px; border: solid currentcolor; border-width: 0 2px 2px 0; transform: rotate(45deg); }
-.menu { position: absolute; top: 100%; left: 0; z-index: 10; width: 220px; margin: 0; padding: 6px; list-style: none; background: var(--surface); border: 1px solid var(--line); border-radius: 12px; box-shadow: var(--lift); }
-.menu a { display: block; padding: 8px 10px; color: var(--ink); text-decoration: none; border-radius: 8px; }
-.menu a:hover { color: var(--accent); background: var(--accent-soft); }
-.head-actions { display: flex; align-items: center; gap: 8px; }
-.round { display: inline-grid; place-items: center; width: 40px; height: 40px; color: var(--ink); background: none; border: 0; border-radius: 50%; }
-.round:hover { color: var(--accent); background: var(--accent-soft); }
-.signin { display: inline-flex; align-items: center; gap: 8px; min-height: 40px; padding: 6px 14px; font-size: 0.92rem; font-weight: 600; color: #fff; text-decoration: none; white-space: nowrap; background: var(--accent); border-radius: 9px; }
-.signin:hover { background: #55102a; }
-
-/* the smallest phones: keep the header to the brand row and one row of links */
-@media (max-width: 359.98px) {
-  .head-actions { gap: 4px; }
-  .round { width: 34px; }
-  .signin { padding-inline: 9px; font-size: 0.85rem; }
-  .signin .ico { display: none; }
-  .main-nav { justify-content: space-between; }
-  .main-nav .nav-link { padding-inline: 2px; font-size: 0.8rem; }
-}
-
 /* ---------- hero ---------- */
 .hero {
   padding: 200px 0 84px;
@@ -241,7 +212,6 @@ a.outline { margin-top: auto; padding: 6px 12px; text-decoration: none; }
 
 /* ---------- wider screens ---------- */
 @media (min-width: 560px) {
-  .full-label { display: inline; }
   .packages { grid-template-columns: 1fr 1fr; }
 }
 
@@ -278,13 +248,6 @@ a.outline { margin-top: auto; padding: 6px 12px; text-decoration: none; }
   .builder { grid-template-columns: minmax(0, 1fr) 340px; }
 }
 
-@media (min-width: 1080px) {
-  .main-nav { order: 0; width: auto; margin-right: auto; }
-  .main-nav .nav-link { padding: 8px 14px; font-size: 0.95rem; }
-  .customer header.site { flex-wrap: nowrap; gap: 24px; padding-block: 10px; }
-  .customer header.site .brand { margin-right: 20px; }
-}
-
 /* Wide enough for the headline to sit beside the couple. */
 @media (min-width: 760px) {
   .hero {
@@ -304,8 +267,8 @@ a.outline { margin-top: auto; padding: 6px 12px; text-decoration: none; }
   .plan {
     display: block;
     position: sticky;
-    top: 80px;
-    max-height: calc(100vh - 96px);
+    top: 84px;
+    max-height: calc(100vh - 100px);
     overflow: auto;
     padding: 16px;
     background: var(--surface);
@@ -320,3 +283,51 @@ a.outline { margin-top: auto; padding: 6px 12px; text-decoration: none; }
 
 /* where the booking ID was sent */
 .email-note { color: #1e6b34; font-weight: 600; overflow-wrap: anywhere; }
+
+/* ---------- phones: a shorter search card ---------- */
+@media (max-width: 759.98px) {
+  .search { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 8px; }
+  .search .field { padding: 7px 10px; background: var(--page); border: 1px solid var(--line); border-radius: 12px; grid-template-columns: 22px minmax(0, 1fr); column-gap: 8px; }
+  .search .field:first-child, .search button.primary { grid-column: 1 / -1; }
+  .search .field .ico { width: 22px; height: 22px; }
+  .search input:not([type="checkbox"]), .search select { min-height: 30px; border: 0; box-shadow: none; }
+  .search .field:focus-within { border-color: var(--accent); box-shadow: 0 0 0 3px rgb(110 22 49 / 14%); }
+  /* five promises: two, two, and the last across */
+  .promises li:last-child { grid-column: 1 / -1; justify-content: center; }
+  /* the services scroll sideways in one row instead of stacking up */
+  .tabs { position: relative; flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; margin-inline: -16px; padding: 4px 16px; scroll-padding-inline: 16px; }
+  .tabs::-webkit-scrollbar { display: none; }
+  .tabs a { flex: none; white-space: nowrap; padding: 9px 15px; }
+}
+/* the narrowest phones: no pictures beside the two short fields */
+@media (max-width: 419.98px) {
+  .search .field + .field { grid-template-columns: minmax(0, 1fr); }
+  .search .field + .field .ico { display: none; }
+}
+
+/* ---------- vendor cards: adding is the main button ---------- */
+.pick { color: #fff; background: var(--accent); }
+.pick::before { content: ""; width: 16px; height: 16px; background: currentcolor; -webkit-mask: url("art/icon-plus.svg") center / contain no-repeat; mask: url("art/icon-plus.svg") center / contain no-repeat; }
+/* The tick box covers the whole button and is not drawn. */
+.pick input { position: absolute; inset: 0; z-index: 1; width: 100%; height: 100%; opacity: 0; cursor: inherit; }
+.pick:has(input:focus-visible) { outline: 3px solid var(--marigold); outline-offset: 2px; }
+.card.chosen .pick { color: var(--accent-deep); background: #f4d58d; border-color: #b8893e; }
+.card.chosen .pick::before { -webkit-mask-image: url("art/icon-check.svg"); mask-image: url("art/icon-check.svg"); }
+.card.blocked .pick { color: var(--accent); background: var(--surface); }
+.details { color: var(--accent); background: var(--surface); border: 1px solid var(--accent); }
+.details:hover { background: var(--accent-soft); }
+
+/* ---------- things that can be pressed lift a little ---------- */
+.tiles img, .packages img { transition: filter 0.2s; }
+.tiles button:hover img, .packages li:hover img { filter: saturate(1.15) brightness(1.05); }
+.crumbs a:hover, .back:hover { color: var(--accent); text-decoration: underline; }
+.filters summary { min-height: 30px; }
+@media (prefers-reduced-motion: no-preference) {
+  .tiles button, .packages li, .card, .tabs a, .pick, .details, a.outline, button.outline, .band-action { transition: transform 0.18s, box-shadow 0.18s, border-color 0.18s, background-color 0.18s, color 0.18s; }
+  .tiles button:hover, .packages li:hover { transform: translateY(-4px); }
+  .card:hover { box-shadow: 0 10px 28px rgb(74 13 33 / 13%); }
+  .tabs a:hover { transform: translateY(-1px); }
+  .band-action:hover { transform: translateY(-2px); }
+  .tiles button:active, .tabs a:active, .card:not(.blocked) .pick:active, .details:active, a.outline:active, button.outline:active, .band-action:active { transform: scale(0.97); }
+}
+.tabs a:hover { border-color: var(--accent); }

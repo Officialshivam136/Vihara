@@ -180,6 +180,11 @@ replace one, save a JPEG under the same name: 960 x 480 for services, 720 x 400
 for packages, 2400 x 760 for `hero.jpg` and 960 x 620 for `couple.jpg` (the phone
 header).
 
+The header of the family pages is styled by `static/header.css`. Below 960px its
+links sit in a menu behind the three-line button. The logo files are
+`static/art/logo*.svg`; the wordmark is the Rozha One typeface (SIL Open Font
+License) turned into shapes, so no font is downloaded.
+
 The footer of the family pages is one block in `static/index.html`, styled by
 `static/footer.css`. Its 3D mandap is `static/art/footer-mandap.svg`, a drawing
 made for this site. Its list of services comes from the same list as the Explore
