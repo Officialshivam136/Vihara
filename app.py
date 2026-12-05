@@ -15,6 +15,7 @@ from pymongo.errors import DuplicateKeyError, OperationFailure, PyMongoError
 from pymongo.uri_parser import parse_uri
 from werkzeug.exceptions import HTTPException
 
+import accounts
 import db as database
 import housekeeping
 import mailer as mail
@@ -29,7 +30,7 @@ from security import (RateLimiter, SharedRateLimiter, admin_login_from_env, clie
 mimetypes.add_type("application/manifest+json", ".webmanifest")
 
 # Change this date whenever templates/privacy.html changes in substance.
-NOTICE_VERSION = "2026-12-05-2"
+NOTICE_VERSION = "2026-12-05-4"
 BACKUP_DAYS = 30
 STATIC = ROOT / "static"
 
@@ -41,6 +42,8 @@ CHECKS_PER_PHONE = 10  # an hour
 EMAILS_PER_ADDRESSEE = 5  # a day: nobody's inbox can be filled by typing their address
 
 TOO_MANY = "too many requests from your connection: please try again in an hour"
+ACCOUNT_LOOKS_PER_HOUR = 60
+MY_BOOKINGS_SHOWN = 50
 WRONG_KEY_LIMIT = 10
 WRONG_KEY_WINDOW = 15 * 60
 
@@ -104,6 +107,10 @@ def create_app(db=None, commission_percent=None, admin_key=None):
     if online and not business["contact"]:
         raise ValueError("PRIVACY_CONTACT must be set: families need a way to reach you")
     mailer = mail.from_env(online, business["name"])
+    sign_in_service = accounts.from_env()
+    if sign_in_service and mailer is None:
+        # Bookings only keep an email address when we send mail to it.
+        raise ValueError("customer sign-in needs email set up: see set_email.py")
     # Where the links in emails point. Never taken from the request, which the
     # sender controls.
     site = os.environ.get("SITE_URL", "").strip().rstrip("/")
@@ -171,14 +178,22 @@ def create_app(db=None, commission_percent=None, admin_key=None):
             backup_days=BACKUP_DAYS,
             version=NOTICE_VERSION,
             phone_check=phone_check is not None,
+            whatsapp=phone_check is not None and "whatsapp" in phone_check.channels,
             shared_limits=shared,
             application_days=housekeeping.APPLICATION_DAYS,
             email=mailer is not None,
+            accounts=sign_in_service is not None,
         )
 
     @app.get("/api/settings")
     def settings():
         sign_in = {"admin_login": True} if admin_login else {}
+        if sign_in_service:  # both values are meant to be public
+            sign_in["accounts"] = {"publishable_key": sign_in_service.publishable_key,
+                                   "host": sign_in_service.host}
+        # Said only when it is not the usual SMS, so the page can offer the choice.
+        if phone_check is not None and phone_check.channels != ("sms",):
+            sign_in["code_channels"] = list(phone_check.channels)
         return jsonify(phone_check=phone_check is not None, email=mailer is not None,
                        commission_percent=float(percent), **sign_in)
 
@@ -316,9 +331,52 @@ def create_app(db=None, commission_percent=None, admin_key=None):
             abort(404, "booking not found")
         return jsonify(booking_json(booking, vendors_for(db, [booking])))
 
+    if sign_in_service:
+        origins = {site}
+        if online:
+            origins |= {f"https://{host}" for host in app.config["TRUSTED_HOSTS"]}
+        register_account_routes(app, db, sign_in_service, limiter, origins, online)
+
     register_admin_routes(app, db, admin_key, limiter, expiry_days, admin_login,
                           email_invoice if mailer else None)
     return app
+
+
+def register_account_routes(app, db, service, limiter, origins, online):
+    """The signed-in page, and the one call that needs a Clerk session."""
+    @app.get("/account")
+    def account_page():
+        response = app.make_response(render_template("account.html"))
+        response.headers["Content-Security-Policy"] = service.content_security_policy()
+        # Clerk's robot check needs to know which site is asking, but no more.
+        response.headers["Referrer-Policy"] = "strict-origin-when-cross-origin"
+        return response
+
+    @app.get("/api/my/bookings")
+    def my_bookings():
+        # Each call asks Clerk's servers, so they are counted.
+        if not limiter.take(("account", client_key()), ACCOUNT_LOOKS_PER_HOUR, 3600):
+            abort(429, TOO_MANY)
+        scheme, _, token = request.headers.get("Authorization", "").partition(" ")
+        if scheme != "Bearer" or not token or len(token) > 4096:
+            abort(401, "please sign in")
+        # On this computer the page may be opened as 127.0.0.1 or localhost.
+        allowed = origins if online else origins | {request.host_url.rstrip("/")}
+        try:
+            emails = service.verified_emails(service.user_id(token, allowed))
+        except accounts.NotSignedIn:
+            abort(401, "please sign in again")
+        except accounts.ClerkDown as error:
+            app.logger.warning("sign-in check failed: %s", error)
+            abort(503, "we could not check your sign-in just now: please try again")
+        found = []
+        if emails:
+            found = list(db.bookings.find({"customer_email": {"$in": emails}})
+                         .collation({"locale": "en", "strength": 2})  # ignore capitals
+                         .sort("created_at", -1).limit(MY_BOOKINGS_SHOWN))
+        vendors = vendors_for(db, found)
+        return jsonify(emails=emails,
+                       bookings=[booking_json(booking, vendors) for booking in found])
 
 
 def register_phone_check_routes(app, phone_check, limiter):
@@ -339,8 +397,11 @@ def register_phone_check_routes(app, phone_check, limiter):
             taken.append(key)
         return taken
 
-    def sms_failed(error):
+    def sms_failed(error, channel="sms"):
         app.logger.error("%s", error)  # holds no phone number
+        if channel == "whatsapp":
+            other = ", or choose SMS" if "sms" in phone_check.channels else ""
+            abort(503, f"we could not send the code on WhatsApp: please try again{other}")
         abort(503, "we could not reach the SMS service: please try again shortly")
 
     @app.post("/api/otp/send")
@@ -348,7 +409,11 @@ def register_phone_check_routes(app, phone_check, limiter):
         # As for bookings: other websites' plain forms are refused before counting.
         if not request.is_json:
             abort(400, "request body must be a JSON object")
-        number = number_from(json_object())
+        data = json_object()
+        number = number_from(data)
+        channel = data.get("channel", phone_check.channels[0])
+        if channel not in phone_check.channels:
+            abort(400, "channel must be one of: " + ", ".join(phone_check.channels))
         wait = "too many codes requested: please try again in an hour"
         taken = take_all([
             (("code-address", client_key()), CODES_PER_ADDRESS, 3600, wait),
@@ -357,11 +422,11 @@ def register_phone_check_routes(app, phone_check, limiter):
              "we cannot send more codes today: please try again tomorrow"),
         ])
         try:
-            phone_check.sender.send(number)
+            phone_check.sender.send(number, channel)
         except otp.OtpError as error:
             for key in taken:
                 limiter.give_back(key)
-            sms_failed(error)
+            sms_failed(error, channel)
         return jsonify(sent=True)
 
     @app.post("/api/otp/verify")
@@ -373,7 +438,7 @@ def register_phone_check_routes(app, phone_check, limiter):
         code = data.get("code")
         code = code.strip() if isinstance(code, str) else ""
         if not re.fullmatch(otp.CODE_PATTERN, code):
-            abort(400, "code must be the digits from the SMS")
+            abort(400, "code must be the digits we sent you")
         wait = "too many tries: please try again in an hour"
         take_all([
             (("check-address", client_key()), CHECKS_PER_ADDRESS, 3600, wait),
@@ -503,7 +568,7 @@ def register_admin_routes(app, db, admin_key, limiter, expiry_days, admin_login,
         application = application_or_404(application_id)
         rating = json_object().get("rating", 0)  # 0: not rated yet
         fields = ("name", "category", "city", "serves", "price", "portfolio_url",
-                  "about", "contact_name", "phone")
+                  "about", "contact_name", "phone", "email")
         vendor = build_vendor(
             {**{k: application[k] for k in fields if k in application}, "rating": rating}
         )
@@ -763,6 +828,8 @@ def build_vendor(data):
     phone = optional_text(data, "phone")
     if phone:
         vendor["phone"] = check_phone(phone, "phone")
+    if optional_text(data, "email", 254):
+        vendor["email"] = check_email(data, "email")
     return vendor
 
 
@@ -803,6 +870,7 @@ def build_application(db, data, commission_percent, phone_check=None):
     business = required_text(data, "name")
     contact = required_text(data, "contact_name")
     phone = check_phone(required_text(data, "phone"), "phone")
+    check_email(data, "email")  # required of those who register themselves
     required_text(data, "category")
     required_text(data, "city")
     if data.get("consent") is not True:
@@ -842,7 +910,7 @@ def build_application(db, data, commission_percent, phone_check=None):
 
 def application_json(application):
     fields = ("name", "category", "city", "serves", "price", "portfolio_url", "about",
-              "contact_name", "phone", "commission_percent")
+              "contact_name", "phone", "email", "commission_percent")
     return {
         "id": str(application["_id"]),
         **{key: application[key] for key in fields if key in application},
@@ -889,6 +957,7 @@ def vendor_changes(data, vendor):
         "about": lambda _: optional_text(data, "about", MAX_ABOUT),
         "contact_name": lambda _: optional_text(data, "contact_name"),
         "phone": lambda _: check_phone(optional_text(data, "phone"), "phone"),
+        "email": lambda _: check_email(data, "email"),
     }
     for field, checked in optional.items():
         if field not in data:
@@ -904,7 +973,7 @@ def vendor_changes(data, vendor):
         changes["hidden"] = data["hidden"]
     if not changes and not unset:
         abort(400, "give at least one of price, rating, portfolio_url, hidden, "
-                   "serves, about, contact_name, phone")
+                   "serves, about, contact_name, phone, email")
     update = {"$set": changes} if changes else {}
     if unset:
         update["$unset"] = unset
@@ -1256,7 +1325,7 @@ def booking_json(booking, vendors):
 
 
 def admin_vendor_json(vendor):
-    private = {key: vendor[key] for key in ("contact_name", "phone") if key in vendor}
+    private = {key: vendor[key] for key in ("contact_name", "phone", "email") if key in vendor}
     return {**vendor_json(vendor), **private, "hidden": vendor.get("hidden", False)}
 
 

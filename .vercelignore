@@ -1,6 +1,7 @@
 # Upload only what the running app needs. Everything else (.env, tests, reports,
 # the business plan) stays on this computer.
 /*
+!/accounts.py
 !/app.py
 !/cities.py
 !/config.py

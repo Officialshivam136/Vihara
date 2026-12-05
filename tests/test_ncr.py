@@ -24,7 +24,8 @@ def application(**changes):
     return {
         "name": "Rose Studio", "category": "photographer", "city": "Noida",
         "serves": ["Delhi", "gurgaon"], "price": 55000, "contact_name": "Asha",
-        "phone": PHONE, "about": "Candid photos.\nTwo of us.", "consent": True,
+        "phone": PHONE, "email": "asha@example.com", "about": "Candid photos.\nTwo of us.",
+        "consent": True,
         **changes,
     }
 
@@ -221,3 +222,48 @@ def test_only_the_founder_sees_a_vendors_phone_on_a_booking(app_client):
     assert "vendor_phone" not in booked["items"][0]
     [seen] = app_client.get("/api/admin/bookings", headers=HEAD).get_json()["bookings"]
     assert seen["items"][0]["vendor_phone"] == PHONE
+
+
+# ---------- the email asked of vendors ----------
+
+@pytest.mark.parametrize("email, message", [
+    (None, "email is required"),
+    ("", "email is required"),
+    ("asha", "email must be an email address"),
+    ("asha@example.com, other@example.com", "email must be an email address"),
+])
+def test_registering_needs_an_email_address(app_client, db, email, message):
+    assert message in error_of(apply(app_client, email=email))
+    assert db.vendor_applications.count_documents({}) == 0
+
+
+def test_the_vendors_email_is_only_for_the_founder(app_client):
+    assert apply(app_client).status_code == 201
+    (application_,) = waiting(app_client)
+    assert application_["email"] == "asha@example.com"
+
+    approved = app_client.post(f"/api/admin/applications/{application_['id']}/approve",
+                               json={}, headers=HEAD)
+
+    assert approved.get_json()["email"] == "asha@example.com"
+    assert "asha@example.com" not in app_client.get("/api/vendors").get_data(as_text=True)
+
+
+def test_the_founder_can_add_change_and_remove_a_vendors_email(app_client):
+    vendor = app_client.post("/api/admin/vendors", headers=HEAD, json={
+        "name": "Lotus Decor", "category": "decorator", "city": "Delhi", "price": 40000,
+        "rating": 4,
+    }).get_json()
+    assert "email" not in vendor  # not asked of vendors the founder adds
+    url = f"/api/admin/vendors/{vendor['id']}"
+
+    changed = app_client.patch(url, headers=HEAD, json={"email": "lotus@example.com"})
+    assert changed.get_json()["email"] == "lotus@example.com"
+    assert "email must be" in error_of(
+        app_client.patch(url, headers=HEAD, json={"email": "lotus"}))
+    assert "email" not in app_client.patch(url, headers=HEAD, json={"email": ""}).get_json()
+
+
+def test_the_notice_says_a_vendors_email_is_collected(app_client):
+    page = " ".join(app_client.get("/privacy").get_data(as_text=True).split())
+    assert "your phone number and your email address" in page

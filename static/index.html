@@ -330,9 +330,20 @@
               <p class="error" id="err-v-phone" role="alert" hidden></p>
             </div>
           </div>
-          <p class="hint small">Families never see your number.</p>
+          <div class="field">
+            <label for="v-email">Email</label>
+            <input id="v-email" type="email" autocomplete="email" maxlength="254"
+                   spellcheck="false" aria-describedby="err-v-email">
+            <p class="error" id="err-v-email" role="alert" hidden></p>
+          </div>
+          <p class="hint small">Families never see your number or email.</p>
+          <fieldset class="channel-picker" id="v-code-channel" hidden>
+            <legend>Send my code</legend>
+            <label><input type="radio" name="v-channel" value="whatsapp"> On WhatsApp</label>
+            <label><input type="radio" name="v-channel" value="sms"> By SMS</label>
+          </fieldset>
           <div class="field" id="v-code-field" hidden>
-            <label for="v-code">Code we sent by SMS</label>
+            <label for="v-code" id="v-code-label">Code we sent by SMS</label>
             <input id="v-code" inputmode="numeric" autocomplete="one-time-code" maxlength="10"
                    aria-describedby="err-v-code">
             <p class="error" id="err-v-code" role="alert" hidden></p>
@@ -365,6 +376,13 @@
     <section id="view-lookup" class="wrap slim" hidden>
       <h1 tabindex="-1">My booking</h1>
       <p class="lead" id="lookup-lead">Enter the booking ID you got when you sent your request.</p>
+      <!-- Shown only when sign-in is set up (askForAccount in app.js). -->
+      <div id="account-card" class="panel account-card" hidden>
+        <h2>See all your bookings</h2>
+        <p>Sign in with the email you booked with.</p>
+        <a class="band-action" href="/account">Sign in
+          <span class="ico i-arrow" aria-hidden="true"></span></a>
+      </div>
       <form id="lookup" class="panel" novalidate>
         <div class="field">
           <label for="lookup-id">Booking ID</label>
@@ -410,8 +428,13 @@
           <p class="hint small" id="email-use">We send your booking ID and invoice here.</p>
           <p class="error" id="err-customer_email" hidden></p>
         </div>
+        <fieldset class="channel-picker" id="code-channel" hidden>
+          <legend>Send my code</legend>
+          <label><input type="radio" name="channel" value="whatsapp"> On WhatsApp</label>
+          <label><input type="radio" name="channel" value="sms"> By SMS</label>
+        </fieldset>
         <div class="field" id="code-field" hidden>
-          <label for="code">Code we sent by SMS</label>
+          <label for="code" id="code-label">Code we sent by SMS</label>
           <input id="code" inputmode="numeric" autocomplete="one-time-code" maxlength="10"
                  aria-describedby="err-code">
           <p class="error" id="err-code" role="alert" hidden></p>

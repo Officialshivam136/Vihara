@@ -20,10 +20,11 @@ const JOIN_ERRORS = [
   [/^portfolio_url /, "link", "Enter a web address starting with https://"],
   [/^about /, "about", "Please keep this under 500 characters."],
   [/^consent /, "consent", "Please tick the box to agree."],
-  [/^code /, "code", "Type the digits from the SMS."],
+  [/^code /, "code", "Type the digits we sent you."],
+  [/^email /, "email", "Enter an email address, like name@gmail.com"],
 ];
 const JOIN_FIELDS = ["name", "category", "city", "serves", "price", "about", "link",
-  "contact", "phone", "code", "consent", "general"];
+  "contact", "phone", "email", "code", "consent", "general"];
 
 const joinValue = (field) => $(`v-${field}`).value.trim();
 
@@ -57,8 +58,9 @@ function showJoinStep() {
   const checked = join.tokenFor !== "" && join.tokenFor === phone;
   const waiting = !checked && join.codeFor !== "" && join.codeFor === phone;
   $("v-code-field").hidden = !waiting;
+  $("v-code-channel").hidden = !state.phoneCheck || checked || state.channels.length < 2;
   $("v-submit").textContent = !state.phoneCheck || checked ? "Send my application"
-    : waiting ? "Confirm and apply" : "Send code to my phone";
+    : waiting ? "Confirm and apply" : sendButtonText();
 }
 
 function clearJoinErrors() {
@@ -77,10 +79,13 @@ function showJoinError(message) {
 }
 
 async function sendJoinCode() {
-  await post("/api/otp/send", { customer_phone: joinValue("phone") });
+  const channel = chosenChannel("v-channel");
+  await post("/api/otp/send", { customer_phone: joinValue("phone"), channel });
   join.codeFor = joinValue("phone");
   $("v-code").value = "";
-  $("v-code-status").textContent = `Code sent to ${join.codeFor}. It can take a minute.`;
+  $("v-code-label").textContent = `Code we sent ${CHANNEL_WORDS[channel]}`;
+  $("v-code-status").textContent =
+    `Code sent to ${join.codeFor} ${CHANNEL_WORDS[channel]}. It can take a minute.`;
   showJoinStep();
   $("v-code").focus();
 }
@@ -93,6 +98,8 @@ function joinGap() {
   if (!Number(joinValue("price"))) return "price must be given";
   if (!joinValue("contact")) return "contact_name is required";
   if (!joinValue("phone")) return "phone is required";
+  // The same rough shape the server insists on, checked before a code is spent.
+  if (!/^[^\s@]+@[^\s@]+\.[a-z]{2,}$/i.test(joinValue("email"))) return "email is not valid";
   if (!$("v-consent").checked) return "consent is required";
   return "";
 }
@@ -137,6 +144,7 @@ async function submitJoin(event) {
       portfolio_url: joinValue("link"),
       contact_name: joinValue("contact"),
       phone: joinValue("phone"),
+      email: joinValue("email"),
       consent: $("v-consent").checked,
       website: $("v-website").value,
       ...(state.phoneCheck ? { phone_token: join.token } : {}),

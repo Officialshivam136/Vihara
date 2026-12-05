@@ -185,7 +185,12 @@ def init_security(app):
 
     @app.after_request
     def add_headers(response):
-        response.headers.update(HEADERS)
+        for name, value in HEADERS.items():
+            # A page may set its own content policy or referrer rule (/account does).
+            if name in ("Content-Security-Policy", "Referrer-Policy"):
+                response.headers.setdefault(name, value)
+            else:
+                response.headers[name] = value
         if request.is_secure:
             response.headers["Strict-Transport-Security"] = HSTS
         if request.path.startswith("/api/"):  # may hold names and phone numbers

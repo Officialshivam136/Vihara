@@ -21,9 +21,10 @@ def clean_settings(monkeypatch):
     monkeypatch.delenv("TRUST_PROXY", raising=False)
     monkeypatch.delenv("ALLOWED_HOSTS", raising=False)
     for name in ("PENDING_EXPIRY_DAYS", "RETENTION_MONTHS", "PENDING_PER_PHONE",
-                 "BUSINESS_NAME", "OTP_SECRET", "OTP_COUNTRY_CODES", "OTP_DAILY_LIMIT",
+                 "BUSINESS_NAME", "OTP_SECRET", "OTP_COUNTRY_CODES", "OTP_DAILY_LIMIT", "OTP_CHANNELS",
                  "TWILIO_ACCOUNT_SID", "TWILIO_AUTH_TOKEN", "TWILIO_VERIFY_SERVICE_SID",
                  "SHARED_LIMITS", "VERCEL", "ADMIN_USERNAME", "ADMIN_PASSWORD_HASH",
+                 "CLERK_PUBLISHABLE_KEY", "CLERK_SECRET_KEY",
                  "EMAIL_PROVIDER", "EMAIL_DAILY_LIMIT", "SMTP_HOST", "SMTP_PORT",
                  "SMTP_USERNAME", "SMTP_PASSWORD", "MAIL_FROM", "SITE_URL"):
         monkeypatch.delenv(name, raising=False)

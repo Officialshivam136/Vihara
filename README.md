@@ -86,6 +86,7 @@ take priority. `.env` is read by `app.py`, `serve.py` and the tools, **not** by
 | `TWILIO_ACCOUNT_SID`, `TWILIO_AUTH_TOKEN`, `TWILIO_VERIFY_SERVICE_SID` | needed for `twilio` |
 | `OTP_SECRET` | random on this computer; required online, 32+ characters |
 | `OTP_COUNTRY_CODES` | `91`: only these countries are sent codes |
+| `OTP_CHANNELS` | `sms`. `whatsapp`, or `whatsapp,sms` to offer both (see "Codes on WhatsApp") |
 | `OTP_DAILY_LIMIT` | `100` codes a day in all |
 | `SHARED_LIMITS` | `1` counts limits in the database (always so on Vercel) |
 | `HOST`, `PORT` (`serve.py` only) | `127.0.0.1`, `8000` |
@@ -144,6 +145,37 @@ A booking is saved even if its email fails; the family is then told to save the
 ID, and you can press **Email invoice** on the booking. One address is sent at
 most 5 emails a day.
 
+### Customer sign-in (optional, Clerk)
+
+Booking never needs an account. With sign-in set up, **My booking** offers a
+**Sign in** button; on `/account` a family sees the bookings made with their
+verified email. Without the keys there is no sign-in anywhere.
+
+Set up email first (above), because bookings only keep an address then.
+
+1. Create an account at <https://dashboard.clerk.com> and an application. Turn on
+   **Email** (verification code) and, if you like, **Google**. Leave
+   **Organizations** off. If it is on, set it to **Membership optional**
+   ([Organization settings](https://dashboard.clerk.com/~/organizations-settings));
+   otherwise Clerk asks every family to create an organization before showing
+   anything.
+2. Open **API keys** and keep the page open: the publishable key (`pk_test_...`)
+   and the secret key (`sk_test_...`).
+3. In PowerShell, in the project folder, type them in when asked:
+
+   ```powershell
+   .venv\Scripts\python set_clerk.py
+   ```
+
+4. Restart the app, open <http://127.0.0.1:5000/account> and sign in.
+
+`set_clerk.py --off` removes the keys. `/account` is the only page that loads
+anything from Clerk, and the only one with looser security rules.
+
+**Test keys only, for now.** Clerk's production keys need a domain you own; they
+do not work on a `vercel.app` address. Test (development) keys do, but Clerk
+limits them to 100 users and says they are not for real production.
+
 ### Cities
 
 The city list is Delhi NCR, in `cities.py`: six main cities first, then the other
@@ -158,14 +190,36 @@ for each service first, then better-rated ones while the budget allows. A servic
 with nobody free is shown as such. **Use this package** puts the vendors in the
 bundle, where each can be changed.
 
+### Codes on WhatsApp
+
+The booking and vendor forms can send the code on WhatsApp, with SMS as the
+other choice. It is **off** until you set `OTP_CHANNELS`, because Twilio must
+first be able to send from your own WhatsApp number
+([Twilio's guide](https://www.twilio.com/docs/verify/whatsapp/byo)):
+
+1. Upgrade the Twilio account. A trial account cannot register a WhatsApp sender.
+2. Get a phone number that is **not** already on WhatsApp or WhatsApp Business.
+3. Register it as a WhatsApp sender
+   ([self sign-up](https://www.twilio.com/docs/whatsapp/self-sign-up)). This needs
+   admin access to a Meta Business Portfolio, and Meta's business verification
+   before real use, which can take weeks.
+4. In Twilio, create a Messaging Service, add that sender to it, and choose the
+   service on the **WhatsApp** tab of your Verify service.
+5. Set `OTP_CHANNELS=whatsapp,sms` (the first is offered first) and restart, or
+   add it in Vercel and redeploy.
+
+Meta and Twilio charge for each WhatsApp code. With `OTP_PROVIDER=console` you
+can try the choice on this computer without any of this.
+
 ### Vendor registration
 
 **For Vendors** (`/app#/join`) is the sign-up form. The vendor agrees to the
-commission rate (`COMMISSION_PERCENT`); with a phone check on, they also confirm
-their mobile number by SMS code. Nothing is shown to families until you press
+commission rate (`COMMISSION_PERCENT`) and must give an email address; with a
+phone check on, they also confirm their mobile number by code. The email is not
+confirmed and nothing is sent to it. Nothing is shown to families until you press
 **Approve and list** on the admin Vendors tab; **Reject** deletes their details.
-Applications nobody decides on are deleted after 90 days. Phone numbers are shown
-only to you.
+Applications nobody decides on are deleted after 90 days. Phone numbers and email
+addresses are shown only to you.
 
 Vendors have no login yet: you change their price, cities and blocked dates for
 them.
@@ -248,7 +302,7 @@ Invoke-RestMethod "$base/bookings/$($booking.id)" | ConvertTo-Json -Depth 3
 - `customer_name`, `customer_phone`, `city`, `event_date` and at least one item
   are required. Each item has a `vendor_id`.
 - With a phone check on, the booking also needs `phone_token`, which
-  `/api/otp/verify` gives for the right SMS code. It lasts 30 minutes.
+  `/api/otp/verify` gives for the right code. It lasts 30 minutes.
 - With email set up, `customer_email` is required: one plain address. Without, it
   is ignored.
 - `guests` is optional: a whole number from 1 to 100000.

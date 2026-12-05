@@ -20,12 +20,14 @@ class FakeSender:
 
     def __init__(self):
         self.sent = []
+        self.channels = []
         self.fail = False
 
-    def send(self, number):
+    def send(self, number, channel="sms"):
         if self.fail:
             raise otp.OtpError("SMS service answered 500", 500)
         self.sent.append(number)
+        self.channels.append(channel)
 
     def check(self, number, code):
         return number in self.sent and code == "123456"
@@ -343,3 +345,78 @@ def test_twilio_errors_never_quote_the_phone_number():
         sender.send(NUMBER)
 
     assert str(error.value) == "SMS service answered 429 (Twilio error 60200)"
+
+
+# ---------- WhatsApp ----------
+
+def channels_client(db, sender, monkeypatch, *channels):
+    check = otp.PhoneCheck(sender, SECRET, daily_limit=50, channels=channels)
+    monkeypatch.setattr(otp, "from_env", lambda online: check)
+    return create_app(db).test_client()
+
+
+def send(client, **extra):
+    return client.post("/api/otp/send", json={"customer_phone": PHONE, **extra})
+
+
+def test_codes_go_by_sms_unless_the_settings_say_otherwise(client, sender):
+    assert "code_channels" not in client.get("/api/settings").get_json()
+    assert send(client).status_code == 200
+    refused = send(client, channel="whatsapp")
+
+    assert refused.status_code == 400
+    assert refused.get_json()["error"] == "channel must be one of: sms"
+    assert sender.channels == ["sms"]
+    assert "WhatsApp" not in client.get("/privacy").get_data(as_text=True)
+
+
+def test_with_both_the_family_chooses(db, sender, monkeypatch):
+    client = channels_client(db, sender, monkeypatch, "whatsapp", "sms")
+
+    assert client.get("/api/settings").get_json()["code_channels"] == ["whatsapp", "sms"]
+    assert send(client).status_code == 200  # the first offered, if none is named
+    assert send(client, channel="sms").status_code == 200
+    assert send(client, channel="call").status_code == 400
+    assert sender.channels == ["whatsapp", "sms"]
+    assert "WhatsApp (Meta)" in client.get("/privacy").get_data(as_text=True)
+    reply = client.post("/api/otp/verify", json={"customer_phone": PHONE, "code": "123456"})
+    assert reply.status_code == 200
+
+
+def test_a_failed_whatsapp_send_suggests_sms(db, sender, monkeypatch):
+    client = channels_client(db, sender, monkeypatch, "whatsapp", "sms")
+    sender.fail = True
+
+    reply = send(client, channel="whatsapp")
+
+    assert reply.status_code == 503
+    assert reply.get_json()["error"] == (
+        "we could not send the code on WhatsApp: please try again, or choose SMS")
+
+
+def test_twilio_is_told_to_use_whatsapp():
+    sender, seen = twilio({"status": "pending"})
+    sender.send(NUMBER, "whatsapp")
+
+    assert seen[0].data == b"To=%2B919876543210&Channel=whatsapp"
+
+
+@pytest.mark.parametrize("setting, channels", [
+    (None, ("sms",)), ("", ("sms",)), ("whatsapp", ("whatsapp",)),
+    (" WhatsApp , sms,whatsapp", ("whatsapp", "sms")),
+])
+def test_the_channels_setting(monkeypatch, setting, channels):
+    twilio_settings(monkeypatch)
+    monkeypatch.setenv("OTP_SECRET", SECRET)
+    if setting is not None:
+        monkeypatch.setenv("OTP_CHANNELS", setting)
+
+    assert otp.from_env(online=True).channels == channels
+
+
+def test_an_unknown_channel_stops_the_app(monkeypatch):
+    twilio_settings(monkeypatch)
+    monkeypatch.setenv("OTP_CHANNELS", "sms,telegram")
+
+    with pytest.raises(ValueError, match="OTP_CHANNELS"):
+        otp.from_env(online=False)

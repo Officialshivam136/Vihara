@@ -20,12 +20,12 @@ from config import ROOT, load_env_file
 NAMES = ("EMAIL_PROVIDER", "SMTP_HOST", "SMTP_PORT", "SMTP_USERNAME", "SMTP_PASSWORD")
 
 
-def save(path, values):
-    """Replace the email lines, leaving every other line of the file as it was."""
+def save(path, values, names=NAMES):
+    """Replace the lines called `names`, leaving every other line of the file as it was."""
     path = Path(path)
     text = path.read_bytes().decode("utf-8-sig") if path.is_file() else ""
     newline = "\r\n" if "\r\n" in text else "\n"
-    kept = [line for line in text.splitlines() if line.partition("=")[0].strip() not in NAMES]
+    kept = [line for line in text.splitlines() if line.partition("=")[0].strip() not in names]
     kept += [f"{name}={value}" for name, value in values.items()]
     path.write_bytes((newline.join(kept) + newline).encode("utf-8"))
 

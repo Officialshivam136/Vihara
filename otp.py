@@ -1,10 +1,14 @@
 """Phone check by one-time code: a booking is accepted only from a phone that
-received a code by SMS and typed it back.
+received a code, by SMS or on WhatsApp, and typed it back.
 
 Set OTP_PROVIDER to:
   twilio   Twilio Verify sends and checks the code (needed online)
   console  test mode on this computer: the code is printed in the server window
   off      no phone check
+
+OTP_CHANNELS says how codes can be sent: sms (the default), whatsapp, or both as
+"whatsapp,sms", the first being offered first. Twilio sends WhatsApp codes only
+from your own approved WhatsApp sender (README, "Codes on WhatsApp").
 
 A correct code earns a short-lived token, signed by the server, that the booking
 request must carry. Nothing is stored for it, so any copy of the app can check it.
@@ -27,10 +31,11 @@ from config import whole_number
 TOKEN_SECONDS = 30 * 60
 CODE_PATTERN = r"[0-9]{4,10}"
 MIN_SECRET_LENGTH = 32
+CHANNELS = ("sms", "whatsapp")
 
 
 class OtpError(Exception):
-    """The SMS service could not be used. `status` is its HTTP status, if any."""
+    """The code service could not be used. `status` is its HTTP status, if any."""
 
     def __init__(self, message, status=None):
         super().__init__(message)
@@ -48,8 +53,8 @@ class TwilioVerify:
         self.service_sid = service_sid
         self.opener = opener
 
-    def send(self, phone):
-        self._post("Verifications", {"To": phone, "Channel": "sms"})
+    def send(self, phone, channel="sms"):
+        self._post("Verifications", {"To": phone, "Channel": channel})
 
     def check(self, phone, code):
         try:
@@ -92,10 +97,11 @@ class ConsoleSender:
         self.clock = clock
         self.codes = {}
 
-    def send(self, phone):
+    def send(self, phone, channel="sms"):
         code = f"{secrets.randbelow(10**6):06d}"
         self.codes[phone] = [code, self.clock() + 600, 5]  # 10 minutes, 5 tries
-        self.show(f"TEST MODE: the code for the phone ending {phone[-4:]} is {code}")
+        by = "WhatsApp" if channel == "whatsapp" else "SMS"
+        self.show(f"TEST MODE: the {by} code for the phone ending {phone[-4:]} is {code}")
 
     def check(self, phone, code):
         entry = self.codes.get(phone)
@@ -110,8 +116,9 @@ class ConsoleSender:
 
 class PhoneCheck:
     def __init__(self, sender, secret, country_codes=("91",), daily_limit=100,
-                 clock=time.time):
+                 clock=time.time, channels=("sms",)):
         self.sender = sender
+        self.channels = tuple(channels)
         self.secret = secret.encode()
         self.country_codes = tuple(country_codes)
         self.daily_limit = daily_limit
@@ -194,4 +201,9 @@ def from_env(online):
     codes = [code.strip().lstrip("+") for code in codes if code.strip()]
     if not codes or not all(re.fullmatch(r"[1-9][0-9]{0,3}", code) for code in codes):
         raise ValueError("OTP_COUNTRY_CODES must look like 91 or 91,971")
-    return PhoneCheck(sender, secret, codes, whole_number("OTP_DAILY_LIMIT", 100, minimum=1))
+    channels = os.environ.get("OTP_CHANNELS", "").lower().split(",")
+    channels = list(dict.fromkeys(name.strip() for name in channels if name.strip())) or ["sms"]
+    if not set(channels) <= set(CHANNELS):
+        raise ValueError("OTP_CHANNELS must be sms, whatsapp or whatsapp,sms")
+    return PhoneCheck(sender, secret, codes, whole_number("OTP_DAILY_LIMIT", 100, minimum=1),
+                      channels=channels)

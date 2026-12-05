@@ -104,6 +104,7 @@ const state = {
   budget: 0,
   request: 0,       // newest search, so slower older ones are ignored
   phoneCheck: false, // the server wants a code sent to the phone
+  channels: ["sms"], // how that code can be sent, the first offered first
   email: false,     // the server emails the booking ID and invoice
   sentWith: null,   // { id, email } of the booking just sent from this page
   codeFor: "",      // the phone number the code was sent to
@@ -183,6 +184,11 @@ function askForEmail(sends) {
   $("lookup-lead").textContent = "Enter your booking ID. It is in the email we sent you.";
 }
 
+// With sign-in set up, "My booking" also offers an account.
+function askForAccount(settings) {
+  $("account-card").hidden = !settings;
+}
+
 async function start() {
   $("date").min = today();
   $("date").max = latestWedding();
@@ -197,7 +203,9 @@ async function start() {
     state.cities = cities;
     state.directory = directory.vendors;
     state.phoneCheck = settings.phone_check;
+    offerChannels(settings.code_channels);
     askForEmail(Boolean(settings.email));
+    askForAccount(settings.accounts);
     state.commission = settings.commission_percent;
     fillCities($("city"), "Choose your city");
     $("city").value = sessionStorage.getItem("city") || "";
@@ -786,13 +794,32 @@ function drawCheckout() {
 const typedPhone = () => $("customer_phone").value.trim();
 
 // What the button at the bottom will do next.
+/* ---------- how the code is sent: SMS, WhatsApp or a choice ---------- */
+
+const CHANNEL_WORDS = { sms: "by SMS", whatsapp: "on WhatsApp" };
+
+function offerChannels(channels) {
+  if (channels) state.channels = channels;
+  for (const name of ["channel", "v-channel"]) {
+    const first = document.querySelector(`input[name="${name}"][value="${state.channels[0]}"]`);
+    first.checked = first.defaultChecked = true; // also after the form is reset
+  }
+}
+
+const chosenChannel = (name) => (state.channels.length > 1
+  ? document.querySelector(`input[name="${name}"]:checked`).value : state.channels[0]);
+
+const sendButtonText = () => (state.channels.join() === "whatsapp"
+  ? "Send code on WhatsApp" : "Send code to my phone");
+
 function showPhoneStep() {
   const phone = typedPhone();
   const checked = state.tokenFor !== "" && state.tokenFor === phone;
   const waiting = !checked && state.codeFor !== "" && state.codeFor === phone;
   $("code-field").hidden = !waiting;
+  $("code-channel").hidden = !state.phoneCheck || checked || state.channels.length < 2;
   $("submit").textContent = !state.phoneCheck || checked ? "Send booking request"
-    : waiting ? "Confirm booking" : "Send code to my phone";
+    : waiting ? "Confirm booking" : sendButtonText();
 }
 
 const post = (path, body) => api(path, {
@@ -802,10 +829,13 @@ const post = (path, body) => api(path, {
 });
 
 async function sendCode() {
-  await post("/api/otp/send", { customer_phone: typedPhone() });
+  const channel = chosenChannel("channel");
+  await post("/api/otp/send", { customer_phone: typedPhone(), channel });
   state.codeFor = typedPhone();
   $("code").value = "";
-  $("code-status").textContent = `Code sent to ${state.codeFor}. It can take a minute.`;
+  $("code-label").textContent = `Code we sent ${CHANNEL_WORDS[channel]}`;
+  $("code-status").textContent =
+    `Code sent to ${state.codeFor} ${CHANNEL_WORDS[channel]}. It can take a minute.`;
   showPhoneStep();
   $("code").focus();
 }
@@ -828,7 +858,7 @@ async function phoneIsChecked() {
     return false;
   }
   if (!$("code").value.trim()) {
-    showCheckoutError("code is needed: type the digits from the SMS");
+    showCheckoutError("code is needed: type the digits we sent you");
     return false;
   }
   const reply = await post("/api/otp/verify", { customer_phone: phone, code: $("code").value });

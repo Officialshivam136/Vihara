@@ -47,6 +47,7 @@ VALIDATORS = {
                 "about": _TEXT,
                 "contact_name": _TEXT,  # private: only the founder sees these
                 "phone": _TEXT,
+                "email": _TEXT,
                 "price": _RUPEES,
                 "rating": {
                     "bsonType": ["double", "int", "long"],
@@ -73,6 +74,7 @@ VALIDATORS = {
                 "price": _RUPEES,
                 "contact_name": _TEXT,
                 "phone": _TEXT,
+                "email": _TEXT,  # asked of everyone registering since 2026-12-05
                 "phone_key": _TEXT,
                 "consent_at": {"bsonType": "date"},
                 "created_at": {"bsonType": "date"},

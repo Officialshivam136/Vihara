@@ -1,0 +1,43 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex">
+  <title>My account | Vihara</title>
+  <link rel="stylesheet" href="/static/style.css">
+  <link rel="stylesheet" href="/static/account.css">
+  <link rel="icon" href="/static/icons/app-192.png">
+</head>
+<body>
+  <header class="site">
+    <a class="brand" href="/"><img src="/static/art/logo.svg" alt="Vihara" width="163" height="40"></a>
+    <button type="button" id="install" class="secondary" hidden>Install app</button>
+    <a class="back-home" href="/">Back to home</a>
+  </header>
+  <main class="account">
+    <h1>My account</h1>
+    <p id="account-status" class="hint" role="status">Loading sign-in…</p>
+    <p id="account-error" class="error" role="alert" hidden></p>
+
+    <!-- Clerk draws its sign-in form here. -->
+    <div id="sign-in"></div>
+
+    <section id="signed-in" hidden>
+      <div class="who-row">
+        <div id="user-button"></div>
+        <p id="who"></p>
+        <button type="button" id="sign-out" class="secondary">Sign out</button>
+      </div>
+      <h2>Your bookings</h2>
+      <ul id="my-bookings"></ul>
+      <p class="hint small">Only bookings made with your signed-in email are listed.
+        For any other, <a href="/app#/my-booking">enter its booking ID</a>.</p>
+    </section>
+
+    <noscript><p class="banner">Signing in needs JavaScript.</p></noscript>
+  </main>
+  <script src="/static/common.js"></script>
+  <script src="/static/account.js"></script>
+</body>
+</html>

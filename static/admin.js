@@ -672,7 +672,7 @@ function bookingCard(booking) {
     el("span", {}, booking.customer_name),
     el("span", { class: `status ${booking.status}` }, booking.status)),
   el("p", {}, phone,
-    booking.phone_verified && !booking.erased ? " (checked by SMS code)" : ""),
+    booking.phone_verified && !booking.erased ? " (number checked by code)" : ""),
   ...(email ? [
     el("p", { class: "email" }, el("a", { href: `mailto:${encodeURIComponent(email).replace("%40", "@")}` }, email)),
     el("p", { class: "small" }, mailed),
@@ -826,8 +826,8 @@ function drawVendorList() {
 
 async function addVendor(event) {
   event.preventDefault();
-  const fields = ["name", "category", "city", "phone", "price", "rating", "portfolio_url",
-    "vendor"];
+  const fields = ["name", "category", "city", "phone", "email", "price", "rating",
+    "portfolio_url", "vendor"];
   for (const field of fields) showError(`err-${field}`, "");
   $("vendor-added").hidden = true;
 
@@ -844,6 +844,7 @@ async function addVendor(event) {
         city: $("vendor-city").value,
         serves: tickedIn("add-serves"),
         phone: $("vendor-phone").value,
+        email: $("vendor-email").value,
         price: number("price"),
         rating: number("rating"),
         portfolio_url: $("portfolio_url").value,
@@ -880,6 +881,7 @@ function drawEditor() {
   $("edit-rating").value = vendor.rating;
   $("edit-link").value = vendor.portfolio_url || "";
   $("edit-phone").value = vendor.phone || "";
+  $("edit-email").value = vendor.email || "";
   $("edit-serves-box").hidden = vendor.category === "venue";
   $("edit-serves").replaceChildren(...cityBoxes(vendor.serves));
   $("toggle-hidden").textContent = vendor.hidden
@@ -939,7 +941,11 @@ function applicationCard(application) {
     ...(application.about ? [el("p", {}, application.about)] : []),
     ...link,
     el("p", {}, `${application.contact_name}, `, phoneLink(application.phone),
-      application.phone_verified ? " (checked by SMS code)" : ""),
+      application.phone_verified ? " (number checked by code)" : ""),
+    // Applications made before email was asked for have none.
+    ...(application.email ? [el("p", { class: "email" },
+      el("a", { href: `mailto:${encodeURIComponent(application.email).replace("%40", "@")}` },
+        application.email))] : []),
     el("p", { class: "small" }, `Applied ${applied}, agreed to `
       + `${application.commission_percent}% commission`),
     el("label", { class: "rate" }, "Your rating, 0 to 5 (optional)", rating),
@@ -1173,6 +1179,7 @@ $("edit-vendor").addEventListener("submit", (event) => {
     rating: number("edit-rating"),
     portfolio_url: $("edit-link").value,
     phone: $("edit-phone").value,
+    email: $("edit-email").value,
     ...($("edit-serves-box").hidden ? {} : { serves: tickedIn("edit-serves") }),
   }, event.submitter, "Saved.");
 });

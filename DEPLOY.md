@@ -88,6 +88,7 @@ vercel env add ADMIN_USERNAME production   # from set_admin_login.py
 vercel env add ADMIN_PASSWORD_HASH production
 vercel env add OTP_SECRET production
 vercel env add OTP_PROVIDER production     # twilio
+vercel env add OTP_CHANNELS production     # optional: whatsapp,sms (see README first)
 vercel env add ALLOWED_HOSTS production    # vihara-in.vercel.app
 vercel env add PRIVACY_CONTACT production  # how families reach you
 vercel env add BUSINESS_NAME production    # shown in the privacy notice
@@ -96,6 +97,8 @@ vercel env add EMAIL_PROVIDER production   # smtp
 vercel env add SMTP_USERNAME production    # the address that sends invoices
 vercel env add SMTP_PASSWORD production    # its app password
 vercel env add SITE_URL production         # https://vihara-in.vercel.app
+vercel env add CLERK_PUBLISHABLE_KEY production   # optional: customer sign-in
+vercel env add CLERK_SECRET_KEY production        # optional: both or neither
 ```
 
 The last four send families their booking ID and invoice ("Email" in the
@@ -129,7 +132,7 @@ error, `vercel logs` names the setting that is missing.
 - Send a booking to your own phone: the SMS arrives and the code works.
 - That booking's email arrives with the booking ID, and its link opens the live
   site. Look in spam too. Confirm it: a second email, the invoice, arrives.
-- Sign in at `/admin` with the username and password. The booking says "checked by SMS code".
+- Sign in at `/admin` with the username and password. The booking says "number checked by code".
 - Enter five wrong passwords from your phone and five more from the computer on
   the same Wi-Fi: the next try should be refused. This shows limits are counted
   per internet address, shared between copies of the app.

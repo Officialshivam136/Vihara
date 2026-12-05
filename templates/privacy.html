@@ -27,6 +27,11 @@
       <li>Your city, wedding date, travel date and the vendors you chose.</li>
       <li>How many guests you expect, if you tell us.</li>
       <li>The time you agreed to this notice.</li>
+      {% if accounts %}
+      <li>If you choose to sign in: your email address, your name if your Google
+        account gives it, and details of the device and sign-ins. Booking does not
+        need an account.</li>
+      {% endif %}
       {% if shared_limits %}
       <li>Your internet address{% if phone_check %} and phone number{% endif %},
         kept briefly in scrambled form to stop abuse. Our hosting provider may also
@@ -38,6 +43,10 @@
     </ul>
     <p>We do not ask for payment details, and we use no advertising or tracking
       cookies.</p>
+    {% if accounts %}
+    <p>If you sign in, cookies and storage needed to keep you signed in are used on
+      the My account page.</p>
+    {% endif %}
 
     <h2>Why we use it</h2>
     <p>To call you about your request, arrange it with the vendors,
@@ -55,8 +64,15 @@
         what you booked.</li>
       {% endif %}
       {% if phone_check %}
-      <li>The company that sends our SMS codes (Twilio), which receives your phone
+      <li>The company that sends our {% if not whatsapp %}SMS {% endif %}codes (Twilio), which receives your phone
         number to check that it is yours.</li>
+      {% if whatsapp %}<li>WhatsApp (Meta), if your code is sent there.</li>{% endif %}
+      {% endif %}
+      {% if accounts %}
+      <li>The company that runs our sign-in (Clerk), in the United States, which
+        receives your sign-in details. Its sign-in form also uses a Cloudflare
+        check to stop automated sign-ups. Google is told if you sign in with it.
+        To close your sign-in account, contact us.</li>
       {% endif %}
     </ul>
     <p>We do not sell your details. "View work" links lead to other websites,
@@ -81,13 +97,16 @@
 
     <h2>If you register as a vendor</h2>
     <p>We collect your business name, service, price, the cities you serve, any
-      description and link you give, your name and your phone number.
-      {% if phone_check %}Twilio receives the number to send you a code.{% endif %}</p>
+      description and link you give, your name, your phone number and your email
+      address.
+      {% if phone_check %}Twilio receives the number to send you a code.{% endif %}
+      {% if whatsapp %}A code sent on WhatsApp also passes through WhatsApp (Meta).{% endif %}</p>
     <ul>
       <li>If we approve you, families see your business name, service, price, cities,
-        description and link. They never see your name or phone number.</li>
-      <li>We use your name and phone number to check your details and to arrange
-        bookings with you.</li>
+        description and link. They never see your name, phone number or email
+        address.</li>
+      <li>We use your name, phone number and email address to check your details and
+        to arrange bookings with you.</li>
       <li>If we turn an application down, it is deleted. One we have not decided
         on is deleted after {{ application_days }} days.</li>
       <li>To change or remove your listing, contact <strong>{{ contact }}</strong>.</li>
