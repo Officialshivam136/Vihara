@@ -8,6 +8,7 @@
   <link rel="stylesheet" href="/static/site.css">
   <link rel="stylesheet" href="/static/header.css">
   <link rel="stylesheet" href="/static/footer.css">
+  <link rel="stylesheet" href="/static/hero.css">
   <link rel="manifest" href="/static/app.webmanifest">
   <meta name="theme-color" content="#6e1631">
   <link rel="icon" href="/static/icons/app-192.png">
@@ -69,11 +70,34 @@
 
     <section id="view-home">
       <div class="hero">
+        <div class="hero-pictures" aria-hidden="true">
+          <picture class="on">
+            <source media="(min-width: 760px)" srcset="/static/photos/hero.jpg">
+            <img src="/static/photos/couple.jpg" alt="">
+          </picture>
+          <picture>
+            <source media="(min-width: 760px)" data-srcset="/static/photos/hero-bride.jpg">
+            <img data-src="/static/photos/slide-bride.jpg" alt="">
+          </picture>
+          <picture>
+            <source media="(min-width: 760px)" data-srcset="/static/photos/hero-mehendi.jpg">
+            <img data-src="/static/photos/slide-mehendi.jpg" alt="">
+          </picture>
+          <picture>
+            <source media="(min-width: 760px)" data-srcset="/static/photos/hero-mandap.jpg">
+            <img data-src="/static/photos/slide-mandap.jpg" alt="">
+          </picture>
+          <picture>
+            <source media="(min-width: 760px)" data-srcset="/static/photos/hero-palace.jpg">
+            <img data-src="/static/photos/slide-palace.jpg" alt="">
+          </picture>
+        </div>
         <div class="wrap">
           <h1 tabindex="-1">Your Dream Wedding<br>Starts Here.</h1>
           <p class="hero-lead">Discover, compare and book every wedding service under one roof.</p>
           <span class="flourish" aria-hidden="true"></span>
         </div>
+        <div class="hero-controls" role="group" aria-label="Banner pictures" hidden></div>
       </div>
       <div class="wrap" id="slot-home"></div>
 
@@ -88,48 +112,9 @@
       <section id="services" class="wrap block" aria-labelledby="services-title">
         <h2 id="services-title" tabindex="-1">Explore Wedding Services</h2>
         <p class="lead">Choose vendors for every part of your celebration.</p>
-        <ul class="tiles">
-          <li><button type="button" data-go="caterer">
-            <img src="/static/photos/catering.jpg" alt="" width="960" height="480">
-            <span class="ico i-food" aria-hidden="true"></span>
-            <strong>Catering &amp; Food</strong><span class="sub">Menus, cuisines &amp; caterers</span>
-          </button></li>
-          <li><button type="button" data-go="photographer">
-            <img src="/static/photos/photography.jpg" alt="" width="960" height="480">
-            <span class="ico i-camera" aria-hidden="true"></span>
-            <strong>Photography</strong><span class="sub">Photo, video &amp; cinematography</span>
-          </button></li>
-          <li><button type="button" data-go="decorator">
-            <img src="/static/photos/decor.jpg" alt="" width="960" height="480">
-            <span class="ico i-lamp" aria-hidden="true"></span>
-            <strong>Decor &amp; Lighting</strong><span class="sub">Mandap, stage &amp; lighting</span>
-          </button></li>
-          <li><button type="button" data-go="venue">
-            <img src="/static/photos/venues.jpg" alt="" width="960" height="480">
-            <span class="ico i-venue" aria-hidden="true"></span>
-            <strong>Venues</strong><span class="sub">Banquets, lawns &amp; resorts</span>
-          </button></li>
-          <li><button type="button" data-go="makeup">
-            <img src="/static/photos/makeup.jpg" alt="" width="960" height="480">
-            <span class="ico i-brush" aria-hidden="true"></span>
-            <strong>Makeup &amp; Beauty</strong><span class="sub">Bridal &amp; groom looks</span>
-          </button></li>
-          <li><button type="button" data-go="entertainment">
-            <img src="/static/photos/entertainment.jpg" alt="" width="960" height="480">
-            <span class="ico i-music" aria-hidden="true"></span>
-            <strong>Entertainment</strong><span class="sub">DJ, live music &amp; artists</span>
-          </button></li>
-          <li><button type="button" data-go="invites">
-            <img src="/static/photos/invites.jpg" alt="" width="960" height="480">
-            <span class="ico i-envelope" aria-hidden="true"></span>
-            <strong>Invites &amp; Gifting</strong><span class="sub">Invitations, favors &amp; more</span>
-          </button></li>
-          <li><button type="button" data-go="more">
-            <img src="/static/photos/more.jpg" alt="" width="960" height="480">
-            <span class="ico i-sparkle" aria-hidden="true"></span>
-            <strong>More Services</strong><span class="sub">Mehendi &amp; honeymoon</span>
-          </button></li>
-        </ul>
+        <p class="idea-note">Pictures show styles you can ask for, not a particular vendor's
+          work. Tell us the one you like when we call to confirm.</p>
+        <div id="idea-rows"></div>
       </section>
 
       <section id="packages" class="wrap block" aria-labelledby="packages-title">
@@ -141,7 +126,7 @@
       <section id="for-vendors" class="block join-band" aria-labelledby="join-band-title">
         <div class="wrap">
           <div>
-            <h2 id="join-band-title" tabindex="-1">Offer a wedding service in Delhi NCR?</h2>
+            <h2 id="join-band-title" tabindex="-1">Offer a wedding service in Delhi NCR or Bijnor?</h2>
             <p>Register your business. We check your details, then families can book you.</p>
           </div>
           <a class="band-action" href="#/join">Register as a vendor
@@ -254,7 +239,7 @@
 
     <section id="view-join" class="wrap slim" hidden>
       <h1 tabindex="-1">Register your business</h1>
-      <p class="lead">For wedding vendors in Delhi NCR. It takes about two minutes.</p>
+      <p class="lead">For wedding vendors in Delhi NCR and Bijnor. It takes about two minutes.</p>
 
       <div id="join-done" class="panel receipt" hidden>
         <h2 id="join-done-title" tabindex="-1">Application received</h2>
@@ -307,6 +292,8 @@
             <legend>Cities you serve</legend>
             <button type="button" id="v-all-main" class="link">Tick all main cities</button>
             <div id="v-main-cities" class="city-grid"></div>
+            <p class="city-group">Beyond Delhi NCR</p>
+            <div id="v-beyond-cities" class="city-grid"></div>
             <details>
               <summary>More of Delhi NCR</summary>
               <div id="v-other-cities" class="city-grid"></div>
@@ -477,39 +464,35 @@
     <noscript><p class="banner wrap">This page needs JavaScript to show vendors.</p></noscript>
   </main>
 
-  <!-- Footer. Look: footer.css. Picture: art/footer-mandap.svg.
+  <!-- Footer. Look: footer.css.
        The services are filled in by drawMenu() in app.js, from the same list as
        the Explore menu. Vendor registration is not repeated here: the header and
        the home page already offer it. -->
   <footer class="site-foot">
     <div class="wrap foot-top">
-      <img class="foot-art" src="/static/art/footer-mandap.svg" alt="" width="552" height="520"
-           loading="lazy">
-      <div>
-        <p class="foot-brand"><img src="/static/art/logo-light.svg" alt="Vihara" width="212" height="52" loading="lazy"></p>
-        <p class="foot-about">Wedding vendors across Delhi NCR in one request.</p>
-        <div class="foot-columns">
-          <nav aria-labelledby="foot-plan">
-            <h2 id="foot-plan">Plan</h2>
-            <ul>
-              <li><a href="#/services">All vendors</a></li>
-              <li><a href="#/bundle">Build your bundle</a></li>
-              <li><a href="#/my-booking">My booking</a></li>
-            </ul>
-          </nav>
-          <nav class="foot-services" aria-labelledby="foot-services">
-            <h2 id="foot-services">Services</h2>
-            <ul id="foot-service-list"></ul>
-          </nav>
-          <nav aria-labelledby="foot-information">
-            <h2 id="foot-information">Information</h2>
-            <ul>
-              <li><a href="/privacy">Privacy notice</a></li>
-              <li><a href="/credits">Photo credits</a></li>
-            </ul>
-          </nav>
-        </div>
+      <div class="foot-intro">
+        <p class="foot-brand brand-shine"><img src="/static/art/logo-light.svg" alt="Vihara" width="155" height="38" loading="lazy"></p>
+        <p class="foot-about">Wedding vendors across Delhi NCR and Bijnor in one request.</p>
       </div>
+      <nav aria-labelledby="foot-plan">
+        <h2 id="foot-plan">Plan</h2>
+        <ul>
+          <li><a href="#/services">All vendors</a></li>
+          <li><a href="#/bundle">Build your bundle</a></li>
+          <li><a href="#/my-booking">My booking</a></li>
+        </ul>
+      </nav>
+      <nav class="foot-services" aria-labelledby="foot-services">
+        <h2 id="foot-services">Services</h2>
+        <ul id="foot-service-list"></ul>
+      </nav>
+      <nav aria-labelledby="foot-information">
+        <h2 id="foot-information">Information</h2>
+        <ul>
+          <li><a href="/privacy">Privacy notice</a></li>
+          <li><a href="/credits">Photo credits</a></li>
+        </ul>
+      </nav>
     </div>
     <div class="wrap">
       <p class="foot-end">No payment is taken online.</p>
@@ -530,7 +513,9 @@
 
   <script src="/static/common.js"></script>
   <script src="/static/packages.js"></script>
+  <script src="/static/ideas.js"></script>
   <script src="/static/join.js"></script>
   <script src="/static/app.js"></script>
+  <script src="/static/hero.js"></script>
 </body>
 </html>

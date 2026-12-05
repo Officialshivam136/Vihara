@@ -20,7 +20,7 @@ import db as database
 import housekeeping
 import mailer as mail
 import otp
-from cities import CITIES, MAIN_CITIES, OTHER_CITIES, city_named
+from cities import BEYOND_CITIES, CITIES, MAIN_CITIES, OTHER_CITIES, city_named
 from config import IST, ROOT, load_env_file, today, whole_number
 from invoices import KIND_FOR_STATUS, invoice_email
 from security import (RateLimiter, SharedRateLimiter, admin_login_from_env, client_key,
@@ -199,7 +199,8 @@ def create_app(db=None, commission_percent=None, admin_key=None):
 
     @app.get("/api/cities")
     def list_cities():
-        return jsonify(main=list(MAIN_CITIES), other=list(OTHER_CITIES))
+        return jsonify(main=list(MAIN_CITIES), other=list(OTHER_CITIES),
+                       beyond=list(BEYOND_CITIES))
 
     if phone_check is not None:
         register_phone_check_routes(app, phone_check, limiter)
@@ -836,7 +837,7 @@ def build_vendor(data):
 def check_city(value):
     city = city_named(value)
     if city is None:
-        abort(400, "city must be a city in Delhi NCR")
+        abort(400, "city must be a city in Delhi NCR, or Bijnor")
     return city
 
 
@@ -850,7 +851,7 @@ def check_serves(value, category, city):
     for entry in value:
         named = city_named(entry)
         if named is None:
-            abort(400, "serves can only list cities in Delhi NCR")
+            abort(400, "serves can only list cities in Delhi NCR, or Bijnor")
         chosen.add(named)
     return [name for name in CITIES if name in chosen]
 

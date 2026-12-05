@@ -1,6 +1,6 @@
 # Vihara
 
-Book a bundle of wedding vendors for a wedding anywhere in Delhi NCR:
+Book a bundle of wedding vendors for a wedding anywhere in Delhi NCR or in Bijnor:
 photographer, caterer, decorator, venue, makeup, entertainment, invites, mehendi
 and honeymoon. Vendors register themselves and are listed once you approve them.
 
@@ -178,8 +178,9 @@ limits them to 100 users and says they are not for real production.
 
 ### Cities
 
-The city list is Delhi NCR, in `cities.py`: six main cities first, then the other
-towns and districts of the region. Each vendor has a base city and a list of
+The city list is in `cities.py`: Delhi NCR (six main cities, then the other towns
+and districts of the region) plus Bijnor, which is outside the NCR and so is shown
+under "Beyond Delhi NCR". Each vendor has a base city and a list of
 cities served; a venue serves only the city it stands in.
 
 ### Packages
@@ -239,9 +240,21 @@ links sit in a menu behind the three-line button. The logo files are
 `static/art/logo*.svg`; the wordmark is the Rozha One typeface (SIL Open Font
 License) turned into shapes, so no font is downloaded.
 
+The home banner's pictures take turns every six seconds (`static/hero.js` and
+`hero.css`), with a pause button and dots; they start paused for people who ask
+their device for less movement. To add one, put a `<picture>` in
+`static/index.html` (a 2400×760 file for wide screens, 960×620 for phones) and
+credit it in `static/credits.html`. A gold light passes over the logo now and
+then (`header.css`).
+
+**Explore Wedding Services** on the home page shows, for each service, three or
+four styles a family can ask for (`static/ideas.js`, pictures
+`static/photos/style-*.jpg`). They are illustrations, not vendors' work, and every
+tile opens that service's vendors; bookings do not record a style. Credit any new
+picture in `static/credits.html`.
+
 The footer of the family pages is one block in `static/index.html`, styled by
-`static/footer.css`. Its 3D mandap is `static/art/footer-mandap.svg`, a drawing
-made for this site. Its list of services comes from the same list as the Explore
+`static/footer.css`. Its list of services comes from the same list as the Explore
 menu, in `static/app.js`.
 
 The licences cover the photographers' rights, not the consent of the people shown.
@@ -316,7 +329,7 @@ Invoke-RestMethod "$base/bookings/$($booking.id)" | ConvertTo-Json -Depth 3
   honeymoon date is at most 1 year after it.
 - Text fields may not contain line breaks or other hidden control characters.
 - One vendor per category, each serving the booking's city, which must be in
-  Delhi NCR.
+  Delhi NCR or be Bijnor.
 - Only a honeymoon item may set its own `service_date`, on or after
   `event_date`.
 - Commission is rounded to the nearest rupee, half up.

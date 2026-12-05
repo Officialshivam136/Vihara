@@ -36,7 +36,7 @@ def test_checkout_asks_for_consent_and_links_the_notice(client):
 def test_every_photo_used_is_there_and_credited(client):
     folder = Path(__file__).parent.parent / "static"
     pages = [(folder / name).read_text(encoding="utf-8")
-             for name in ("index.html", "app.js", "packages.js", "admin.js", "site.css")]
+             for name in ("index.html", "app.js", "packages.js", "ideas.js", "admin.js", "site.css")]
     named = set(re.findall(r"photos/([a-z0-9-]+)\.jpg", "".join(pages)))
     named |= set(re.findall(r'picture: "([a-z-]+)"', "".join(pages)))
     for lists in re.findall(r"photos: \[([^\]]*)\]", "".join(pages)):
@@ -47,7 +47,7 @@ def test_every_photo_used_is_there_and_credited(client):
     response = client.get("/credits")
     assert response.status_code == 200
     credits = response.get_data(as_text=True)
-    assert credits.count("commons.wikimedia.org/wiki/") == credits.count("<li>") == 16
+    assert credits.count("commons.wikimedia.org/wiki/") == credits.count("<li>") == 37
     response.close()
 
 
@@ -59,7 +59,7 @@ def test_customer_page_does_not_link_to_admin(client):
 
 @pytest.mark.parametrize("name", ["common.js", "app.js", "admin.js", "admin-charts.js", "style.css", "site.css",
                                   "packages.js", "join.js", "header.css", "art/logo.svg", "art/logo-light.svg",
-                                  "art/logo-mark.svg",
+                                  "art/logo-mark.svg", "hero.js", "hero.css", "footer.css", "ideas.js",
                                   "photos/hero.jpg", "credits.html"])
 def test_static_files(client, name):
     response = client.get(f"/static/{name}")

@@ -177,8 +177,30 @@ html:has(body.customer) { scroll-padding-top: 84px; }
   .full-label { display: inline; }
 }
 
+/* ---------- the name: a gold light passes over its letters now and then ---------- */
+.customer header.site .brand, .brand-shine { position: relative; line-height: 0; }
+.customer header.site .brand::after, .brand-shine::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background: linear-gradient(105deg, transparent 42%, rgb(255 206 105 / 95%) 50%, transparent 58%) 130% 0 / 300% 100% no-repeat;
+  /* the logo itself cuts the shape the light shows through */
+  -webkit-mask: url("art/logo.svg") left center / auto 100% no-repeat;
+  mask: url("art/logo.svg") left center / auto 100% no-repeat;
+  opacity: 0;
+}
+.brand-shine { width: max-content; }
+.brand-shine::after { background-image: linear-gradient(105deg, transparent 42%, #ffc84a 50%, transparent 58%); }
+@keyframes shine {
+  0% { background-position: 130% 0; opacity: 1; }
+  28% { background-position: -30% 0; opacity: 1; }
+  29%, 100% { background-position: -30% 0; opacity: 0; }
+}
+
 /* ---------- movement, for those who want it ---------- */
 @media (prefers-reduced-motion: no-preference) {
+  .customer header.site .brand::after, .brand-shine::after { animation: shine 7s ease-in-out 1s infinite; }
   .customer header.site { transition: box-shadow 0.25s; }
   .round, .signin, .nav-link, .menu a { transition: color 0.18s, background-color 0.18s, border-color 0.18s, box-shadow 0.18s, transform 0.15s; }
   .round:hover, .signin:hover { transform: translateY(-2px); }

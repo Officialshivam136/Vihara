@@ -39,6 +39,7 @@ function drawJoin() {
     el("input", { type: "checkbox", name: "serves", value: city }), city);
   $("v-main-cities").replaceChildren(...state.cities.main.map(box));
   $("v-other-cities").replaceChildren(...state.cities.other.map(box));
+  $("v-beyond-cities").replaceChildren(...state.cities.beyond.map(box));
   showServes();
   showJoinStep();
 }

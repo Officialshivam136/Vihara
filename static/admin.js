@@ -19,7 +19,7 @@ let blockedRequest = 0;
 let records = null; // { bookings, months } once loaded
 let allVendors = [];
 let categories = [];
-let cities = []; // every city in Delhi NCR
+let cities = []; // every city we serve
 let applications = []; // vendors waiting for approval
 let statusFilter = ""; // "" shows every booking
 let metric = "requests"; // what the trend chart shows
@@ -193,7 +193,7 @@ async function load() {
     allVendors = listed.vendors;
     categories = kinds.categories;
     applications = waiting.applications;
-    cities = [...places.main, ...places.other];
+    cities = [...places.main, ...places.beyond, ...places.other];
     draw();
   } catch (error) {
     if (request === dataRequest && error.status !== 401) {

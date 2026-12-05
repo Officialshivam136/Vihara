@@ -66,7 +66,7 @@ const SERVICES = {
     photos: ["honeymoon"],
   },
 };
-const MORE = ["mehendi", HONEYMOON]; // behind the "More Services" tile
+const MORE = ["mehendi", HONEYMOON]; // listed together on the "More Services" page
 
 const service = (category) => SERVICES[category]
   || { short: category, label: category, title: category, one: category, about: "", photos: ["venues"] };
@@ -83,7 +83,7 @@ const PRICE_STOPS = [25000, 50000, 100000, 200000, 500000, 0];
 
 const state = {
   categories: [],
-  cities: { main: [], other: [] },
+  cities: { main: [], other: [], beyond: [] },
   commission: 10,
   pack: "",         // the package page being shown
   directory: [],    // every vendor, whatever the date
@@ -169,6 +169,7 @@ function fillCities(select, first) {
     ...names.map((name) => el("option", { value: name }, name)));
   select.replaceChildren(el("option", { value: "" }, first),
     group("Main cities", state.cities.main),
+    group("Beyond Delhi NCR", state.cities.beyond),
     group("More of Delhi NCR", state.cities.other));
 }
 

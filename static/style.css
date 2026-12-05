@@ -613,6 +613,7 @@ th, td, .amount, .price, .total-line strong { white-space: nowrap; }
 }
 
 /* ---------- cities and vendor applications ---------- */
+.city-group { margin: 10px 0 0; font-size: 0.9rem; font-weight: 600; }
 .city-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(132px, 1fr)); gap: 2px 10px; margin-top: 6px; }
 .city-grid label { display: flex; align-items: center; gap: 8px; min-height: 34px; font-size: 0.9rem; }
 .city-grid input { flex: none; width: 18px; height: 18px; min-height: 18px; margin: 0; accent-color: var(--accent); }

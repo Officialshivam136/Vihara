@@ -4,7 +4,7 @@
     python import_vendors.py --hide-samples   hide the sample vendors
     python import_vendors.py --check          are we ready for the pilot?
 
-Columns: see vendors_template.csv. `city` must be in Delhi NCR. `serves` lists the
+Columns: see vendors_template.csv. `city` must be in Delhi NCR, or Bijnor. `serves` lists the
 cities they work in, like Delhi;Noida (empty: only their own). `blocked_dates` holds dates like
 2027-02-10;2027-02-11. `permission` must be "yes": only list vendors who agreed.
 """

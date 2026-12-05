@@ -1,0 +1,62 @@
+/* The home banner: pictures that take turns behind the headline.
+   hero.js changes them and draws the dots. Mobile first: the picture sits above
+   the headline; from 760px it fills the banner, with the headline to its left. */
+
+.hero {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  padding: 200px 0 84px;
+  color: #fff;
+  background: #35120f;
+}
+
+.hero-pictures { position: absolute; inset: 0; z-index: -1; }
+.hero-pictures picture { position: absolute; inset: 0; opacity: 0; }
+.hero-pictures picture.on { opacity: 1; }
+.hero-pictures img { display: block; width: 100%; height: 300px; object-fit: cover; object-position: center top; }
+/* darkens the part the words sit on */
+.hero-pictures::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(to bottom, transparent 120px, rgb(52 14 16 / 90%) 250px, #35120f 300px);
+}
+
+/* ---------- pause button and dots ---------- */
+.hero-controls { position: absolute; right: 8px; bottom: 58px; display: flex; align-items: center; padding: 0 6px; background: rgb(28 6 10 / 55%); border-radius: 999px; }
+.hero-controls[hidden] { display: none; }
+.hero-controls button {
+  display: grid;
+  place-items: center;
+  width: 28px;
+  min-height: 32px;
+  padding: 0;
+  background: transparent;
+  border: 0;
+  border-radius: 8px;
+}
+.hero-controls button:focus-visible { outline: 2px solid #f0d29a; outline-offset: 0; }
+.hero-dot::before { content: ""; width: 8px; height: 8px; background: rgb(255 255 255 / 45%); border-radius: 999px; }
+.hero-dot:hover::before { background: #fff; }
+.hero-dot[aria-current="true"]::before { width: 20px; background: #f0d29a; }
+.hero-dot[aria-current="true"] { width: 34px; }
+/* two bars to pause, a triangle to play */
+.hero-pause::before { content: ""; width: 9px; height: 11px; border: solid #fff; border-width: 0 3px; }
+.hero-pause.paused::before { width: 0; height: 0; border-width: 6px 0 6px 10px; border-color: transparent transparent transparent #fff; }
+
+/* Wide enough for the headline to sit beside the picture. */
+@media (min-width: 760px) {
+  .hero { padding: 74px 0 130px; }
+  .hero-pictures img { height: 100%; object-position: right 20%; }
+  .hero-pictures::after { background: linear-gradient(90deg, rgb(52 14 16 / 82%) 0%, rgb(52 14 16 / 62%) 40%, transparent 62%); }
+  .hero-controls { right: 20px; bottom: 68px; }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .hero-pictures picture { transition: opacity 1.4s ease; }
+  /* the picture on show draws slowly closer */
+  .hero-pictures img { transition: transform 1.4s ease; }
+  .hero-pictures picture.on img { transform: scale(1.06); transition: transform 7.5s linear; }
+  .hero-dot::before { transition: width 0.3s, background-color 0.3s; }
+}

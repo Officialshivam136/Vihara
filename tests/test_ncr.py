@@ -1,4 +1,4 @@
-"""Delhi NCR cities, the cities a vendor serves, and vendors registering."""
+"""Delhi NCR cities and Bijnor, the cities a vendor serves, and vendors registering."""
 
 from datetime import datetime, timedelta, timezone
 
@@ -49,16 +49,25 @@ def error_of(response, code=400):
 
 # ---------- cities ----------
 
-def test_the_cities_offered_are_delhi_ncr(app_client):
+def test_the_cities_offered_are_delhi_ncr_and_bijnor(app_client):
     reply = app_client.get("/api/cities").get_json()
     assert reply["main"][:3] == ["Delhi", "Gurugram", "Noida"]
     assert "Meerut" in reply["other"] and "Jaipur" not in reply["main"] + reply["other"]
-    assert len(set(reply["main"] + reply["other"])) == len(cities.CITIES)
+    assert reply["beyond"] == ["Bijnor"]  # not part of the NCR, so listed apart
+    assert len(set(reply["main"] + reply["other"] + reply["beyond"])) == len(cities.CITIES)
+
+
+def test_a_vendor_in_bijnor_is_listed_there(app_client):
+    new = {"name": "Ganga Studio", "category": "photographer", "city": "bijnaur",
+           "price": 1000, "rating": 4}
+    reply = app_client.post("/api/admin/vendors", json=new, headers=HEAD)
+    assert reply.status_code == 201 and reply.get_json()["serves"] == ["Bijnor"]
+    assert [v["name"] for v in listed(app_client, "?city=Bijnor")] == ["Ganga Studio"]
 
 
 @pytest.mark.parametrize("typed, expected", [
     ("delhi", "Delhi"), ("New Delhi", "Delhi"), ("Gurgaon", "Gurugram"),
-    ("  greater   noida ", "Greater Noida"), ("Mumbai", None), ("", None), (None, None),
+    ("  greater   noida ", "Greater Noida"), ("bijnor", "Bijnor"), ("Mumbai", None), ("", None), (None, None),
 ])
 def test_city_names_are_spelt_one_way(typed, expected):
     assert cities.city_named(typed) == expected

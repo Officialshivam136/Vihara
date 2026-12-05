@@ -20,14 +20,6 @@
 .i-pencil { --icon: url("art/icon-pencil.svg"); }
 
 /* ---------- hero ---------- */
-.hero {
-  padding: 200px 0 84px;
-  color: #fff;
-  background:
-    linear-gradient(to bottom, transparent 120px, rgb(52 14 16 / 90%) 250px),
-    url("photos/couple.jpg") center top / auto 300px no-repeat,
-    #35120f;
-}
 .hero h1 { margin: 0 0 12px; font-size: clamp(2rem, 6.4vw, 3.5rem); font-weight: 500; line-height: 1.14; color: #fff; text-shadow: 0 2px 14px rgb(40 8 8 / 55%); }
 .hero-lead { max-width: 30ch; margin: 0; font-size: 1.1rem; text-shadow: 0 1px 8px rgb(40 8 8 / 70%); }
 .flourish { display: block; width: 62px; height: 9px; margin-top: 22px; background: linear-gradient(var(--gold), var(--gold)) center / 100% 1px no-repeat; position: relative; }
@@ -55,13 +47,30 @@
 .block { margin-top: 34px; text-align: center; }
 .block h2 { margin: 0 0 6px; font-size: clamp(1.5rem, 3.2vw, 2rem); }
 .block > .lead { margin-bottom: 22px; }
-.tiles { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin: 0; padding: 0; list-style: none; }
-.tiles button { display: grid; grid-template-columns: minmax(0, 1fr); align-content: start; width: 100%; height: 100%; padding: 0 0 12px; overflow: hidden; text-align: left; color: var(--ink); background: #fbeee9; border: 1px solid var(--line); border-radius: 12px; }
-.tiles img { width: 100%; height: auto; aspect-ratio: 2.1 / 1; object-fit: cover; }
-.tiles .ico { display: none; }
-.tiles strong { padding: 10px 12px 0; font-size: 0.95rem; }
-.tiles .sub { padding: 0 12px; font-size: 0.8rem; color: var(--muted); }
-.tiles button:hover { border-color: var(--gold); box-shadow: var(--lift); }
+
+/* Each service with the styles a family can ask for (ideas.js). Phones swipe
+   through the pictures; wider screens show a row of four. */
+.block > .lead:has(+ .idea-note) { margin-bottom: 4px; }
+.idea-note { max-width: 52ch; margin: 0 auto 20px; font-size: 0.85rem; color: var(--muted); }
+.idea-row { padding: 18px 0; text-align: left; border-top: 1px solid var(--line); }
+.idea-head { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; column-gap: 12px; margin-bottom: 10px; }
+.idea-head h3 { margin: 0; font-size: 1.2rem; color: var(--accent); }
+.idea-head p { grid-column: 1; margin: 0; font-size: 0.86rem; color: var(--muted); }
+.idea-see { grid-column: 2; grid-row: 1 / span 2; max-width: 11rem; min-height: 40px; padding: 6px 14px; font-size: 0.86rem; font-weight: 600; line-height: 1.25; color: var(--accent); background: var(--surface); border: 1px solid var(--accent); border-radius: 999px; }
+.idea-see:hover { color: #fff; background: var(--accent); }
+.ideas { display: grid; grid-auto-flow: column; grid-auto-columns: 62%; gap: 10px; margin: 0; padding: 3px; overflow-x: auto; scroll-snap-type: x mandatory; scroll-padding-inline: 3px; list-style: none; }
+.ideas li { scroll-snap-align: start; }
+.ideas button { display: block; width: 100%; height: 100%; padding: 0 0 8px; overflow: hidden; font-size: 0.9rem; font-weight: 600; text-align: left; color: var(--ink); background: #fbeee9; border: 1px solid var(--line); border-radius: 12px; }
+.ideas img { display: block; width: 100%; height: auto; aspect-ratio: 32 / 21; object-fit: cover; }
+.ideas span { display: block; padding: 8px 10px 0; }
+.ideas button:hover { border-color: var(--gold); box-shadow: var(--lift); }
+@media (min-width: 520px) { .ideas { grid-auto-columns: 40%; } }
+@media (min-width: 760px) { .ideas { grid-auto-flow: row; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 14px; overflow: visible; } }
+@media (min-width: 960px) {
+  .idea-row { display: grid; grid-template-columns: 200px minmax(0, 1fr); gap: 20px; align-items: center; }
+  .idea-head { display: block; margin: 0; }
+  .idea-head p { margin: 4px 0 12px; }
+}
 
 .packages { display: grid; grid-template-columns: minmax(0, 1fr); gap: 14px; margin: 0; padding: 0; list-style: none; text-align: left; }
 .packages li { display: flex; flex-direction: column; gap: 4px; padding: 10px; background: var(--surface); border: 1px solid var(--line); border-radius: 14px; box-shadow: var(--lift); }
@@ -228,12 +237,6 @@ a.outline { margin-top: auto; padding: 6px 12px; text-decoration: none; }
 }
 
 @media (min-width: 760px) {
-  .tiles { grid-template-columns: repeat(4, 1fr); gap: 16px; }
-  .tiles button { grid-template-columns: 26px minmax(0, 1fr); column-gap: 8px; padding-inline: 0; }
-  .tiles img { grid-column: 1 / -1; }
-  .tiles .ico { display: block; grid-column: 1; grid-row: 2 / span 2; align-self: center; justify-self: end; width: 24px; height: 24px; margin: 8px -6px 0 0; color: var(--accent); }
-  .tiles strong, .tiles .sub { grid-column: 2; padding: 0 10px 0 12px; }
-  .tiles strong { padding-top: 10px; }
   .search { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) minmax(0, 1fr) auto; padding: 12px; }
   .search .field { padding-inline: 12px; }
   .search .field + .field { border-left: 1px solid var(--line); }
@@ -254,15 +257,8 @@ a.outline { margin-top: auto; padding: 6px 12px; text-decoration: none; }
   .builder { grid-template-columns: minmax(0, 1fr) 340px; }
 }
 
-/* Wide enough for the headline to sit beside the couple. */
+/* Wide enough for the headline to sit beside the picture (hero.css). */
 @media (min-width: 760px) {
-  .hero {
-    padding: 74px 0 130px;
-    background:
-      linear-gradient(90deg, rgb(52 14 16 / 82%) 0%, rgb(52 14 16 / 62%) 40%, transparent 62%),
-      url("photos/hero.jpg") right 20% / cover no-repeat,
-      #35120f;
-  }
   #slot-home .search { margin-top: -56px; }
   .hero h1 { font-size: clamp(2.4rem, 4.6vw, 3.5rem); }
 }
@@ -324,17 +320,16 @@ a.outline { margin-top: auto; padding: 6px 12px; text-decoration: none; }
 .details:hover { background: var(--accent-soft); }
 
 /* ---------- things that can be pressed lift a little ---------- */
-.tiles img, .packages img { transition: filter 0.2s; }
-.tiles button:hover img, .packages li:hover img { filter: saturate(1.15) brightness(1.05); }
+.ideas img, .packages img { transition: filter 0.2s; }
+.ideas button:hover img, .packages li:hover img { filter: saturate(1.15) brightness(1.05); }
 .crumbs a:hover, .back:hover { color: var(--accent); text-decoration: underline; }
 .filters summary { min-height: 30px; }
 @media (prefers-reduced-motion: no-preference) {
-  .tiles button, .packages li, .card, .tabs a, .pick, .details, a.outline, button.outline, .band-action { transition: transform 0.18s, box-shadow 0.18s, border-color 0.18s, background-color 0.18s, color 0.18s; }
-  .tiles button:hover, .packages li:hover { transform: translateY(-4px); }
+  .ideas button, .idea-see, .packages li, .card, .tabs a, .pick, .details, a.outline, button.outline, .band-action { transition: transform 0.18s, box-shadow 0.18s, border-color 0.18s, background-color 0.18s, color 0.18s; }
+  .ideas button:hover, .packages li:hover { transform: translateY(-4px); }
   .card:hover { box-shadow: 0 10px 28px rgb(74 13 33 / 13%); }
   .tabs a:hover { transform: translateY(-1px); }
   .band-action:hover { transform: translateY(-2px); }
-  .tiles button:active, .tabs a:active, .card:not(.blocked) .pick:active, .details:active, a.outline:active, button.outline:active, .band-action:active { transform: scale(0.97); }
 }
 .tabs a:hover { border-color: var(--accent); }
 
