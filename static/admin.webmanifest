@@ -1,0 +1,17 @@
+{
+  "id": "/admin",
+  "name": "Vihara Admin",
+  "short_name": "Vihara Admin",
+  "description": "Confirm bookings and manage vendors.",
+  "lang": "en-IN",
+  "start_url": "/admin",
+  "scope": "/admin",
+  "display": "standalone",
+  "background_color": "#fbf6f0",
+  "theme_color": "#241a22",
+  "icons": [
+    { "src": "/static/icons/admin-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "/static/icons/admin-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "/static/icons/admin-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}

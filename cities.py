@@ -1,0 +1,24 @@
+"""Where Vihara operates: Delhi and the National Capital Region."""
+
+# Offered first: where most families and vendors are.
+MAIN_CITIES = ("Delhi", "Gurugram", "Noida", "Greater Noida", "Ghaziabad", "Faridabad")
+# The rest of the region.
+OTHER_CITIES = (
+    "Alwar", "Baghpat", "Bahadurgarh", "Bharatpur", "Bhiwadi", "Bhiwani", "Bulandshahr",
+    "Charkhi Dadri", "Hapur", "Jhajjar", "Jind", "Karnal", "Mahendragarh", "Manesar",
+    "Meerut", "Muzaffarnagar", "Narnaul", "Nuh", "Palwal", "Panipat", "Rewari", "Rohtak",
+    "Shamli", "Sohna", "Sonipat",
+)
+CITIES = MAIN_CITIES + OTHER_CITIES
+
+# Other names people type for the same place.
+_ALIASES = {"new delhi": "Delhi", "gurgaon": "Gurugram", "sonepat": "Sonipat",
+            "mewat": "Nuh"}
+_BY_NAME = {**{city.casefold(): city for city in CITIES}, **_ALIASES}
+
+
+def city_named(name):
+    """The city as we spell it, or None if it is outside the region."""
+    if not isinstance(name, str):
+        return None
+    return _BY_NAME.get(" ".join(name.split()).casefold())

@@ -1,0 +1,12 @@
+# For Vercel. Local setup uses requirements.txt; keep the versions the same.
+[project]
+name = "vihara"
+version = "1.0.0"
+requires-python = ">=3.12"
+dependencies = [
+    "Flask==3.1.3",
+    "pymongo==4.20.2",
+]
+
+[tool.vercel]
+entrypoint = "vercel_entry:app"

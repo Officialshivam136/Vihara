@@ -1,0 +1,4 @@
+{
+  "framework": "flask",
+  "regions": ["bom1"]
+}

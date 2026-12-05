@@ -1,0 +1,110 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Privacy notice | {{ business.name }}</title>
+  <link rel="stylesheet" href="/static/style.css">
+  <link rel="icon" href="/static/icons/app-192.png">
+</head>
+<body>
+  <header class="site"><a class="brand" href="/">{{ business.name }}</a></header>
+  <main class="reading">
+    <h1>Privacy notice</h1>
+    <p class="hint">Version {{ version }}</p>
+    {% set contact = business.contact or "[set PRIVACY_CONTACT before going online]" %}
+
+    <p>{{ business.name }} helps families request a set of wedding vendors. This
+      page explains what we do with your details. Questions: <strong>{{ contact }}</strong>.</p>
+
+    <h2>What we collect</h2>
+    <ul>
+      <li>Your name and phone number.</li>
+      {% if email %}<li>Your email address.</li>{% endif %}
+      <li>Your city, wedding date, travel date and the vendors you chose.</li>
+      <li>How many guests you expect, if you tell us.</li>
+      <li>The time you agreed to this notice.</li>
+      {% if shared_limits %}
+      <li>Your internet address{% if phone_check %} and phone number{% endif %},
+        kept briefly in scrambled form to stop abuse. Our hosting provider may also
+        keep your internet address in server logs.</li>
+      {% else %}
+      <li>Your internet address, held briefly in memory to stop abuse. Our hosting
+        provider may also keep it in server logs.</li>
+      {% endif %}
+    </ul>
+    <p>We do not ask for payment details, and we use no advertising or tracking
+      cookies.</p>
+
+    <h2>Why we use it</h2>
+    <p>To call you about your request, arrange it with the vendors,
+      {% if email %}email you your booking ID and invoice,{% endif %} record our
+      commission and stop fake requests. We use it because you agree when you send
+      a request.</p>
+
+    <h2>Who sees it</h2>
+    <ul>
+      <li>Our team.</li>
+      <li>The vendors you chose, so that they can confirm and do the work.</li>
+      <li>Companies that host this service for us.</li>
+      {% if email %}
+      <li>The company that sends our email, which receives your email address and
+        what you booked.</li>
+      {% endif %}
+      {% if phone_check %}
+      <li>The company that sends our SMS codes (Twilio), which receives your phone
+        number to check that it is yours.</li>
+      {% endif %}
+    </ul>
+    <p>We do not sell your details. "View work" links lead to other websites,
+      which have their own privacy rules.</p>
+
+    <h2>How long we keep it</h2>
+    <ul>
+      {% if expiry_days %}
+      <li>A request we have not confirmed within {{ expiry_days }} days lapses, and
+        the dates are released.</li>
+      {% endif %}
+      <li>Your name, phone number and email address are erased {{ retention_months }}
+        months after your wedding date. This applies to lapsed and cancelled requests too.</li>
+      {% if email %}
+      <li>Copies of the emails we sent you are deleted from our mailbox within the
+        same time.</li>
+      {% endif %}
+      <li>Backup copies are deleted after {{ backup_days }} days.</li>
+      <li>The amounts, dates and vendors stay, without your name, phone or email, for
+        our accounts.</li>
+    </ul>
+
+    <h2>If you register as a vendor</h2>
+    <p>We collect your business name, service, price, the cities you serve, any
+      description and link you give, your name and your phone number.
+      {% if phone_check %}Twilio receives the number to send you a code.{% endif %}</p>
+    <ul>
+      <li>If we approve you, families see your business name, service, price, cities,
+        description and link. They never see your name or phone number.</li>
+      <li>We use your name and phone number to check your details and to arrange
+        bookings with you.</li>
+      <li>If we turn an application down, it is deleted. One we have not decided
+        on is deleted after {{ application_days }} days.</li>
+      <li>To change or remove your listing, contact <strong>{{ contact }}</strong>.</li>
+    </ul>
+
+    <h2>Your choices</h2>
+    <p>You can ask to see your details, correct them, withdraw your agreement or
+      have them erased sooner. Contact <strong>{{ contact }}</strong> and give your
+      booking ID. We may call the phone number on the booking to check it is you.
+      If you withdraw before the wedding, we cancel the request.</p>
+    <p>If you are unhappy with our answer, you can complain to the data protection
+      authority in India.</p>
+
+    <h2>Keeping it safe</h2>
+    <p>Details are sent over an encrypted connection and stored in a
+      password-protected database. Only our team can open the list of bookings.
+      Anyone who has your booking ID can see what was booked, but not your name,
+      phone number or email address.</p>
+
+    <p><a href="/">Back to the booking page</a></p>
+  </main>
+</body>
+</html>

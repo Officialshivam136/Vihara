@@ -1,0 +1,19 @@
+# Upload only what the running app needs. Everything else (.env, tests, reports,
+# the business plan) stays on this computer.
+/*
+!/app.py
+!/cities.py
+!/config.py
+!/db.py
+!/housekeeping.py
+!/invoices.py
+!/mailer.py
+!/otp.py
+!/security.py
+!/vercel_entry.py
+!/pyproject.toml
+!/requirements.txt
+!/vercel.json
+!/.python-version
+!/static
+!/templates

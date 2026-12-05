@@ -1,0 +1,34 @@
+/* The footer on the family pages. Mobile first: the picture, then the links.
+   Wide screens put the picture beside the links. */
+.site-foot {
+  --foot-text: #f3dfe2;
+  --foot-gold: #f0d29a;
+  padding: 8px 0 18px;
+  color: var(--foot-text);
+  background: radial-gradient(120% 70% at 22% 0%, #4d0f27, transparent 70%), #2c0614;
+  border-top: 3px solid #d7a752;
+}
+.foot-top { display: grid; gap: 8px 40px; align-items: center; }
+.foot-art { display: block; width: min(100%, 360px); height: auto; margin: 0 auto; }
+.foot-brand { margin: 0; font: 700 2rem var(--serif); color: #fff; }
+.foot-about { margin: 2px 0 20px; }
+
+.foot-columns { display: grid; grid-template-columns: 1fr 1fr; gap: 20px 16px; }
+.foot-services { grid-column: 1 / -1; grid-row: 2; }
+.site-foot h2 { margin: 0 0 6px; font-size: 1.05rem; color: var(--foot-gold); }
+.site-foot ul { margin: 0; padding: 0; list-style: none; }
+.foot-services ul { columns: 2; column-gap: 16px; }
+.site-foot li { break-inside: avoid; }
+.site-foot a { display: inline-block; padding: 5px 0; color: var(--foot-text); text-decoration: none; }
+.site-foot a:hover { color: var(--foot-gold); text-decoration: underline; text-underline-offset: 4px; }
+.site-foot a:focus-visible { outline: 2px solid var(--foot-gold); outline-offset: 2px; }
+
+.foot-end { margin: 18px 0 0; padding-top: 14px; font-size: 0.86rem; border-top: 1px solid rgb(240 210 154 / 25%); }
+
+@media (min-width: 900px) {
+  .site-foot { padding-top: 24px; }
+  .foot-top { grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); }
+  .foot-art { width: min(100%, 440px); }
+  .foot-columns { grid-template-columns: 1fr 1.7fr 1fr; }
+  .foot-services { grid-column: auto; grid-row: auto; }
+}

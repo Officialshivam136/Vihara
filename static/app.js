@@ -1,0 +1,1126 @@
+/* Customer pages: home, vendors, bundle, checkout and confirmation. No framework.
+   Packages are in packages.js and vendor registration in join.js.
+   Text from the server is only ever set as text, never as HTML. */
+"use strict";
+
+// The installed app lives at /app, so that it never overlaps the other one.
+if (location.pathname === "/") history.replaceState(null, "", `/app${location.hash}`);
+
+const HONEYMOON = "honeymoon";
+
+// What each service is called, and the pictures shown for it. The pictures are
+// for illustration: they are not any vendor's own work.
+const SERVICES = {
+  photographer: {
+    short: "Photography", label: "Photography", title: "Photographers", one: "photographer",
+    about: "Wedding photography and films of your day.",
+    photos: ["photography", "couple", "package-classic"],
+  },
+  caterer: {
+    short: "Catering", label: "Catering & Food", title: "Caterers", one: "caterer",
+    about: "Food and service for your guests.",
+    photos: ["catering"],
+  },
+  decorator: {
+    short: "Decor", label: "Decor & Lighting", title: "Decorators", one: "decorator",
+    about: "Mandap, stage, flowers and lighting.",
+    photos: ["decor", "decor-2", "package-premium"],
+  },
+  venue: {
+    short: "Venue", label: "Venues", title: "Venues", one: "venue",
+    about: "A place for your celebration.",
+    photos: ["venues", "package-royal"],
+  },
+  makeup: {
+    short: "Makeup", label: "Makeup & Beauty", title: "Makeup Artists", one: "makeup artist",
+    about: "Bridal and groom looks for your functions.",
+    photos: ["makeup"],
+  },
+  entertainment: {
+    short: "Music", label: "Entertainment", title: "Entertainment", one: "entertainment act",
+    about: "Music and performers for your functions.",
+    photos: ["entertainment"],
+  },
+  invites: {
+    short: "Invites", label: "Invites & Gifting", title: "Invitation Makers", one: "invitation maker",
+    about: "Invitations, favors and gifts.",
+    photos: ["invites"],
+  },
+  mehendi: {
+    short: "Mehendi", label: "Mehendi", title: "Mehendi Artists", one: "mehendi artist",
+    about: "Mehendi for the bride and family.",
+    photos: ["mehendi", "more"],
+  },
+  honeymoon: {
+    short: "Honeymoon", label: "Honeymoon", title: "Honeymoon Partners", one: "honeymoon partner",
+    about: "Help with your first trip together.",
+    photos: ["honeymoon"],
+  },
+};
+const MORE = ["mehendi", HONEYMOON]; // behind the "More Services" tile
+
+const service = (category) => SERVICES[category]
+  || { short: category, label: category, title: category, one: category, about: "", photos: ["venues"] };
+
+// The same vendor always gets the same picture.
+function pictureFor(category, id = "") {
+  const { photos } = service(category);
+  const start = Number.parseInt(id.slice(-4), 16) || 0;
+  return `/static/photos/${photos[start % photos.length]}.jpg`;
+}
+
+// The slider's stops. The last one means any price.
+const PRICE_STOPS = [25000, 50000, 100000, 200000, 500000, 0];
+
+const state = {
+  categories: [],
+  cities: { main: [], other: [] },
+  commission: 10,
+  pack: "",         // the package page being shown
+  directory: [],    // every vendor, whatever the date
+  vendors: {},      // category -> vendors free on the relevant date
+  selected: {},     // category -> vendor
+  city: "",
+  date: "",
+  honeymoonDate: "",
+  honeymoonDateChosen: false, // false: it follows the wedding date
+  ready: false,     // the lists match the current city and dates
+  maxPrice: 0,      // filters: 0 means any
+  minRating: 0,
+  sort: "rating",
+  words: "",        // part of a vendor's name
+  view: "home",
+  category: "",     // listing: one service, "more", or "" for all
+  vendor: "",       // the vendor page being shown
+  budget: 0,
+  request: 0,       // newest search, so slower older ones are ignored
+  phoneCheck: false, // the server wants a code sent to the phone
+  email: false,     // the server emails the booking ID and invoice
+  sentWith: null,   // { id, email } of the booking just sent from this page
+  codeFor: "",      // the phone number the code was sent to
+  token: "",        // proof that a code was entered
+  tokenFor: "",     // for this phone number
+};
+
+// Turn an API error into readable text and say which field it belongs to.
+function explain(message) {
+  const rules = [
+    [/^customer_name/, "customer_name"],
+    [/^customer_phone/, "customer_phone"],
+    [/^customer_email is required/, "customer_email",
+      "Enter your email: we send your booking ID there."],
+    [/^customer_email/, "customer_email", "Enter an email address, like name@gmail.com"],
+    [/^consent /, "consent", "Please tick the box to agree to the privacy notice."],
+    [/^guests /, "guests"],
+    [/^code /, "code"],
+    [/^phone_token/, "general", "Please check your phone number with a new code."],
+    [/^(.+) is no longer taking bookings$/, "vendor"],
+    [/service_date/, "honeymoon"],
+    [/^event_date/, "event_date"],
+    [/^city/, "city"],
+    [/^date /, "date"],
+    [/^(.+) is not available on /, "vendor"],
+    [/^(.+) does not operate in /, "vendor"],
+    [/can only have one (\w+)$/, "category"],
+    [/^items /, "items", "Choose at least one vendor."],
+    [/vendor_id|^vendor .+ does not exist/, "items",
+      "Something in your bundle is out of date. Remove it and choose again."],
+  ];
+  const labels = {
+    customer_name: "your name",
+    customer_phone: "phone number",
+    event_date: "wedding date",
+    service_date: "travel date",
+  };
+  let text = message
+    .replace(/[a-z]+_[a-z]+/g, (word) => labels[word] || word)
+    .replace(/\d{4}-\d{2}-\d{2}/g, (iso) => niceDate(iso));
+  // A message that opens with a vendor's name keeps the name as typed.
+  if (!/ (is not available on|does not operate in|is no longer taking) /.test(message)) {
+    text = text.charAt(0).toUpperCase() + text.slice(1);
+  }
+
+  for (const [pattern, field, replacement] of rules) {
+    const match = message.match(pattern);
+    if (match) return { field, match: match[1], text: replacement || text };
+  }
+  return { field: "general", text };
+}
+
+/* ---------- search ---------- */
+
+// The same limits as the server.
+const plusDays = (iso, days) =>
+  new Date(Date.parse(`${iso}T00:00:00Z`) + days * 86400000).toISOString().slice(0, 10);
+const latestWedding = () => plusDays(today(), 3 * 365 + 1);
+
+function fillCities(select, first) {
+  const group = (label, names) => el("optgroup", { label },
+    ...names.map((name) => el("option", { value: name }, name)));
+  select.replaceChildren(el("option", { value: "" }, first),
+    group("Main cities", state.cities.main),
+    group("More of Delhi NCR", state.cities.other));
+}
+
+const worksIn = (vendor, city) => (vendor.serves || [vendor.city])
+  .some((name) => name.toLowerCase() === city.toLowerCase());
+
+// With email set up, the address is needed; without, it is not asked for.
+function askForEmail(sends) {
+  state.email = sends;
+  if (!sends) return;
+  $("email-field").hidden = false;
+  $("consent-what").textContent = "name, phone number and email";
+  $("lookup-lead").textContent = "Enter your booking ID. It is in the email we sent you.";
+}
+
+async function start() {
+  $("date").min = today();
+  $("date").max = latestWedding();
+  try {
+    const [categories, cities, directory, settings] = await Promise.all([
+      api("/api/categories"),
+      api("/api/cities"),
+      api("/api/vendors"),
+      api("/api/settings"),
+    ]);
+    state.categories = categories.categories;
+    state.cities = cities;
+    state.directory = directory.vendors;
+    state.phoneCheck = settings.phone_check;
+    askForEmail(Boolean(settings.email));
+    state.commission = settings.commission_percent;
+    fillCities($("city"), "Choose your city");
+    $("city").value = sessionStorage.getItem("city") || "";
+    state.city = $("city").value;
+  } catch (error) {
+    showError("app-error", error.message);
+  }
+  // The browser may have kept a date or filters from before a reload.
+  state.date = $("date").value;
+  state.maxPrice = PRICE_STOPS[$("max-price").value - 1];
+  state.minRating = Number(document.querySelector("#min-rating input:checked").value);
+  state.sort = $("sort").value;
+  state.words = $("find-name").value.trim().toLowerCase();
+  drawMenu();
+  drawPackageCards();
+  showPrice();
+  route();
+}
+
+// Load the vendors free on the chosen dates, then redraw.
+async function search() {
+  const request = ++state.request;
+  state.ready = false;
+  showError("err-date", "");
+  showError("err-honeymoon-date", "");
+
+  const past = Boolean(state.date) && state.date < today();
+  const tooFar = Boolean(state.date) && state.date > latestWedding();
+  if (past) showError("err-date", "Choose today or a later date.");
+  if (tooFar) showError("err-date", "Choose a date within the next 3 years.");
+  if (!state.city || !state.date || past || tooFar) {
+    $("results").hidden = true;
+    $("hint").hidden = past || tooFar;
+    $("hint").textContent = state.city
+      ? "Choose your wedding date to see who is free."
+      : "Choose your city and wedding date to see who is free.";
+    refresh();
+    return;
+  }
+
+  // The travel date follows the wedding date until the family picks one.
+  if (!state.honeymoonDateChosen || state.honeymoonDate < state.date) {
+    state.honeymoonDate = state.date;
+    state.honeymoonDateChosen = false;
+  }
+  $("honeymoon-date").min = state.date;
+  $("honeymoon-date").max = plusDays(state.date, 365);
+  $("honeymoon-date").value = state.honeymoonDate;
+  if ($("results").hidden) {
+    $("hint").textContent = "Looking for free vendors…";
+    $("hint").hidden = false;
+  }
+  updateBar();
+
+  const url = (params) => `/api/vendors?${new URLSearchParams(params)}`;
+  try {
+    const [wedding, travel] = await Promise.all([
+      api(url({ city: state.city, date: state.date })),
+      api(url({ city: state.city, date: state.honeymoonDate, category: HONEYMOON })),
+    ]);
+    if (request !== state.request) return; // a newer search has started
+
+    for (const category of state.categories) {
+      const source = category === HONEYMOON ? travel : wedding;
+      state.vendors[category] = source.vendors.filter((v) => v.category === category);
+    }
+    dropUnavailable();
+    state.ready = true;
+    $("hint").hidden = true;
+    $("results").hidden = false;
+    showError("app-error", "");
+    drawLists();
+  } catch (error) {
+    if (request !== state.request) return;
+    $("results").hidden = true;
+    $("hint").hidden = true;
+    const { field, text } = explain(error.message);
+    showError(field === "date" ? "err-date" : "app-error", text);
+  }
+  refresh();
+}
+
+// Whatever page is showing, bring its figures up to date.
+function refresh() {
+  drawHeading();
+  updateBar();
+  if (state.view === "bundle") drawBuilder();
+  if (state.view === "vendor") drawVendorPage();
+  if (state.view === "package") drawPackage();
+}
+
+// Unselect anyone who is no longer in the lists, and say so.
+function dropUnavailable() {
+  const dropped = [];
+  for (const [category, chosen] of Object.entries(state.selected)) {
+    const current = state.vendors[category].find((v) => v.id === chosen.id);
+    if (current) {
+      state.selected[category] = current;
+    } else {
+      delete state.selected[category];
+      dropped.push(chosen.name);
+    }
+  }
+  if (dropped.length) {
+    $("notice").textContent =
+      `Removed from your bundle because they are not free: ${dropped.join(", ")}.`;
+    $("notice").hidden = false;
+  }
+}
+
+/* ---------- vendor lists ---------- */
+
+// The filters hide vendors, but never one the family has already chosen.
+function shown(category) {
+  const chosen = state.selected[category]?.id;
+  const order = {
+    rating: (a, b) => b.rating - a.rating,
+    low: (a, b) => a.price - b.price,
+    high: (a, b) => b.price - a.price,
+  }[state.sort];
+  return state.vendors[category]
+    .filter((v) => v.id === chosen
+      || ((!state.maxPrice || v.price <= state.maxPrice) && v.rating >= state.minRating
+        && v.name.toLowerCase().includes(state.words)))
+    .sort(order);
+}
+
+function showPrice() {
+  const text = state.maxPrice ? `Up to ${rupees.format(state.maxPrice)}` : "Any price";
+  $("price-text").textContent = text;
+  $("max-price").setAttribute("aria-valuetext", text);
+}
+
+function clearFilters() {
+  state.maxPrice = 0;
+  state.minRating = 0;
+  state.words = "";
+  $("max-price").value = String(PRICE_STOPS.length);
+  $("find-name").value = "";
+  document.querySelector('#min-rating input[value="0"]').checked = true;
+  showPrice();
+  drawLists();
+}
+
+const icon = (name) => el("span", { class: `ico i-${name}`, "aria-hidden": "true" });
+const webLink = (vendor) => /^https?:\/\//.test(vendor.portfolio_url || "");
+const workLink = (vendor, text) => el("a", {
+  href: vendor.portfolio_url,
+  class: "work",
+  target: "_blank",
+  rel: "noopener noreferrer",
+  "aria-label": `View work by ${vendor.name} (opens in a new tab)`,
+}, text);
+// A rating of 0 means nobody has rated them yet.
+const stars = (vendor) => (vendor.rating
+  ? el("span", { class: "meta" },
+    el("span", { class: "star", "aria-hidden": "true" }, "★"), `${vendor.rating.toFixed(1)} out of 5`)
+  : el("span", { class: "meta" }, el("span", { class: "new-badge" }, "New on Vihara")));
+const basedIn = (vendor) => (!state.city || vendor.city === state.city
+  ? vendor.city : `Based in ${vendor.city}`);
+
+function vendorCard(category, vendor) {
+  const box = el("input", { type: "checkbox", value: vendor.id });
+  box.addEventListener("change", () => {
+    if (box.checked) state.selected[category] = vendor;
+    else delete state.selected[category];
+    $("notice").hidden = true;
+    syncSelection();
+  });
+  const page = `#/vendor/${vendor.id}`;
+  return el("li", { class: "card" },
+    el("a", { class: "card-photo", href: page, tabindex: "-1", "aria-hidden": "true" },
+      el("img", { src: pictureFor(category, vendor.id), alt: "", loading: "lazy" })),
+    el("div", { class: "card-info" },
+      el("span", { class: "name" }, vendor.name),
+      el("span", { class: "meta" }, icon("pin"), basedIn(vendor)),
+      stars(vendor),
+      ...(webLink(vendor) ? [workLink(vendor, "View work ↗")] : []),
+    ),
+    el("div", { class: "card-side" },
+      el("span", { class: "price-label" }, "Price"),
+      el("span", { class: "price" }, rupees.format(vendor.price)),
+      el("label", { class: "pick" }, box,
+        el("span", { class: "pick-text", "aria-hidden": "true" }),
+        el("span", { class: "trap" }, `Add ${vendor.name} to your plan`)),
+      el("a", { class: "details", href: page, "aria-label": `View details of ${vendor.name}` },
+        "View Details →"),
+    ),
+  );
+}
+
+// Is anyone listed for this service in the city, free or not?
+const listed = (category) => state.directory.some((v) => v.category === category
+  && worksIn(v, state.city));
+
+const registerHint = (text) => el("p", { class: "hint empty" }, `${text} `,
+  el("a", { href: "#/join" }, "Offer this service? Register."));
+
+function categoryList(category) {
+  if (!state.vendors[category].length) {
+    if (!listed(category)) {
+      return [registerHint(
+        `No ${service(category).title.toLowerCase()} are listed in ${state.city} yet.`)];
+    }
+    const day = category === HONEYMOON ? state.honeymoonDate : state.date;
+    return [el("p", { class: "hint" }, `No one is free on ${niceDate(day)}. Try another date.`)];
+  }
+  const vendors = shown(category);
+  if (!vendors.length) {
+    const clear = el("button", { type: "button", class: "link" }, "Clear filters");
+    clear.addEventListener("click", clearFilters);
+    return [el("p", { class: "hint" }, "No one here matches your filters. "), clear];
+  }
+  return [
+    el("ul", { class: "cards", "data-category": category },
+      ...vendors.map((vendor) => vendorCard(category, vendor))),
+    el("p", { class: "one-only", "data-note": category }),
+  ];
+}
+
+// The services on the listing page. "All" leaves out those nobody offers.
+function onPage() {
+  if (state.category === "more") return MORE.filter((c) => state.categories.includes(c));
+  if (state.category) return [state.category];
+  return state.categories.filter(listed);
+}
+
+function drawLists() {
+  if (!state.ready) return;
+  const wanted = onPage();
+  $("categories").replaceChildren(
+    ...wanted
+      .filter((category) => category !== HONEYMOON)
+      .map((category) =>
+        el("section", { id: `cat-${category}` },
+          el("h2", { tabindex: "-1" }, service(category).title),
+          ...categoryList(category))),
+  );
+  if (!wanted.length) {
+    $("categories").replaceChildren(
+      registerHint(`No vendors are listed in ${state.city} yet.`));
+  }
+  $("cat-honeymoon").hidden = !wanted.includes(HONEYMOON);
+  $("honeymoon-list").replaceChildren(...categoryList(HONEYMOON));
+  drawRatingCounts(wanted);
+  syncSelection();
+}
+
+function drawRatingCounts(wanted) {
+  const vendors = wanted.flatMap((category) => state.vendors[category]);
+  for (const input of document.querySelectorAll("#min-rating input")) {
+    const count = vendors.filter((v) => v.rating >= Number(input.value)).length;
+    input.parentElement.querySelector("span").textContent = `(${count})`;
+  }
+}
+
+function drawHeading() {
+  if (state.view !== "search") return;
+  const { category, city } = state;
+  let title = "Wedding Services";
+  if (category === "more") title = "More Wedding Services";
+  else if (category === HONEYMOON) title = service(category).title;
+  else if (category === "entertainment") title = "Wedding Entertainment";
+  else if (category) title = `Wedding ${service(category).title}`;
+  $("listing-title").textContent = city ? `${title} in ${city}` : title;
+  const count = state.ready
+    ? onPage().reduce((all, name) => all + state.vendors[name].length, 0) : 0;
+  $("listing-count").textContent = state.ready
+    ? `${count} ${count === 1 ? "vendor" : "vendors"} free on ${niceDate(state.date)}`
+    : "";
+  $("crumb").textContent = category === "more" ? "More Services"
+    : category ? service(category).label : "All services";
+
+  const tabs = [["", "All"], ...state.categories.map((name) => [name, service(name).label])];
+  $("service-tabs").replaceChildren(...tabs.map(([name, label]) => el("a", {
+    href: name ? `#/services/${name}` : "#/services",
+    "aria-current": name === category ? "page" : "false",
+  }, label)));
+}
+
+// One vendor per category: once one is ticked, the others are disabled.
+function syncSelection() {
+  for (const list of document.querySelectorAll("ul[data-category]")) {
+    const category = list.dataset.category;
+    const chosen = state.selected[category];
+    for (const box of list.querySelectorAll("input")) {
+      box.checked = chosen?.id === box.value;
+      box.disabled = Boolean(chosen) && !box.checked;
+      const card = box.closest(".card");
+      card.classList.toggle("chosen", box.checked);
+      card.classList.toggle("blocked", box.disabled);
+    }
+    document.querySelector(`[data-note="${category}"]`).textContent = chosen
+      ? `One ${service(category).one} per bundle. Untick ${chosen.name} to choose another.`
+      : "";
+  }
+  updateBar();
+}
+
+/* ---------- bundle ---------- */
+
+// The chosen vendors in category order, each with its service date.
+function bundle() {
+  return state.categories
+    .filter((category) => state.selected[category])
+    .map((category) => ({
+      category,
+      vendor: state.selected[category],
+      date: category === HONEYMOON ? state.honeymoonDate : state.date,
+    }));
+}
+
+const total = () => bundle().reduce((sum, item) => sum + item.vendor.price, 0);
+
+function updateBar() {
+  const items = bundle();
+  $("bar-total").textContent = rupees.format(total());
+  $("bar-names").textContent = items.length
+    ? items.map((item) => item.vendor.name).join(", ")
+    : "Choose at least one vendor";
+  $("continue").disabled = !items.length || !state.ready;
+  // No bar until there are vendors to choose from: it would cover the search box.
+  $("bar").hidden = state.view !== "search" || $("results").hidden;
+  drawPlan(items);
+}
+
+// Wide screens show the bundle beside the vendors instead of in the bar.
+function drawPlan(items) {
+  $("plan-empty").hidden = items.length > 0;
+  $("plan-list").replaceChildren(...items.map(({ category, vendor, date }) => {
+    const remove = el("button", {
+      type: "button",
+      class: "link",
+      "aria-label": `Remove ${vendor.name}`,
+    }, "Remove");
+    remove.addEventListener("click", () => {
+      delete state.selected[category];
+      $("notice").hidden = true;
+      syncSelection();
+    });
+    return el("li", {},
+      el("span", { class: "what" }, vendor.name),
+      el("span", { class: "amount" }, rupees.format(vendor.price)),
+      el("span", { class: "when" }, `${service(category).label}, ${niceDate(date)}`),
+      remove,
+    );
+  }));
+  $("plan-total").textContent = rupees.format(total());
+  $("plan-continue").disabled = $("continue").disabled;
+}
+
+/* ---------- moving around ---------- */
+
+const smooth = () =>
+  (window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth");
+
+function goToElement(node, focus = node) {
+  node.scrollIntoView({ behavior: smooth(), block: "start" });
+  focus.focus({ preventScroll: true });
+}
+
+// Say what is missing before vendors can be shown, and go there.
+function askForSearch() {
+  const field = $(state.city ? "date" : "city");
+  if (!state.date || !state.city) {
+    showError("err-date", state.city ? "Choose your wedding date first."
+      : "Choose your city and wedding date first.");
+  }
+  goToElement($("search-form"), field);
+}
+
+// Run something once the page asked for has been drawn.
+function afterMove(address, then) {
+  window.addEventListener("hashchange", then, { once: true });
+  location.hash = address;
+}
+
+// A section of the home page, from wherever we are.
+function showOnHome(id) {
+  const go = () => goToElement($(id), $(id).querySelector("h2"));
+  if (state.view === "home") go();
+  else afterMove("#/", go);
+}
+
+// A service tile or an empty row of the bundle: open those vendors.
+function pickService(category) {
+  if (state.date && state.city) location.hash = `#/services/${category}`;
+  else afterMove(`#/services/${category}`, askForSearch);
+}
+
+// The services, listed in the Explore menu and again in the footer.
+function drawMenu() {
+  const links = () => state.categories.map((category) =>
+    el("li", {}, el("a", { href: `#/services/${category}` }, service(category).label)));
+  $("explore-menu").replaceChildren(
+    el("li", {}, el("a", { href: "#/services" }, "All services")), ...links());
+  $("foot-service-list").replaceChildren(...links());
+}
+
+function openMenu(open) {
+  $("explore-menu").hidden = !open;
+  $("nav-services").setAttribute("aria-expanded", String(open));
+}
+
+/* ---------- vendor page ---------- */
+
+function drawVendorPage() {
+  const page = $("vendor-page");
+  const known = state.directory.find((v) => v.id === state.vendor);
+  if (!known) {
+    $("vendor-crumbs").replaceChildren(el("a", { href: "#/" }, "Home"));
+    page.replaceChildren(
+      el("h1", { tabindex: "-1" }, "Vendor not found"),
+      el("p", {}, el("a", { href: "#/services" }, "See all services")));
+    return;
+  }
+  const { category } = known;
+  const free = state.ready && state.vendors[category].find((v) => v.id === known.id);
+  const vendor = free || known;
+  const chosen = state.selected[category]?.id === vendor.id;
+  $("vendor-crumbs").replaceChildren(
+    el("a", { href: "#/" }, "Home"),
+    el("a", { href: `#/services/${category}` }, service(category).label),
+    el("span", {}, vendor.name));
+
+  const book = el("button", { type: "button", class: "primary wide", id: "vendor-book" },
+    chosen ? "In your plan" : "Book Now");
+  book.addEventListener("click", () => {
+    if (!state.ready) {
+      askForSearch();
+      return;
+    }
+    state.selected[category] = vendor;
+    $("notice").hidden = true;
+    syncSelection();
+    location.hash = "#/bundle";
+  });
+  let status = "Choose your wedding date above to check that they are free.";
+  if (state.ready) {
+    const day = niceDate(category === HONEYMOON ? state.honeymoonDate : state.date);
+    status = free ? `Free on ${day}.` : `Not free on ${day}. Try another date.`;
+    book.disabled = !free;
+  }
+
+  page.replaceChildren(
+    el("div", { class: "vendor-top" },
+      el("div", {},
+        el("img", { class: "vendor-banner", src: pictureFor(category, vendor.id), alt: "" }),
+        el("p", { class: "hint small" },
+          "The picture is for illustration. It is not this vendor's own work.")),
+      el("div", { class: "vendor-box panel" },
+        el("h1", { tabindex: "-1" }, vendor.name),
+        el("p", { class: "meta" }, icon("pin"), `Based in ${vendor.city}`),
+        el("p", {}, stars(vendor)),
+        el("p", {}, vendor.about || `${service(category).label}. ${service(category).about}`),
+        el("p", { class: "serves" }, el("strong", {}, "Works in "), (vendor.serves || [vendor.city]).join(", ")),
+        el("p", { class: "vendor-price" },
+          el("span", {}, "Price"), el("strong", {}, rupees.format(vendor.price))),
+        el("p", { class: "hint", role: "status" }, status),
+        book,
+        ...(webLink(vendor)
+          ? [el("p", { class: "centred" }, workLink(vendor, "View their work ↗"))] : []),
+      )),
+    el("section", { class: "panel" },
+      el("h2", {}, "How booking works"),
+      el("ol", { class: "steps" },
+        el("li", {}, "Add the vendors you want and send one request."),
+        el("li", {}, "We phone you and check with each vendor."),
+        el("li", {}, "Once confirmed, we explain how to pay. Nothing is paid online."))),
+  );
+}
+
+/* ---------- bundle builder ---------- */
+
+function drawBuilder() {
+  const services = state.categories.filter((c) => listed(c) || state.selected[c]);
+  $("builder-list").replaceChildren(...services.map((category) => {
+    const vendor = state.selected[category];
+    const { label } = service(category);
+    const box = el("input", { type: "checkbox", "aria-label": `Include ${label}` });
+    box.checked = Boolean(vendor);
+    box.addEventListener("change", () => {
+      if (!box.checked) {
+        delete state.selected[category];
+        syncSelection();
+        drawBuilder();
+      } else {
+        pickService(category); // choose someone for it
+      }
+    });
+    return el("li", { "data-service": category, class: vendor ? "chosen" : "" },
+      box,
+      el("img", { src: pictureFor(category, vendor?.id), alt: "" }),
+      el("span", { class: "what" },
+        el("strong", {}, label),
+        el("span", {}, vendor ? vendor.name : "Not chosen yet")),
+      el("span", { class: "amount" }, vendor ? rupees.format(vendor.price) : ""),
+      el("a", {
+        href: `#/services/${category}`,
+        class: "edit",
+        "aria-label": vendor ? `Change ${label}` : `Choose ${label}`,
+      }, ...(vendor ? [icon("pencil")] : ["Choose"])));
+  }));
+  const count = bundle().length;
+  $("bundle-count").textContent = `Total (${count} ${count === 1 ? "service" : "services"})`;
+  $("bundle-total").textContent = rupees.format(total());
+  $("bundle-continue").disabled = !count || !state.ready;
+  drawRemaining();
+}
+
+function drawRemaining() {
+  const line = $("remaining");
+  line.hidden = !state.budget;
+  if (!state.budget) return;
+  const left = state.budget - total();
+  line.classList.toggle("over", left < 0);
+  line.querySelector("span").textContent = left < 0 ? "Over budget by" : "Remaining";
+  line.querySelector("strong").textContent = rupees.format(Math.abs(left));
+}
+
+/* ---------- checkout ---------- */
+
+function drawCheckout() {
+  $("trip").textContent = `Wedding in ${state.city} on ${niceDate(state.date)}`;
+  $("review").replaceChildren(...bundle().map(({ category, vendor, date }) => {
+    const remove = el("button", {
+      type: "button",
+      class: "link",
+      "aria-label": `Remove ${vendor.name}`,
+    }, "Remove");
+    remove.addEventListener("click", () => {
+      delete state.selected[category];
+      clearCheckoutErrors();
+      if (bundle().length) drawCheckout();
+      else location.hash = "#/services";
+    });
+    return el("li", { "data-name": vendor.name, "data-category": category },
+      el("span", { class: "what" }, vendor.name),
+      el("span", { class: "amount" }, rupees.format(vendor.price)),
+      el("span", { class: "when" }, `${service(category).label}, ${niceDate(date)}`),
+      remove,
+    );
+  }));
+  $("review-total").textContent = rupees.format(total());
+  showPhoneStep();
+}
+
+/* ---------- phone check ---------- */
+
+const typedPhone = () => $("customer_phone").value.trim();
+
+// What the button at the bottom will do next.
+function showPhoneStep() {
+  const phone = typedPhone();
+  const checked = state.tokenFor !== "" && state.tokenFor === phone;
+  const waiting = !checked && state.codeFor !== "" && state.codeFor === phone;
+  $("code-field").hidden = !waiting;
+  $("submit").textContent = !state.phoneCheck || checked ? "Send booking request"
+    : waiting ? "Confirm booking" : "Send code to my phone";
+}
+
+const post = (path, body) => api(path, {
+  method: "POST",
+  headers: { "Content-Type": "application/json" },
+  body: JSON.stringify(body),
+});
+
+async function sendCode() {
+  await post("/api/otp/send", { customer_phone: typedPhone() });
+  state.codeFor = typedPhone();
+  $("code").value = "";
+  $("code-status").textContent = `Code sent to ${state.codeFor}. It can take a minute.`;
+  showPhoneStep();
+  $("code").focus();
+}
+
+// True once the booking can be sent; false while a code is still needed.
+async function phoneIsChecked() {
+  const phone = typedPhone();
+  if (!state.phoneCheck || state.tokenFor === phone) return true;
+  if (state.codeFor !== phone) {
+    // Each code costs a message, so ask for the rest of the form first.
+    const email = $("customer_email");
+    if (!$("customer_name").value.trim()) showCheckoutError("customer_name is required");
+    else if (state.email && !email.value.trim()) showCheckoutError("customer_email is required");
+    // The same rough shape the server insists on, checked before an SMS is spent.
+    else if (state.email && !/^[^\s@]+@[^\s@]+\.[a-z]{2,}$/i.test(email.value.trim())) {
+      showCheckoutError("customer_email is not valid");
+    }
+    else if (!$("consent").checked) showCheckoutError("consent is required");
+    else await sendCode();
+    return false;
+  }
+  if (!$("code").value.trim()) {
+    showCheckoutError("code is needed: type the digits from the SMS");
+    return false;
+  }
+  const reply = await post("/api/otp/verify", { customer_phone: phone, code: $("code").value });
+  state.token = reply.phone_token;
+  state.tokenFor = phone;
+  return true;
+}
+
+function forgetPhoneCheck() {
+  state.codeFor = "";
+  state.token = "";
+  state.tokenFor = "";
+}
+
+function clearCheckoutErrors() {
+  for (const field of ["city", "event_date", "items", "general", "customer_name", "customer_phone",
+    "customer_email", "consent", "code", "guests"]) {
+    showError(`err-${field}`, "");
+  }
+  for (const node of document.querySelectorAll("#review .error")) node.remove();
+}
+
+// Put the message next to the vendor or field it is about.
+function showCheckoutError(message) {
+  const { field, match, text } = explain(message);
+  const rows = [...document.querySelectorAll("#review li")];
+  const row = {
+    vendor: () => rows.find((li) => li.dataset.name === match),
+    category: () => rows.find((li) => li.dataset.category === match),
+    honeymoon: () => rows.find((li) => li.dataset.category === HONEYMOON),
+  }[field]?.();
+
+  if (row) {
+    row.append(el("p", { class: "error", role: "alert" }, text));
+    row.scrollIntoView({ block: "center" });
+  } else if ($(`err-${field}`) && field !== "date") {
+    showError(`err-${field}`, text);
+    const input = $(field);
+    if (input) input.focus();
+    else $(`err-${field}`).scrollIntoView({ block: "center" });
+  } else {
+    showError("err-general", text);
+    $("err-general").scrollIntoView({ block: "center" });
+  }
+}
+
+async function submit(event) {
+  event.preventDefault();
+  clearCheckoutErrors();
+  $("submit").disabled = true;
+  $("submit").textContent = "Sending…";
+  try {
+    if (!await phoneIsChecked()) return;
+    const address = $("customer_email").value.trim();
+    const booking = await post("/api/bookings", {
+      customer_name: $("customer_name").value,
+      customer_phone: $("customer_phone").value,
+      customer_email: address,
+      consent: $("consent").checked,
+      website: $("website").value,
+      city: state.city,
+      event_date: state.date,
+      ...($("guests").value ? { guests: Number($("guests").value) } : {}),
+      items: bundle().map(({ vendor, date }) => ({ vendor_id: vendor.id, service_date: date })),
+      expected_total: total(),
+      ...(state.phoneCheck ? { phone_token: state.token } : {}),
+    });
+    state.selected = {};
+    state.sentWith = { id: booking.id, email: address };
+    forgetPhoneCheck();
+    $("checkout").reset();
+    $("guest-count").value = "";
+    location.replace(`#/booking/${encodeURIComponent(booking.id)}`);
+  } catch (error) {
+    if (error.message.startsWith("phone_token")) forgetPhoneCheck();
+    // Show the new prices before the family decides again.
+    if (error.message.startsWith("prices have changed")) {
+      await search();
+      drawCheckout();
+    }
+    showCheckoutError(error.message);
+  } finally {
+    $("submit").disabled = false;
+    showPhoneStep();
+  }
+}
+
+/* ---------- confirmation ---------- */
+
+// Where else the family can find the ID.
+function emailNote(booking) {
+  const sent = state.sentWith?.id === booking.id ? state.sentWith.email : "";
+  if (booking.emailed) {
+    return el("p", { class: "email-note" }, `We emailed your booking ID and invoice to ${
+      sent || "you"}. If you cannot see it, look in spam.`);
+  }
+  if (sent && state.email) {
+    return el("p", { class: "error", role: "alert" },
+      "We could not email this to you. Save your booking ID now, or take a screenshot.");
+  }
+  return el("p", { class: "hint" }, "Save your booking ID, or take a screenshot.");
+}
+
+async function drawConfirmation(id) {
+  $("confirmation-title").textContent = "Loading your booking…";
+  $("confirmation").replaceChildren();
+  let booking;
+  try {
+    booking = await api(`/api/bookings/${id}`);
+  } catch (error) {
+    $("confirmation-title").textContent = "We could not show this booking";
+    $("confirmation").replaceChildren(
+      el("p", { class: "error", role: "alert" }, explain(error.message).text));
+    return;
+  }
+  const pending = booking.status === "pending";
+  $("confirmation-title").textContent = pending ? "Request received" : "Your booking";
+  const next = [];
+  if (pending) {
+    next.push(
+      el("h2", {}, "What happens next"),
+      el("p", {}, "No payment is taken online. We will phone you to confirm your "
+        + "booking and explain how to pay. Keep your booking ID for that call."),
+    );
+    if (booking.confirm_by) {
+      next.push(el("p", {}, `If it is not confirmed by ${niceDate(booking.confirm_by)}, `
+        + "the request lapses and the dates are released."));
+    }
+  } else if (booking.lapsed) {
+    next.push(el("p", {}, "This request was not confirmed in time, so it has lapsed. "
+      + "You can send a new one."));
+  }
+  $("confirmation").replaceChildren(
+    el("p", { class: "hint" }, "Booking ID"),
+    el("p", { class: "booking-id" }, booking.id),
+    emailNote(booking),
+    el("p", {}, "Status: ", el("span", { class: "status" }, booking.status)),
+    el("p", {}, `Wedding in ${booking.city} on ${niceDate(booking.event_date)}`
+      + (booking.guests ? `, ${booking.guests} guests` : "")),
+    el("ul", { class: "lines" }, ...booking.items.map((item) =>
+      el("li", {},
+        el("span", { class: "what" }, item.vendor_name),
+        el("span", { class: "amount" }, rupees.format(item.price)),
+        el("span", { class: "when" },
+          `${service(item.category).label}, ${niceDate(item.service_date)}`),
+      ))),
+    el("p", { class: "total-line" },
+      el("span", {}, "Total"), el("strong", {}, rupees.format(booking.total))),
+    ...next,
+  );
+}
+
+/* ---------- views ---------- */
+
+const VIEWS = ["home", "search", "vendor", "bundle", "package", "join", "lookup", "checkout",
+  "confirmation"];
+
+function addressed() {
+  const { hash } = location;
+  let match = hash.match(/^#\/booking\/([A-Za-z0-9_-]+)$/); // booking IDs use only these
+  if (match) return { view: "confirmation", id: match[1] };
+  match = hash.match(/^#\/services(?:\/([a-z]+))?$/);
+  if (match) {
+    const name = match[1] || "";
+    const known = !name || name === "more" || state.categories.includes(name);
+    return { view: "search", category: known ? name : "" };
+  }
+  match = hash.match(/^#\/vendor\/([0-9a-f]{24})$/);
+  if (match) return { view: "vendor", id: match[1] };
+  match = hash.match(/^#\/package\/([a-z]+)$/);
+  if (match && packageNamed(match[1])) return { view: "package", id: match[1] };
+  const plain = { "#/bundle": "bundle", "#/my-booking": "lookup", "#/checkout": "checkout",
+    "#/join": "join" };
+  return { view: plain[hash] || "home" };
+}
+
+function route() {
+  let { view, id = "", category = "" } = addressed();
+  if (view === "checkout" && !(bundle().length && state.ready)) {
+    history.replaceState(null, "", "#/bundle");
+    view = "bundle";
+  }
+  state.view = view;
+  state.category = category;
+  if (view === "vendor") state.vendor = id;
+  if (view === "package") {
+    state.pack = id;
+    const pack = packageNamed(id);
+    $("package-title").textContent = pack.name;
+    $("package-crumb").textContent = pack.name;
+    $("package-about").textContent = `${pack.about}. Up to ${inLakh(pack.budget)}.`;
+  }
+  openMenu(false);
+
+  for (const name of VIEWS) $(`view-${name}`).hidden = name !== view;
+  // The one search bar goes to whichever page needs it.
+  const slot = $(`slot-${view}`);
+  $("finder").hidden = !slot;
+  if (slot) slot.append($("finder"));
+  $("explore").firstChild.textContent = view === "home" ? "Explore Services " : "Update ";
+  if (view !== "search") $("bar").hidden = true; // on search, updateBar decides
+  $("checkout-bar").hidden = view !== "checkout";
+  window.scrollTo(0, 0);
+
+  if (view === "join") drawJoin();
+  if (["home", "search", "vendor", "bundle", "package"].includes(view)) {
+    if (view === "search") drawLists(); // what we have, at once
+    refresh();
+    search(); // again each time: availability may have changed
+  }
+  if (view === "checkout") {
+    clearCheckoutErrors();
+    if (!$("guests").value) $("guests").value = $("guest-count").value;
+    drawCheckout();
+  }
+  if (view === "confirmation") drawConfirmation(id);
+  document.querySelector(`#view-${view} h1`)?.focus({ preventScroll: true });
+}
+
+$("city").addEventListener("change", () => {
+  state.city = $("city").value;
+  sessionStorage.setItem("city", state.city);
+  state.selected = {}; // not everyone chosen may work in the new city
+  $("notice").hidden = true;
+  search();
+});
+$("date").addEventListener("change", () => {
+  state.date = $("date").value;
+  $("notice").hidden = true;
+  search();
+});
+$("guest-count").addEventListener("input", () => { $("guests").value = $("guest-count").value; });
+$("honeymoon-date").addEventListener("change", () => {
+  const value = $("honeymoon-date").value;
+  if (value && value < state.date) {
+    state.request += 1; // forget any search still running
+    state.ready = false;
+    showError("err-honeymoon-date", "The travel date cannot be before the wedding date.");
+    updateBar();
+    return;
+  }
+  if (value > plusDays(state.date, 365)) {
+    state.request += 1;
+    state.ready = false;
+    showError("err-honeymoon-date", "The travel date must be within a year of the wedding.");
+    updateBar();
+    return;
+  }
+  state.honeymoonDate = value || state.date;
+  state.honeymoonDateChosen = Boolean(value);
+  $("notice").hidden = true;
+  search();
+});
+for (const id of ["continue", "plan-continue", "bundle-continue"]) {
+  $(id).addEventListener("click", () => { location.hash = "#/checkout"; });
+}
+$("search-form").addEventListener("submit", (event) => {
+  event.preventDefault();
+  if (!state.date || !state.city || !$("err-date").hidden) askForSearch();
+  else if (state.view === "home") location.hash = "#/services";
+  else search();
+});
+for (const tile of document.querySelectorAll("[data-go]")) {
+  tile.addEventListener("click", () => pickService(tile.dataset.go));
+}
+$("budget").addEventListener("input", () => {
+  state.budget = Math.max(0, Number($("budget").value) || 0);
+  drawRemaining();
+});
+$("nav-services").addEventListener("click", () => openMenu($("explore-menu").hidden));
+document.addEventListener("click", (event) => {
+  if (!event.target.closest(".explore")) openMenu(false);
+});
+document.addEventListener("keydown", (event) => {
+  if (event.key === "Escape" && !$("explore-menu").hidden) {
+    openMenu(false);
+    $("nav-services").focus();
+  }
+});
+$("explore-menu").addEventListener("click", () => openMenu(false));
+$("nav-packages").addEventListener("click", () => showOnHome("packages"));
+$("nav-search").addEventListener("click", () => {
+  const focus = () => {
+    $("filter-box").open = true;
+    if (state.date && state.city) $("find-name").focus();
+    else askForSearch();
+  };
+  if (state.view === "search" && !state.category) focus();
+  else afterMove("#/services", () => setTimeout(focus, 300));
+});
+$("max-price").addEventListener("input", () => {
+  state.maxPrice = PRICE_STOPS[$("max-price").value - 1];
+  showPrice();
+  drawLists();
+});
+$("min-rating").addEventListener("change", () => {
+  state.minRating = Number(document.querySelector("#min-rating input:checked").value);
+  drawLists();
+});
+$("find-name").addEventListener("input", () => {
+  state.words = $("find-name").value.trim().toLowerCase();
+  drawLists();
+});
+$("clear-filters").addEventListener("click", clearFilters);
+$("sort").addEventListener("change", () => {
+  state.sort = $("sort").value;
+  drawLists();
+});
+$("lookup").addEventListener("submit", (event) => {
+  event.preventDefault();
+  const id = $("lookup-id").value.trim();
+  const fine = /^[A-Za-z0-9_-]+$/.test(id);
+  showError("err-lookup", fine ? "" : "Enter the booking ID exactly as you were given it.");
+  if (fine) location.hash = `#/booking/${id}`;
+});
+$("checkout").addEventListener("submit", submit);
+// A message about a field goes as soon as the family changes it.
+$("checkout").addEventListener("input", (event) => {
+  if ($(`err-${event.target.id}`)) showError(`err-${event.target.id}`, "");
+});
+$("customer_phone").addEventListener("input", showPhoneStep);
+$("resend").addEventListener("click", async () => {
+  clearCheckoutErrors();
+  $("resend").disabled = true;
+  try {
+    await sendCode();
+  } catch (error) {
+    showCheckoutError(error.message);
+  } finally {
+    $("resend").disabled = false;
+  }
+});
+window.addEventListener("hashchange", route);
+// On a wide screen the filters sit beside the list and are always open.
+const roomy = window.matchMedia("(min-width: 900px)");
+const openFilters = () => { $("filter-box").open = roomy.matches; };
+roomy.addEventListener("change", openFilters);
+openFilters();
+
+start();

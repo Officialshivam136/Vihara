@@ -1,0 +1,20 @@
+Hello{% if name %} {{ name }}{% endif %},
+
+{{ opening }}{% if confirm_by %} If it is not confirmed by {{ confirm_by }}, the request lapses and the dates are released.{% endif %}
+
+Your booking ID: {{ booking.id }}
+See your booking: {{ link }}
+
+{{ title }}
+Dated {{ dated }}
+Wedding in {{ booking.city }} on {{ wedding }}{% if booking.guests %}, {{ booking.guests }} guests{% endif %}
+{% for line in lines %}
+- {{ line.vendor }} ({{ line.service }}, {{ line.day }}): {{ line.price }}{% endfor %}
+
+Total: {{ total }}
+{{ payment }} This is not a tax invoice.
+{% if business.contact %}
+Questions: {{ business.contact }}
+{% endif %}
+Anyone with this booking ID can see what was booked, so share it with care.
+If you did not ask for this booking, you can ignore this email.

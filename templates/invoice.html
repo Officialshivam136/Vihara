@@ -1,0 +1,48 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{{ title }}</title>
+</head>
+{# Mail programs ignore style sheets, so the styles sit on each element. #}
+<body style="margin:0; padding:16px; background:#faf4ee; font-family:Arial,Helvetica,sans-serif; color:#2b1b1f;">
+  <div style="max-width:600px; margin:0 auto; background:#ffffff; border:1px solid #eaded4; border-radius:10px; padding:24px;">
+    <p style="margin:0 0 16px; font-family:Georgia,serif; font-size:24px; color:#6e1631;">{{ business.name }}</p>
+    <p style="margin:0 0 12px;">Hello{% if name %} {{ name }}{% endif %},</p>
+    <p style="margin:0 0 16px; line-height:1.5;">{{ opening }}{% if confirm_by %} If it is not confirmed by {{ confirm_by }}, the request lapses and the dates are released.{% endif %}</p>
+
+    <p style="margin:0; font-size:13px; color:#6f5a60;">Your booking ID</p>
+    <p style="margin:2px 0 16px; font-family:Consolas,monospace; font-size:20px; font-weight:bold;">{{ booking.id }}</p>
+
+    <h1 style="margin:0 0 4px; font-family:Georgia,serif; font-size:20px; font-weight:normal;">{{ title }}</h1>
+    <p style="margin:0 0 12px; font-size:13px; color:#6f5a60; line-height:1.5;">
+      Dated {{ dated }}. Wedding in {{ booking.city }} on {{ wedding }}{% if booking.guests %}, {{ booking.guests }} guests{% endif %}.
+      {% if name %}Billed to {{ name }}.{% endif %}
+    </p>
+    <table role="presentation" style="width:100%; border-collapse:collapse; font-size:14px;">
+      {% for line in lines %}
+      <tr>
+        <td style="padding:8px 8px 8px 0; border-top:1px solid #eaded4;">
+          <strong>{{ line.vendor }}</strong><br>
+          <span style="color:#6f5a60;">{{ line.service }}, {{ line.day }}</span>
+        </td>
+        <td style="padding:8px 0; border-top:1px solid #eaded4; text-align:right; white-space:nowrap;">{{ line.price }}</td>
+      </tr>
+      {% endfor %}
+      <tr>
+        <td style="padding:10px 8px 10px 0; border-top:2px solid #6e1631; font-weight:bold;">Total</td>
+        <td style="padding:10px 0; border-top:2px solid #6e1631; text-align:right; font-weight:bold; white-space:nowrap;">{{ total }}</td>
+      </tr>
+    </table>
+    <p style="margin:4px 0 16px; font-size:13px; line-height:1.5;"><strong>{{ payment }}</strong> This is not a tax invoice.</p>
+
+    <p style="margin:0 0 16px;"><a href="{{ link }}" style="display:inline-block; background:#6e1631; color:#ffffff; text-decoration:none; padding:11px 18px; border-radius:8px;">See my booking</a></p>
+    <p style="margin:0; font-size:12px; color:#6f5a60; line-height:1.5;">
+      {% if business.contact %}Questions: {{ business.contact }}. {% endif %}
+      Anyone with this booking ID can see what was booked, so share it with care.
+      If you did not ask for this booking, you can ignore this email.
+    </p>
+  </div>
+</body>
+</html>

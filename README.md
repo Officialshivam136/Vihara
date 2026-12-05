@@ -1,0 +1,422 @@
+# Vihara
+
+Book a bundle of wedding vendors for a wedding anywhere in Delhi NCR:
+photographer, caterer, decorator, venue, makeup, entertainment, invites, mehendi
+and honeymoon. Vendors register themselves and are listed once you approve them.
+
+Live at <https://vihara-in.vercel.app>. Putting it online:
+[DEPLOY.md](DEPLOY.md). Testing by hand: [MANUAL_TESTS.md](MANUAL_TESTS.md).
+Android phone apps: [ANDROID.md](ANDROID.md).
+
+Requires Python 3.12 or newer and MongoDB Community Server (tested with 7.0).
+
+## Setup
+
+Windows (PowerShell):
+
+```powershell
+py -3.12 -m venv .venv
+.venv\Scripts\python -m pip install -r requirements.txt
+```
+
+macOS / Linux:
+
+```bash
+python3 -m venv .venv
+.venv/bin/python -m pip install -r requirements.txt
+```
+
+## Database
+
+The app has its own password-protected MongoDB on this computer (port 27018,
+this computer only). Other MongoDB servers are not changed.
+
+Once:
+
+```powershell
+.venv\Scripts\python mongo_local.py setup
+.venv\Scripts\python db.py
+```
+
+`setup` creates the database logins, writes `MONGODB_URI`, `MONGODB_DB` and
+`ADMIN_KEY` to `.env`, and copies any existing `wedding_bundle` data from
+`localhost:27017`. `db.py` creates the collections and indexes and loads the
+placeholder vendors from `seed/vendors.json`; it is safe to run more than once.
+
+After every restart of the computer:
+
+```powershell
+.venv\Scripts\python mongo_local.py start
+```
+
+Also `stop` and `status`. On macOS or Linux use `.venv/bin/python`.
+
+Database files, the database administrator's password and backups are in
+`%LOCALAPPDATA%\WeddingBundle`. **`.env` holds passwords: never commit or share
+it.**
+
+## Configuration
+
+Set these in `.env`, one `NAME=value` per line, or as environment variables, which
+take priority. `.env` is read by `app.py`, `serve.py` and the tools, **not** by
+`flask run`.
+
+| Setting | Default |
+|---|---|
+| `MONGODB_URI` | `mongodb://localhost:27017` (written by `setup`) |
+| `MONGODB_DB` | `wedding_bundle` |
+| `ADMIN_KEY` | none: admin routes refuse everyone until a key or a login is set; 16+ characters |
+| `ADMIN_USERNAME`, `ADMIN_PASSWORD_HASH` | none; written by `set_admin_login.py` |
+| `COMMISSION_PERCENT` | `10` |
+| `BUSINESS_NAME` | `Vihara`, shown in the privacy notice |
+| `PRIVACY_CONTACT` | none; required when online |
+| `PENDING_EXPIRY_DAYS` | `7`: unconfirmed requests lapse; `0` never |
+| `RETENTION_MONTHS` | `12`: after the wedding, names, phones and emails are erased |
+| `BOOKINGS_PER_HOUR` | `10` saved bookings per internet address |
+| `PENDING_PER_PHONE` | `3` unconfirmed requests per phone number |
+| `TRUST_PROXY` | `0`; set `1` behind one HTTPS proxy or hosting service |
+| `ALLOWED_HOSTS` | only this computer's names; required online, e.g. `bookings.example.com` (comma separated) |
+| `EMAIL_PROVIDER` | `off`: no email. `smtp` (see "Email" below) or `console` (test mode, this computer only) |
+| `SMTP_USERNAME`, `SMTP_PASSWORD` | needed for `smtp`; written by `set_email.py` |
+| `SMTP_HOST`, `SMTP_PORT` | `smtp.gmail.com`, `587` (`465` also works) |
+| `MAIL_FROM` | the `SMTP_USERNAME` address |
+| `EMAIL_DAILY_LIMIT` | `200` emails a day in all |
+| `SITE_URL` | where links in emails point; online it defaults to the first `ALLOWED_HOSTS` name |
+| `OTP_PROVIDER` | none: no phone check. `twilio`, `console` (test mode) or `off`; required online |
+| `TWILIO_ACCOUNT_SID`, `TWILIO_AUTH_TOKEN`, `TWILIO_VERIFY_SERVICE_SID` | needed for `twilio` |
+| `OTP_SECRET` | random on this computer; required online, 32+ characters |
+| `OTP_COUNTRY_CODES` | `91`: only these countries are sent codes |
+| `OTP_DAILY_LIMIT` | `100` codes a day in all |
+| `SHARED_LIMITS` | `1` counts limits in the database (always so on Vercel) |
+| `HOST`, `PORT` (`serve.py` only) | `127.0.0.1`, `8000` |
+| `WEDDINGBUNDLE_HOME`, `WEDDINGBUNDLE_MONGO_PORT` | see `config.py`, `mongo_local.py` |
+| `TEST_MONGODB_URI` (tests only; also read from `.env`) | `mongodb://localhost:27017` |
+
+## Run
+
+Windows:
+
+```powershell
+.venv\Scripts\python app.py
+```
+
+macOS / Linux:
+
+```bash
+.venv/bin/python app.py
+```
+
+The server listens on http://127.0.0.1:5000. Stop it with Ctrl+C.
+
+Open http://127.0.0.1:5000 for the customer pages: pick a city and date, press
+**Explore Services**, add vendors (one for each service), check the bundle and
+send the request. **My booking** shows a request again from its booking ID.
+
+### Email
+
+With email set up, the checkout form asks for the family's email address and the
+app sends them:
+
+- when they send a request: their booking ID, a link to it and a **pro forma
+  invoice**;
+- when you press Confirm: an **invoice**.
+
+The invoice is in the email itself, not a PDF, and says it is not a tax invoice.
+No money is taken or recorded as paid.
+
+To set it up with Gmail, use a mailbox for the business, because families see the
+address:
+
+1. Turn on 2-Step Verification for that Google account.
+2. Create an app password at https://myaccount.google.com/apppasswords.
+3. In your own terminal, run the command below and restart the app. It sends a
+   test email first, and saves the settings only if that works.
+
+```powershell
+.venv\Scripts\python set_email.py
+```
+
+`set_email.py --off` stops it. Without email set up, the form does not ask for an
+address and none is stored. To try it with nothing sent, add
+`EMAIL_PROVIDER=console` to `.env`: each email is printed in the server window.
+
+A booking is saved even if its email fails; the family is then told to save the
+ID, and you can press **Email invoice** on the booking. One address is sent at
+most 5 emails a day.
+
+### Cities
+
+The city list is Delhi NCR, in `cities.py`: six main cities first, then the other
+towns and districts of the region. Each vendor has a base city and a list of
+cities served; a venue serves only the city it stands in.
+
+### Packages
+
+The four packages on the home page (`static/packages.js`: services and budget) are
+filled from the vendors free in the chosen city on the chosen date: the cheapest
+for each service first, then better-rated ones while the budget allows. A service
+with nobody free is shown as such. **Use this package** puts the vendors in the
+bundle, where each can be changed.
+
+### Vendor registration
+
+**For Vendors** (`/app#/join`) is the sign-up form. The vendor agrees to the
+commission rate (`COMMISSION_PERCENT`); with a phone check on, they also confirm
+their mobile number by SMS code. Nothing is shown to families until you press
+**Approve and list** on the admin Vendors tab; **Reject** deletes their details.
+Applications nobody decides on are deleted after 90 days. Phone numbers are shown
+only to you.
+
+Vendors have no login yet: you change their price, cities and blocked dates for
+them.
+
+### Pictures
+
+The pictures in `static/photos/` are photos from Wikimedia Commons, cropped and
+resized. They are shown as illustration, not as any vendor's work. Their licences
+require the authors to be named: that is the page at `/credits`
+(`static/credits.html`). **If you replace a picture, update that page too.** To
+replace one, save a JPEG under the same name: 960 x 480 for services, 720 x 400
+for packages, 2400 x 760 for `hero.jpg` and 960 x 620 for `couple.jpg` (the phone
+header).
+
+The footer of the family pages is one block in `static/index.html`, styled by
+`static/footer.css`. Its 3D mandap is `static/art/footer-mandap.svg`, a drawing
+made for this site. Its list of services comes from the same list as the Explore
+menu, in `static/app.js`.
+
+The licences cover the photographers' rights, not the consent of the people shown.
+Before advertising with these pictures, consider using photos from your own
+vendors, with their clients' permission.
+
+API:
+
+- `GET /api/categories`
+- `GET /api/settings` (whether a phone check is on, and the commission rate)
+- `GET /api/cities`
+- `POST /api/vendor-applications` (a vendor registering)
+- `POST /api/otp/send` and `POST /api/otp/verify` (only with a phone check)
+- `GET /api/vendors?city=&category=&max_price=&date=` (`city` means vendors who
+  serve it; with `date` as `YYYY-MM-DD`, only vendors free on that day are
+  listed)
+- `POST /api/bookings`
+- `GET /api/bookings/{id}`
+- `POST /api/login` (only with an admin login: returns a session, sent like the key)
+- `GET /api/admin/bookings?status=` (needs the admin key)
+- `POST /api/admin/bookings/{id}/status` (needs the admin key)
+- `POST /api/admin/bookings/{id}/email` sends the invoice again (needs the admin key)
+- `POST /api/admin/bookings/{id}/erase` (needs the admin key)
+- `GET /api/admin/applications` (needs the admin key)
+- `POST /api/admin/applications/{id}/approve` with `{"rating": 0}`, which is
+  optional (needs the admin key)
+- `DELETE /api/admin/applications/{id}` rejects (needs the admin key)
+- `GET /api/admin/vendors` (needs the admin key; includes hidden vendors)
+- `POST /api/admin/vendors` (needs the admin key)
+- `PATCH /api/admin/vendors/{id}` (needs the admin key)
+- `GET /api/admin/vendors/{id}/blackouts` (needs the admin key)
+- `POST /api/admin/vendors/{id}/blackouts` (needs the admin key)
+- `DELETE /api/admin/vendors/{id}/blackouts/{date}` (needs the admin key)
+
+### Try a booking (PowerShell)
+
+With the server running, in a second terminal. This saves a real booking in your
+database.
+
+```powershell
+$base = "http://127.0.0.1:5000/api"
+$vendor = (Invoke-RestMethod "$base/vendors?category=photographer&city=Delhi").vendors[0]
+$body = @{
+  customer_name  = "Test Family"
+  customer_phone = "0000000000"
+  customer_email = "test@example.com"   # kept only when email is set up
+  city           = "Delhi"
+  event_date     = (Get-Date).AddDays(90).ToString("yyyy-MM-dd")
+  items          = @(@{ vendor_id = $vendor.id })
+  consent        = $true
+} | ConvertTo-Json -Depth 3
+$booking = Invoke-RestMethod "$base/bookings" -Method Post -ContentType "application/json" -Body $body
+Invoke-RestMethod "$base/bookings/$($booking.id)" | ConvertTo-Json -Depth 3
+```
+
+### Booking rules
+
+- `customer_name`, `customer_phone`, `city`, `event_date` and at least one item
+  are required. Each item has a `vendor_id`.
+- With a phone check on, the booking also needs `phone_token`, which
+  `/api/otp/verify` gives for the right SMS code. It lasts 30 minutes.
+- With email set up, `customer_email` is required: one plain address. Without, it
+  is ignored.
+- `guests` is optional: a whole number from 1 to 100000.
+- `expected_total` is optional: the total the family saw. If prices have changed
+  since, the booking is refused. The booking page always sends it.
+- `consent` must be `true`: the family agreed to the privacy notice at
+  `/privacy`. The time and notice version are stored.
+- The phone number has 10 to 15 digits; spaces, dashes and a leading `+` are
+  allowed.
+- `event_date` is today (India time) or later, at most 3 years ahead. A
+  honeymoon date is at most 1 year after it.
+- Text fields may not contain line breaks or other hidden control characters.
+- One vendor per category, each serving the booking's city, which must be in
+  Delhi NCR.
+- Only a honeymoon item may set its own `service_date`, on or after
+  `event_date`.
+- Commission is rounded to the nearest rupee, half up.
+- A request not confirmed within 7 days lapses (status `cancelled`).
+- Against fake requests: limits per internet address and per phone number, and a
+  hidden field that only automated form fillers fill in.
+- The public booking response leaves out the name, phone number, email and
+  commission.
+- Errors are `{"error": "..."}` with status 400, 401, 404, 413 (request over
+  64 KB), 429 (too many requests) or 500.
+
+## Admin
+
+Choose a username and password once, then restart the app:
+
+```powershell
+.venv\Scripts\python set_admin_login.py
+```
+
+Open http://127.0.0.1:5000/admin and sign in with them. You stay signed in for 12
+hours, or until the tab closes. Without a login set up, the page asks for the
+`ADMIN_KEY` from `.env` instead. Scripts can still send the key.
+The first screen is a dashboard: totals, a trend chart, services asked for,
+things waiting for you, recent bookings and top vendors, all worked out from your
+own data. You can also confirm, complete, cancel and reopen bookings, erase a
+family's details, look up customers, see commission by month, add, change and
+hide vendors, approve or reject vendors who registered, and block or unblock
+dates. The search box covers bookings,
+customers and vendors. The customer page does not link to admin.
+
+The key must be at least 16 characters; the server will not start with a shorter
+one. Ten wrong keys from one address lock it out for 15 minutes. To change the
+key, edit `.env` and restart.
+
+### Admin API
+
+The page uses these routes, which you can also call yourself. Send the key in the
+`X-Admin-Key` header. In a second terminal:
+
+```powershell
+$base = "http://127.0.0.1:5000/api"
+$auth = @{ "X-Admin-Key" = "paste-your-key-here" }
+
+# bookings and monthly commission
+Invoke-RestMethod "$base/admin/bookings" -Headers $auth | ConvertTo-Json -Depth 5
+
+# add a vendor
+$new = @{ name = "Sample Decorator D"; category = "decorator"; city = "Noida"
+          serves = @("Noida", "Delhi"); price = 95000; rating = 4.4
+          portfolio_url = "https://example.com/decorator-d" } | ConvertTo-Json
+$added = Invoke-RestMethod "$base/admin/vendors" -Headers $auth -Method Post -ContentType "application/json" -Body $new
+
+# block dates for that vendor
+$dates = @{ dates = @((Get-Date).AddDays(30).ToString("yyyy-MM-dd")) } | ConvertTo-Json
+Invoke-RestMethod "$base/admin/vendors/$($added.id)/blackouts" -Headers $auth -Method Post -ContentType "application/json" -Body $dates
+```
+
+To change a booking's status (`pending`, `confirmed`, `completed` or
+`cancelled`), with `$id` set to the booking ID:
+
+```powershell
+Invoke-RestMethod "$base/admin/bookings/$id/status" -Headers $auth -Method Post -ContentType "application/json" -Body '{"status": "cancelled"}'
+```
+
+### Admin rules
+
+- `portfolio_url` is optional and must start with `http://` or `https://`. It
+  shows as "View work" on the vendor's card.
+- A vendor's price, rating, cities served, phone, portfolio link and visibility
+  can be changed; name, category and base city cannot. Bookings keep the price
+  they were made at.
+- A rating of 0 shows as "New on Vihara".
+- Family details can be erased only from a cancelled or completed booking, and an
+  erased booking cannot be reopened or confirmed again.
+- Cancelling a booking frees its vendors' dates at once. A cancelled booking can
+  be reopened only if all its dates are still free.
+- A date on which a vendor has a booking cannot be blocked. If any date in a
+  request is booked, none of them are blocked.
+- Monthly commission counts confirmed and completed bookings, by wedding month.
+- Unblocking a date makes the vendor bookable on it again.
+
+## Going online (HTTPS)
+
+For Vercel, which is the chosen host, follow [DEPLOY.md](DEPLOY.md). The rest of
+this section is for running on your own server instead; the settings in the table
+above, including the phone check, apply there too.
+
+`python app.py` is for development. Plain HTTP works only from the same computer;
+anyone else must use HTTPS.
+
+HTTPS needs a certificate, which a reverse proxy or hosting service provides. On
+your own server with a domain pointing at it, [Caddy](https://caddyserver.com)
+gets and renews the certificate itself. Its whole `Caddyfile`:
+
+```
+bookings.example.com {
+    reverse_proxy 127.0.0.1:8000
+}
+```
+
+Then run the app behind it with these environment variables:
+
+```
+ADMIN_KEY=<generated key>
+MONGODB_URI=<address of a password-protected database, including its login>
+TRUST_PROXY=1
+ALLOWED_HOSTS=bookings.example.com
+PRIVACY_CONTACT=<how families reach you about their data>
+BUSINESS_NAME=<your business name>
+OTP_PROVIDER=twilio
+TWILIO_ACCOUNT_SID=<from Twilio>
+TWILIO_AUTH_TOKEN=<from Twilio>
+TWILIO_VERIFY_SERVICE_SID=<from Twilio>
+OTP_SECRET=<long random text>
+EMAIL_PROVIDER=smtp
+SMTP_USERNAME=<the sending address>
+SMTP_PASSWORD=<its app password>
+```
+
+The app refuses to start online without a database login, a privacy contact or
+`ALLOWED_HOSTS`.
+
+```bash
+python serve.py
+```
+
+On a hosting service, set `HOST=0.0.0.0` and the `PORT` it asks for, but only if
+its HTTPS proxy is the sole way to reach the app.
+
+This was tested with a stand-in proxy and a throwaway certificate, not with
+Caddy or a particular host.
+
+## Pilot tools
+
+```powershell
+.venv\Scripts\python import_vendors.py my_vendors.csv   # see vendors_template.csv
+.venv\Scripts\python import_vendors.py --hide-samples
+.venv\Scripts\python import_vendors.py --check          # ready for the pilot?
+.venv\Scripts\python report.py --since 2027-01-01 --out pilot-report.md
+.venv\Scripts\python backup.py                          # keeps 30 days
+.venv\Scripts\python backup.py restore <file>           # into an empty database
+```
+
+Backups hold names, phone numbers and email addresses and are not encrypted.
+
+## Test
+
+Windows:
+
+```powershell
+.venv\Scripts\python -m pytest
+```
+
+macOS / Linux:
+
+```bash
+.venv/bin/python -m pytest
+```
+
+Tests need a MongoDB that allows them to create databases: by default the one on
+`localhost:27017`, not the app's protected one. Each test creates a temporary
+`wedding_bundle_test_...` database and drops it afterwards.

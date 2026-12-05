@@ -1,0 +1,509 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Vihara</title>
+  <link rel="stylesheet" href="/static/style.css">
+  <link rel="stylesheet" href="/static/site.css">
+  <link rel="stylesheet" href="/static/footer.css">
+  <link rel="manifest" href="/static/app.webmanifest">
+  <meta name="theme-color" content="#6e1631">
+  <link rel="icon" href="/static/icons/app-192.png">
+</head>
+<body class="customer">
+  <header class="site">
+    <a class="brand" href="#/">Vihara</a>
+    <nav class="main-nav" aria-label="Main">
+      <div class="explore">
+        <button type="button" id="nav-services" class="nav-link" aria-expanded="false"
+                aria-controls="explore-menu">Explore <span class="caret" aria-hidden="true"></span></button>
+        <ul id="explore-menu" class="menu" hidden></ul>
+      </div>
+      <button type="button" id="nav-packages" class="nav-link"><span class="full-label">Wedding </span>Packages</button>
+      <a class="nav-link" href="#/bundle">Build <span class="full-label">Your </span>Bundle</a>
+      <a class="nav-link" id="nav-vendors" href="#/join">For Vendors</a>
+    </nav>
+    <div class="head-actions">
+      <button type="button" id="nav-search" class="round" aria-label="Search vendors">
+        <span class="ico i-search" aria-hidden="true"></span>
+      </button>
+      <button type="button" id="install" class="secondary" hidden>Install app</button>
+      <a class="signin" href="#/my-booking"><span class="ico i-user" aria-hidden="true"></span>My booking</a>
+    </div>
+  </header>
+
+  <main>
+    <p id="app-error" class="error banner wrap" role="alert" hidden></p>
+
+    <!-- The search bar. One copy, moved to whichever page needs it. -->
+    <div id="finder" class="finder wrap">
+      <form id="search-form" class="search" novalidate>
+        <div class="field">
+          <span class="ico i-pin" aria-hidden="true"></span>
+          <label for="city">Select City</label>
+          <select id="city"></select>
+        </div>
+        <div class="field">
+          <span class="ico i-date" aria-hidden="true"></span>
+          <label for="date">Wedding Date</label>
+          <input id="date" type="date" aria-describedby="err-date">
+          <p class="error" id="err-date" role="alert" hidden></p>
+        </div>
+        <div class="field">
+          <span class="ico i-customers" aria-hidden="true"></span>
+          <label for="guest-count">Guest Count</label>
+          <input id="guest-count" type="number" inputmode="numeric" min="1" max="100000"
+                 placeholder="e.g. 200">
+        </div>
+        <button type="submit" id="explore" class="primary">Explore Services
+          <span class="ico i-arrow" aria-hidden="true"></span></button>
+      </form>
+      <p id="notice" class="notice" role="status" hidden></p>
+      <p id="hint" class="hint centred" role="status">Choose your wedding date to see who is free.</p>
+    </div>
+
+    <section id="view-home">
+      <div class="hero">
+        <div class="wrap">
+          <h1 tabindex="-1">Your Dream Wedding<br>Starts Here.</h1>
+          <p class="hero-lead">Discover, compare and book every wedding service under one roof.</p>
+          <span class="flourish" aria-hidden="true"></span>
+        </div>
+      </div>
+      <div class="wrap" id="slot-home"></div>
+
+      <ul class="promises wrap">
+        <li><span class="ico i-pieces" aria-hidden="true"></span>All Wedding Services in One Place</li>
+        <li><span class="ico i-shield" aria-hidden="true"></span>Only Vendors Free on Your Date</li>
+        <li><span class="ico i-bundle" aria-hidden="true"></span>Customizable Wedding Bundles</li>
+        <li><span class="ico i-tag" aria-hidden="true"></span>Transparent Pricing</li>
+        <li><span class="ico i-headset" aria-hidden="true"></span>We Call You to Confirm</li>
+      </ul>
+
+      <section id="services" class="wrap block" aria-labelledby="services-title">
+        <h2 id="services-title" tabindex="-1">Explore Wedding Services</h2>
+        <p class="lead">Choose vendors for every part of your celebration.</p>
+        <ul class="tiles">
+          <li><button type="button" data-go="caterer">
+            <img src="/static/photos/catering.jpg" alt="" width="960" height="480">
+            <span class="ico i-food" aria-hidden="true"></span>
+            <strong>Catering &amp; Food</strong><span class="sub">Menus, cuisines &amp; caterers</span>
+          </button></li>
+          <li><button type="button" data-go="photographer">
+            <img src="/static/photos/photography.jpg" alt="" width="960" height="480">
+            <span class="ico i-camera" aria-hidden="true"></span>
+            <strong>Photography</strong><span class="sub">Photo, video &amp; cinematography</span>
+          </button></li>
+          <li><button type="button" data-go="decorator">
+            <img src="/static/photos/decor.jpg" alt="" width="960" height="480">
+            <span class="ico i-lamp" aria-hidden="true"></span>
+            <strong>Decor &amp; Lighting</strong><span class="sub">Mandap, stage &amp; lighting</span>
+          </button></li>
+          <li><button type="button" data-go="venue">
+            <img src="/static/photos/venues.jpg" alt="" width="960" height="480">
+            <span class="ico i-venue" aria-hidden="true"></span>
+            <strong>Venues</strong><span class="sub">Banquets, lawns &amp; resorts</span>
+          </button></li>
+          <li><button type="button" data-go="makeup">
+            <img src="/static/photos/makeup.jpg" alt="" width="960" height="480">
+            <span class="ico i-brush" aria-hidden="true"></span>
+            <strong>Makeup &amp; Beauty</strong><span class="sub">Bridal &amp; groom looks</span>
+          </button></li>
+          <li><button type="button" data-go="entertainment">
+            <img src="/static/photos/entertainment.jpg" alt="" width="960" height="480">
+            <span class="ico i-music" aria-hidden="true"></span>
+            <strong>Entertainment</strong><span class="sub">DJ, live music &amp; artists</span>
+          </button></li>
+          <li><button type="button" data-go="invites">
+            <img src="/static/photos/invites.jpg" alt="" width="960" height="480">
+            <span class="ico i-envelope" aria-hidden="true"></span>
+            <strong>Invites &amp; Gifting</strong><span class="sub">Invitations, favors &amp; more</span>
+          </button></li>
+          <li><button type="button" data-go="more">
+            <img src="/static/photos/more.jpg" alt="" width="960" height="480">
+            <span class="ico i-sparkle" aria-hidden="true"></span>
+            <strong>More Services</strong><span class="sub">Mehendi &amp; honeymoon</span>
+          </button></li>
+        </ul>
+      </section>
+
+      <section id="packages" class="wrap block" aria-labelledby="packages-title">
+        <h2 id="packages-title" tabindex="-1">Curated Wedding Packages</h2>
+        <p class="lead">Each one picks vendors who are free on your date and fit the budget.</p>
+        <ul class="packages" id="package-list"></ul>
+      </section>
+
+      <section id="for-vendors" class="block join-band" aria-labelledby="join-band-title">
+        <div class="wrap">
+          <div>
+            <h2 id="join-band-title" tabindex="-1">Offer a wedding service in Delhi NCR?</h2>
+            <p>Register your business. We check your details, then families can book you.</p>
+          </div>
+          <a class="band-action" href="#/join">Register as a vendor
+            <span class="ico i-arrow" aria-hidden="true"></span></a>
+        </div>
+      </section>
+    </section>
+
+    <section id="view-search" class="wrap" hidden>
+      <nav class="crumbs" aria-label="Breadcrumb"><a href="#/">Home</a><span id="crumb"></span></nav>
+      <div id="slot-search"></div>
+      <div class="listing-head">
+        <div>
+          <h1 tabindex="-1" id="listing-title">Wedding Services</h1>
+          <p class="hint" id="listing-count"></p>
+        </div>
+        <div class="field sorter">
+          <label for="sort">Sort By</label>
+          <select id="sort">
+            <option value="rating">Highest rated</option>
+            <option value="low">Price: low to high</option>
+            <option value="high">Price: high to low</option>
+          </select>
+        </div>
+      </div>
+      <nav id="service-tabs" class="tabs" aria-label="Services"></nav>
+
+      <div id="results" class="planner" hidden>
+        <details class="filters" id="filter-box">
+          <summary>Filters</summary>
+          <div class="field">
+            <label for="find-name">Vendor name</label>
+            <input id="find-name" type="search" maxlength="100" autocomplete="off">
+          </div>
+          <div class="field">
+            <label for="max-price">Price Range</label>
+            <input id="max-price" type="range" min="1" max="6" step="1" value="6">
+            <p class="range-text" id="price-text">Any price</p>
+          </div>
+          <fieldset id="min-rating">
+            <legend>Rating</legend>
+            <label><input type="radio" name="rating" value="0" checked> Any rating <span></span></label>
+            <label><input type="radio" name="rating" value="4.5"> ★ 4.5 &amp; above <span></span></label>
+            <label><input type="radio" name="rating" value="4"> ★ 4.0 &amp; above <span></span></label>
+            <label><input type="radio" name="rating" value="3.5"> ★ 3.5 &amp; above <span></span></label>
+          </fieldset>
+          <button type="button" id="clear-filters" class="link">Clear filters</button>
+        </details>
+
+        <div class="vendors-col">
+          <div id="categories"></div>
+          <section class="addon" id="cat-honeymoon" aria-labelledby="honeymoon-title">
+            <h2 id="honeymoon-title" tabindex="-1">Honeymoon add-on <span>optional</span></h2>
+            <div class="field">
+              <label for="honeymoon-date">Travel date</label>
+              <input id="honeymoon-date" type="date" aria-describedby="err-honeymoon-date">
+              <p class="error" id="err-honeymoon-date" hidden></p>
+            </div>
+            <div id="honeymoon-list"></div>
+          </section>
+          <p class="hint small">Pictures are for illustration. They are not the vendor's own work.</p>
+        </div>
+
+        <aside class="plan" aria-labelledby="plan-title">
+          <h2 id="plan-title">Your Wedding Plan</h2>
+          <p id="plan-empty" class="hint">Add vendors and they appear here.</p>
+          <ul id="plan-list" class="lines"></ul>
+          <p class="total-line"><span>Total</span> <strong id="plan-total"></strong></p>
+          <button type="button" id="plan-continue" class="primary wide" disabled>Continue to Book</button>
+          <p class="hint small">No payment is taken now.</p>
+        </aside>
+      </div>
+    </section>
+
+    <section id="view-vendor" class="wrap" hidden>
+      <nav class="crumbs" id="vendor-crumbs" aria-label="Breadcrumb"></nav>
+      <div id="slot-vendor"></div>
+      <div id="vendor-page"></div>
+    </section>
+
+    <section id="view-bundle" class="wrap" hidden>
+      <h1 tabindex="-1">Build Your Wedding Bundle</h1>
+      <p class="lead">Choose services, compare vendors and create your wedding plan.</p>
+      <div id="slot-bundle"></div>
+      <div class="builder">
+        <ul id="builder-list" class="builder-list"></ul>
+        <div class="summary panel">
+          <h2>Your Wedding Plan</h2>
+          <p class="summary-line"><span id="bundle-count"></span> <strong id="bundle-total"></strong></p>
+          <div class="field">
+            <label for="budget">Your Budget (₹)</label>
+            <input id="budget" type="number" inputmode="numeric" min="0" step="10000"
+                   placeholder="e.g. 700000">
+          </div>
+          <p class="summary-line" id="remaining" hidden><span></span> <strong></strong></p>
+          <button type="button" id="bundle-continue" class="primary wide" disabled>Continue to Book
+            <span class="ico i-arrow" aria-hidden="true"></span></button>
+          <p class="hint small">No payment is taken now.</p>
+        </div>
+      </div>
+    </section>
+
+    <section id="view-package" class="wrap" hidden>
+      <nav class="crumbs" aria-label="Breadcrumb"><a href="#/">Home</a><span id="package-crumb"></span></nav>
+      <h1 tabindex="-1" id="package-title"></h1>
+      <p class="lead" id="package-about"></p>
+      <div id="slot-package"></div>
+      <div id="package-page"></div>
+    </section>
+
+    <section id="view-join" class="wrap slim" hidden>
+      <h1 tabindex="-1">Register your business</h1>
+      <p class="lead">For wedding vendors in Delhi NCR. It takes about two minutes.</p>
+
+      <div id="join-done" class="panel receipt" hidden>
+        <h2 id="join-done-title" tabindex="-1">Application received</h2>
+        <p id="join-done-text"></p>
+        <button type="button" id="join-again" class="secondary">Register another service</button>
+      </div>
+
+      <form id="join-form" class="join-form" novalidate>
+        <fieldset class="panel">
+          <legend>Your business</legend>
+          <div class="field">
+            <label for="v-name">Business name</label>
+            <input id="v-name" maxlength="100" autocomplete="organization" aria-describedby="err-v-name">
+            <p class="error" id="err-v-name" role="alert" hidden></p>
+          </div>
+          <div class="pair">
+            <div class="field">
+              <label for="v-category">Service</label>
+              <select id="v-category" aria-describedby="err-v-category"></select>
+              <p class="error" id="err-v-category" role="alert" hidden></p>
+            </div>
+            <div class="field">
+              <label for="v-price">Starting price (₹)</label>
+              <input id="v-price" type="number" inputmode="numeric" min="1" step="1000"
+                     placeholder="e.g. 50000" aria-describedby="err-v-price">
+              <p class="error" id="err-v-price" role="alert" hidden></p>
+            </div>
+          </div>
+          <div class="field">
+            <label for="v-about">About your work (optional)</label>
+            <textarea id="v-about" rows="3" maxlength="500" aria-describedby="err-v-about"></textarea>
+            <p class="error" id="err-v-about" role="alert" hidden></p>
+          </div>
+          <div class="field">
+            <label for="v-link">Link to your work (optional)</label>
+            <input id="v-link" type="url" maxlength="500" placeholder="https://instagram.com/yourpage"
+                   aria-describedby="err-v-link">
+            <p class="error" id="err-v-link" role="alert" hidden></p>
+          </div>
+        </fieldset>
+
+        <fieldset class="panel">
+          <legend>Where you work</legend>
+          <div class="field">
+            <label for="v-city">City you are based in</label>
+            <select id="v-city" aria-describedby="err-v-city"></select>
+            <p class="error" id="err-v-city" role="alert" hidden></p>
+          </div>
+          <fieldset id="v-serves" class="city-picker">
+            <legend>Cities you serve</legend>
+            <button type="button" id="v-all-main" class="link">Tick all main cities</button>
+            <div id="v-main-cities" class="city-grid"></div>
+            <details>
+              <summary>More of Delhi NCR</summary>
+              <div id="v-other-cities" class="city-grid"></div>
+            </details>
+          </fieldset>
+          <p class="error" id="err-v-serves" role="alert" hidden></p>
+        </fieldset>
+
+        <fieldset class="panel">
+          <legend>How we reach you</legend>
+          <div class="pair">
+            <div class="field">
+              <label for="v-contact">Your name</label>
+              <input id="v-contact" maxlength="100" autocomplete="name" aria-describedby="err-v-contact">
+              <p class="error" id="err-v-contact" role="alert" hidden></p>
+            </div>
+            <div class="field">
+              <label for="v-phone">Mobile number</label>
+              <input id="v-phone" type="tel" maxlength="100" autocomplete="tel"
+                     aria-describedby="err-v-phone">
+              <p class="error" id="err-v-phone" role="alert" hidden></p>
+            </div>
+          </div>
+          <p class="hint small">Families never see your number.</p>
+          <div class="field" id="v-code-field" hidden>
+            <label for="v-code">Code we sent by SMS</label>
+            <input id="v-code" inputmode="numeric" autocomplete="one-time-code" maxlength="10"
+                   aria-describedby="err-v-code">
+            <p class="error" id="err-v-code" role="alert" hidden></p>
+            <p class="hint" id="v-code-status" role="status"></p>
+            <button type="button" id="v-resend" class="link">Send a new code</button>
+          </div>
+        </fieldset>
+
+        <!-- A trap for automated form fillers: people never see it. -->
+        <div class="trap" aria-hidden="true">
+          <label for="v-website">Leave this empty</label>
+          <input id="v-website" tabindex="-1" autocomplete="off">
+        </div>
+
+        <div class="field">
+          <label class="agree">
+            <input id="v-consent" type="checkbox" aria-describedby="err-v-consent">
+            <span>List my business with these details. I agree to pay
+              <strong id="join-commission"></strong> commission on bookings confirmed
+              through Vihara, and to the
+              <a href="/privacy" target="_blank">privacy notice</a>.</span>
+          </label>
+          <p class="error" id="err-v-consent" role="alert" hidden></p>
+        </div>
+        <p class="error" id="err-v-general" role="alert" hidden></p>
+        <button type="submit" id="v-submit" class="primary wide">Send my application</button>
+      </form>
+    </section>
+
+    <section id="view-lookup" class="wrap slim" hidden>
+      <h1 tabindex="-1">My booking</h1>
+      <p class="lead" id="lookup-lead">Enter the booking ID you got when you sent your request.</p>
+      <form id="lookup" class="panel" novalidate>
+        <div class="field">
+          <label for="lookup-id">Booking ID</label>
+          <input id="lookup-id" autocomplete="off" spellcheck="false" maxlength="64"
+                 aria-describedby="err-lookup">
+          <p class="error" id="err-lookup" role="alert" hidden></p>
+        </div>
+        <button type="submit" class="primary wide">Show my booking</button>
+      </form>
+    </section>
+
+    <section id="view-checkout" class="wrap slim" hidden>
+      <a class="back" href="#/services">&larr; Change vendors</a>
+      <h1 tabindex="-1">Check your bundle</h1>
+
+      <p id="trip" class="lead"></p>
+      <p class="error" id="err-city" hidden></p>
+      <p class="error" id="err-event_date" hidden></p>
+
+      <div class="panel">
+        <ul id="review" class="lines"></ul>
+        <p class="error" id="err-items" hidden></p>
+        <p class="total-line"><span>Total</span> <strong id="review-total"></strong></p>
+      </div>
+
+      <form id="checkout" class="panel" novalidate>
+        <div class="field">
+          <label for="customer_name">Your name</label>
+          <input id="customer_name" autocomplete="name" maxlength="100"
+                 aria-describedby="err-customer_name">
+          <p class="error" id="err-customer_name" hidden></p>
+        </div>
+        <div class="field">
+          <label for="customer_phone">Phone number</label>
+          <input id="customer_phone" type="tel" autocomplete="tel" maxlength="100"
+                 aria-describedby="err-customer_phone">
+          <p class="error" id="err-customer_phone" hidden></p>
+        </div>
+        <div class="field" id="email-field" hidden>
+          <label for="customer_email">Email</label>
+          <input id="customer_email" type="email" autocomplete="email" maxlength="254"
+                 spellcheck="false" aria-describedby="email-use err-customer_email">
+          <p class="hint small" id="email-use">We send your booking ID and invoice here.</p>
+          <p class="error" id="err-customer_email" hidden></p>
+        </div>
+        <div class="field" id="code-field" hidden>
+          <label for="code">Code we sent by SMS</label>
+          <input id="code" inputmode="numeric" autocomplete="one-time-code" maxlength="10"
+                 aria-describedby="err-code">
+          <p class="error" id="err-code" role="alert" hidden></p>
+          <p class="hint" id="code-status" role="status"></p>
+          <button type="button" id="resend" class="link">Send a new code</button>
+        </div>
+        <div class="field">
+          <label for="guests">Number of guests (optional)</label>
+          <input id="guests" type="number" inputmode="numeric" min="1" max="100000"
+                 aria-describedby="err-guests">
+          <p class="error" id="err-guests" hidden></p>
+        </div>
+        <!-- A trap for automated form fillers: people never see it. -->
+        <div class="trap" aria-hidden="true">
+          <label for="website">Leave this empty</label>
+          <input id="website" tabindex="-1" autocomplete="off">
+        </div>
+        <div class="field">
+          <label class="agree">
+            <input id="consent" type="checkbox" aria-describedby="err-consent">
+            <span>I agree that my <span id="consent-what">name and phone number</span> are used to arrange this
+              booking, and shared with the vendors I chose, as described in the
+              <a href="/privacy" target="_blank">privacy notice</a>.</span>
+          </label>
+          <p class="error" id="err-consent" hidden></p>
+        </div>
+        <p class="hint">No payment is taken now.</p>
+        <p class="error" id="err-general" role="alert" hidden></p>
+      </form>
+    </section>
+
+    <section id="view-confirmation" class="wrap slim" hidden>
+      <div class="panel receipt">
+        <h1 tabindex="-1" id="confirmation-title"></h1>
+        <div id="confirmation"></div>
+      </div>
+      <a class="back" href="#/">Plan another booking</a>
+    </section>
+
+    <noscript><p class="banner wrap">This page needs JavaScript to show vendors.</p></noscript>
+  </main>
+
+  <!-- Footer. Look: footer.css. Picture: art/footer-mandap.svg.
+       The services are filled in by drawMenu() in app.js, from the same list as
+       the Explore menu. Vendor registration is not repeated here: the header and
+       the home page already offer it. -->
+  <footer class="site-foot">
+    <div class="wrap foot-top">
+      <img class="foot-art" src="/static/art/footer-mandap.svg" alt="" width="552" height="520"
+           loading="lazy">
+      <div>
+        <p class="foot-brand">Vihara</p>
+        <p class="foot-about">Wedding vendors across Delhi NCR in one request.</p>
+        <div class="foot-columns">
+          <nav aria-labelledby="foot-plan">
+            <h2 id="foot-plan">Plan</h2>
+            <ul>
+              <li><a href="#/services">All vendors</a></li>
+              <li><a href="#/bundle">Build your bundle</a></li>
+              <li><a href="#/my-booking">My booking</a></li>
+            </ul>
+          </nav>
+          <nav class="foot-services" aria-labelledby="foot-services">
+            <h2 id="foot-services">Services</h2>
+            <ul id="foot-service-list"></ul>
+          </nav>
+          <nav aria-labelledby="foot-information">
+            <h2 id="foot-information">Information</h2>
+            <ul>
+              <li><a href="/privacy">Privacy notice</a></li>
+              <li><a href="/credits">Photo credits</a></li>
+            </ul>
+          </nav>
+        </div>
+      </div>
+    </div>
+    <div class="wrap">
+      <p class="foot-end">No payment is taken online.</p>
+    </div>
+  </footer>
+
+  <aside id="bar" class="bar" aria-label="Your bundle" hidden>
+    <div class="bar-text" aria-live="polite">
+      <strong id="bar-total"></strong>
+      <span id="bar-names"></span>
+    </div>
+    <button id="continue" type="button" class="primary" disabled>Continue</button>
+  </aside>
+
+  <div id="checkout-bar" class="bar" hidden>
+    <button id="submit" type="submit" form="checkout" class="primary wide">Send booking request</button>
+  </div>
+
+  <script src="/static/common.js"></script>
+  <script src="/static/packages.js"></script>
+  <script src="/static/join.js"></script>
+  <script src="/static/app.js"></script>
+</body>
+</html>

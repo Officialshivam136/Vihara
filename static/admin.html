@@ -1,0 +1,319 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex, nofollow">
+  <title>Vihara admin</title>
+  <link rel="stylesheet" href="/static/style.css">
+  <link rel="manifest" href="/static/admin.webmanifest">
+  <meta name="theme-color" content="#241a22">
+  <link rel="icon" href="/static/icons/admin-192.png">
+</head>
+<body class="admin">
+  <header class="site">
+    <a class="brand" href="#dashboard">Vihara admin</a>
+    <button type="button" id="install" class="secondary" hidden>Install app</button>
+  </header>
+
+  <main>
+    <section id="view-login" class="panel login" hidden>
+      <h1>Sign in</h1>
+      <form id="login" novalidate>
+        <div class="field" id="user-field" hidden>
+          <label for="username">Username</label>
+          <input id="username" name="username" autocomplete="username" maxlength="100"
+                 autocapitalize="none" spellcheck="false">
+        </div>
+        <div class="field">
+          <label for="key" id="key-label">Admin key</label>
+          <input id="key" name="password" type="password" autocomplete="current-password"
+                 aria-describedby="err-key">
+          <p class="error" id="err-key" role="alert" hidden></p>
+        </div>
+        <button type="submit" class="primary wide">Sign in</button>
+      </form>
+      <p class="hint small" id="login-hint">The key is the ADMIN_KEY set when the server
+        was started. It is forgotten when you close the app or tab.</p>
+    </section>
+
+    <div id="signed-in" class="shell" hidden>
+      <div class="side">
+        <a class="side-brand" href="#dashboard">Vihara</a>
+        <p class="side-pill">Admin Panel</p>
+        <nav class="admin-nav" aria-label="Admin sections">
+          <a href="#dashboard" id="tab-dashboard"><span class="ico i-dashboard"></span>Dashboard</a>
+          <a href="#bookings" id="tab-bookings"><span class="ico i-bookings"></span>Bookings
+            <span class="badge" id="badge-pending" title="Waiting for you" hidden></span></a>
+          <a href="#customers" id="tab-customers"><span class="ico i-customers"></span>Customers</a>
+          <a href="#vendors" id="tab-vendors"><span class="ico i-vendors"></span>Vendors
+            <span class="badge" id="badge-applications" title="Applications to review" hidden></span></a>
+          <a href="#reports" id="tab-reports"><span class="ico i-reports"></span>Reports</a>
+        </nav>
+        <div class="who">
+          <span class="initial" id="who-initial" aria-hidden="true"></span>
+          <span class="who-name"><strong id="who-name"></strong><span>Super Admin</span></span>
+          <button type="button" id="sign-out" class="link">Sign out</button>
+        </div>
+      </div>
+
+      <div class="main-col">
+        <div class="topbar">
+          <div class="searchbox" role="search">
+            <span class="ico i-search"></span>
+            <input id="search" type="search" autocomplete="off" maxlength="100"
+                   aria-label="Search for bookings, vendors, customers"
+                   placeholder="Search bookings, vendors…">
+          </div>
+          <div class="top-actions" id="top-actions">
+            <button type="button" id="bell" class="bell" aria-label="New booking requests">
+              <span class="ico i-bell"></span><span class="dot" id="bell-dot" hidden></span>
+            </button>
+            <span class="initial" id="top-initial" aria-hidden="true"></span>
+          </div>
+        </div>
+
+        <div class="content">
+          <p id="app-error" class="error banner" role="alert" hidden></p>
+
+          <section id="view-dashboard" hidden>
+            <div class="greeting">
+              <div>
+                <h1 id="greeting"></h1>
+                <p class="lead">Here is what is happening on Vihara today.</p>
+              </div>
+              <select id="period" aria-label="Period shown">
+                <option value="7">Last 7 days</option>
+                <option value="30" selected>Last 30 days</option>
+                <option value="90">Last 90 days</option>
+                <option value="0">All time</option>
+              </select>
+            </div>
+
+            <dl id="stats" class="stats"></dl>
+
+            <div class="dash-row charts">
+              <div class="panel trend-panel">
+                <div class="panel-head">
+                  <h2>Booking trends</h2>
+                  <div id="metric" class="segmented" role="group" aria-label="Show in the chart">
+                    <button type="button" data-metric="requests" aria-pressed="true">Requests</button>
+                    <button type="button" data-metric="commission" aria-pressed="false">Revenue</button>
+                    <button type="button" data-metric="customers" aria-pressed="false">Customers</button>
+                  </div>
+                </div>
+                <p class="hint small" id="trend-about"></p>
+                <div id="trend" class="trend"></div>
+                <details>
+                  <summary>Show as a table</summary>
+                  <div id="trend-table" class="scroll"></div>
+                </details>
+              </div>
+
+              <div class="panel donut-panel">
+                <div class="panel-head"><h2>Bookings by service</h2></div>
+                <div id="donut"></div>
+              </div>
+
+              <div class="panel pending-panel">
+                <div class="panel-head"><h2>Pending actions</h2></div>
+                <ul id="actions" class="todo"></ul>
+              </div>
+            </div>
+
+            <div class="dash-row tables">
+              <div class="panel recent-panel">
+                <div class="panel-head">
+                  <h2>Recent bookings</h2>
+                  <a href="#bookings">View all</a>
+                </div>
+                <div id="recent"></div>
+              </div>
+
+              <div class="panel top-panel">
+                <div class="panel-head">
+                  <h2>Top vendors</h2>
+                  <a href="#vendors">View all</a>
+                </div>
+                <div id="top-vendors"></div>
+              </div>
+
+              <div class="panel quick-panel">
+                <div class="panel-head"><h2>Quick actions</h2></div>
+                <div class="quick">
+                  <button type="button" id="quick-add"><span class="ico i-plus"></span>Add vendor</button>
+                  <button type="button" id="quick-requests"><span class="ico i-inbox"></span>New requests</button>
+                  <button type="button" id="quick-block"><span class="ico i-calendar"></span>Block a date</button>
+                  <button type="button" id="quick-reports"><span class="ico i-reports"></span>Commission report</button>
+                </div>
+              </div>
+            </div>
+          </section>
+
+          <section id="view-bookings" hidden>
+            <div class="toolbar">
+              <h1>Bookings</h1>
+              <button type="button" id="refresh" class="secondary">Refresh</button>
+            </div>
+            <div id="status-filter" class="chips" role="group" aria-label="Show bookings">
+              <button type="button" data-status="" aria-pressed="true">All</button>
+              <button type="button" data-status="pending" aria-pressed="false">Pending</button>
+              <button type="button" data-status="confirmed" aria-pressed="false">Confirmed</button>
+              <button type="button" data-status="completed" aria-pressed="false">Completed</button>
+              <button type="button" data-status="cancelled" aria-pressed="false">Cancelled</button>
+            </div>
+            <div id="bookings" class="booking-grid"></div>
+          </section>
+
+          <section id="view-customers" hidden>
+            <h1>Customers</h1>
+            <p class="hint" id="customers-about"></p>
+            <div class="panel"><div id="customers" class="stacking"></div></div>
+          </section>
+
+          <section id="view-vendors" hidden>
+            <h1>Vendors</h1>
+            <div class="panel" id="applications-panel">
+              <h2>Waiting for your approval</h2>
+              <p class="hint small">Vendors who registered themselves. Ring them first: families
+                see a vendor as soon as you approve.</p>
+              <p class="error" id="err-application" role="alert" hidden></p>
+              <p class="success" id="application-done" role="status" hidden></p>
+              <div id="applications" class="booking-grid"></div>
+            </div>
+            <div class="vendor-layout">
+              <div class="vendor-forms">
+                <div class="panel">
+                  <h2>Add a vendor</h2>
+                  <form id="add-vendor" novalidate>
+                    <div class="field">
+                      <label for="name">Name</label>
+                      <input id="name" maxlength="100" aria-describedby="err-name">
+                      <p class="error" id="err-name" hidden></p>
+                    </div>
+                    <div class="field">
+                      <label for="category">Category</label>
+                      <select id="category" aria-describedby="err-category"></select>
+                      <p class="error" id="err-category" hidden></p>
+                    </div>
+                    <div class="field">
+                      <label for="vendor-city">City they are based in</label>
+                      <select id="vendor-city" aria-describedby="err-city"></select>
+                      <p class="error" id="err-city" hidden></p>
+                    </div>
+                    <details class="field">
+                      <summary>Other cities they serve</summary>
+                      <div id="add-serves" class="city-grid"></div>
+                    </details>
+                    <div class="field">
+                      <label for="vendor-phone">Phone (optional, only you see it)</label>
+                      <input id="vendor-phone" type="tel" maxlength="100" aria-describedby="err-phone">
+                      <p class="error" id="err-phone" hidden></p>
+                    </div>
+                    <div class="field">
+                      <label for="price">Price in whole rupees</label>
+                      <input id="price" type="number" inputmode="numeric" min="1" step="1"
+                             aria-describedby="err-price">
+                      <p class="error" id="err-price" hidden></p>
+                    </div>
+                    <div class="field">
+                      <label for="rating">Rating, 0 to 5</label>
+                      <input id="rating" type="number" inputmode="decimal" min="0" max="5" step="0.1"
+                             aria-describedby="err-rating">
+                      <p class="error" id="err-rating" hidden></p>
+                    </div>
+                    <div class="field">
+                      <label for="portfolio_url">Portfolio link (optional)</label>
+                      <input id="portfolio_url" type="url" maxlength="500" placeholder="https://"
+                             aria-describedby="err-portfolio_url">
+                      <p class="error" id="err-portfolio_url" hidden></p>
+                    </div>
+                    <p class="error" id="err-vendor" role="alert" hidden></p>
+                    <p class="success" id="vendor-added" role="status" hidden></p>
+                    <button type="submit" class="primary wide">Add vendor</button>
+                  </form>
+                </div>
+
+                <div class="panel" id="manage">
+                  <h2>Change a vendor</h2>
+                  <div class="field">
+                    <label for="vendor">Vendor</label>
+                    <select id="vendor"></select>
+                  </div>
+
+                  <form id="edit-vendor" novalidate hidden>
+                    <div class="field">
+                      <label for="edit-price">Price in whole rupees</label>
+                      <input id="edit-price" type="number" inputmode="numeric" min="1" step="1">
+                    </div>
+                    <div class="field">
+                      <label for="edit-rating">Rating, 0 to 5</label>
+                      <input id="edit-rating" type="number" inputmode="decimal" min="0" max="5" step="0.1">
+                    </div>
+                    <div class="field">
+                      <label for="edit-link">Portfolio link (empty to remove)</label>
+                      <input id="edit-link" type="url" maxlength="500">
+                    </div>
+                    <div class="field">
+                      <label for="edit-phone">Phone (only you see it)</label>
+                      <input id="edit-phone" type="tel" maxlength="100">
+                    </div>
+                    <details class="field" id="edit-serves-box">
+                      <summary>Cities they serve</summary>
+                      <div id="edit-serves" class="city-grid"></div>
+                    </details>
+                    <p class="error" id="err-edit" role="alert" hidden></p>
+                    <p class="success" id="edit-saved" role="status" hidden></p>
+                    <button type="submit" class="primary wide">Save changes</button>
+                    <p><button type="button" id="toggle-hidden" class="secondary"></button></p>
+                    <p class="hint small">Name, category and city cannot be changed. To replace
+                      a vendor, hide this one and add a new one.</p>
+                  </form>
+
+                  <h2>Blocked dates</h2>
+                  <p class="hint small">For the vendor chosen above.</p>
+                  <form id="block" novalidate>
+                    <div class="field">
+                      <label for="block-date">Date the vendor is not available</label>
+                      <input id="block-date" type="date" aria-describedby="err-block">
+                      <p class="error" id="err-block" role="alert" hidden></p>
+                    </div>
+                    <button type="submit" class="primary wide">Block this date</button>
+                  </form>
+                  <div id="blocked"></div>
+                </div>
+              </div>
+
+              <div class="panel vendor-all">
+                <h2>All vendors</h2>
+                <ul id="vendor-list" class="vendor-list"></ul>
+              </div>
+            </div>
+          </section>
+
+          <section id="view-reports" hidden>
+            <h1>Reports</h1>
+            <div class="panel">
+              <h2>Commission by wedding month</h2>
+              <p class="hint small">Confirmed and completed bookings, by the month of the wedding.</p>
+              <div id="commission"></div>
+            </div>
+          </section>
+
+          <section id="view-search" hidden>
+            <h1>Search results</h1>
+            <p class="hint" id="search-about" role="status"></p>
+            <div id="search-results"></div>
+          </section>
+        </div>
+      </div>
+    </div>
+
+    <noscript><p class="banner">This page needs JavaScript.</p></noscript>
+  </main>
+
+  <script src="/static/common.js"></script>
+  <script src="/static/admin-charts.js"></script>
+  <script src="/static/admin.js"></script>
+</body>
+</html>
