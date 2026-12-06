@@ -5,7 +5,7 @@
 
 const STORED_KEY = "adminKey"; // sessionStorage: gone when the tab closes
 const STORED_NAME = "adminName";
-const VIEWS = ["dashboard", "bookings", "payments", "customers", "applications", "vendors",
+const VIEWS = ["dashboard", "bookings", "calendar", "payments", "customers", "applications", "vendors",
   "availability", "performance", "reviews", "disputes", "support", "requests", "pricing",
   "promotions", "catalogue", "content", "reports", "activity", "settings", "newbooking"];
 const SUB_VIEWS = ["invoice", "receipt", "manage"]; // pages about one booking, with no tab
@@ -189,6 +189,7 @@ function signOut(reason = "") {
   $("filter-clear").hidden = true;
   forgetRequests();
   forgetDesk();
+  forgetCalendar();
   for (const id of ["greeting", "who-name", "who-initial", "top-initial", "customers-about",
     "search-about", "badge-pending", "badge-applications", "vendor-added", "edit-saved",
     "application-done"]) {
@@ -263,6 +264,7 @@ function draw() {
     drawTickets();
   }
   drawAvailabilityChoices();
+  drawWeddingCalendar();
   drawServiceCounts();
   drawNewBooking();
   drawManage();
@@ -1501,6 +1503,7 @@ function route(found = "") {
   routeSite();
   routeRequests();
   routeDesk();
+  routeCalendar();
   if (records) draw(); // what we have, at once; fresh figures follow
   document.querySelector(".booking.found")?.scrollIntoView({ block: "center" });
   load();

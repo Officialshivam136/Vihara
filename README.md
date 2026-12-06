@@ -455,6 +455,10 @@ card or cheque) and write it down under **Payments**.
 - **Applications** also has a checklist of documents seen (ID proof, business
   proof, GST certificate, bank proof). No copy is kept, only who saw which one
   and when. A vendor cannot be approved until their ID proof is ticked.
+- **Wedding calendar**: every booking in one month view, on the days its
+  vendors work, coloured by status (cancelled ones left out). Filter by city or
+  status; click a day to see each family, the vendors working that day and a
+  link to the booking. Staff who handle bookings can open it too.
 - **Availability**: a month calendar for each vendor. Click a day to block or
   open it; days booked through us are marked.
 - **Performance**: each vendor's bookings, cancellations, completions, days to

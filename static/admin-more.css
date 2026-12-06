@@ -117,3 +117,31 @@ body[data-role="manager"] [data-needs="owner"] { display: none !important; }
 @media (min-width: 1200px) {
   body[data-role="bookings"] .stats { grid-template-columns: repeat(4, minmax(0, 1fr)); }
 }
+
+/* wedding calendar: every booking, by the day its vendors work */
+.calendar.weddings button { display: flex; flex-direction: column; justify-content: flex-start; align-items: stretch; gap: 2px; min-height: 92px; min-width: 0; overflow: hidden; }
+.calendar.weddings button b { display: flex; justify-content: space-between; font-weight: 500; }
+.calendar.weddings button .count { display: none; }
+.calendar.weddings button .cal-name { display: block; overflow: hidden; padding-left: 6px; font-size: 0.72rem; white-space: nowrap; text-overflow: ellipsis; color: var(--ink); border-left: 3px solid var(--line); border-radius: 0; }
+.calendar.weddings .cal-name.pending { border-left-color: var(--marigold); }
+.calendar.weddings .cal-name.confirmed { border-left-color: var(--ok); }
+.calendar.weddings .cal-name.completed { border-left-color: #7f9fbd; }
+.calendar.weddings button .more { font-size: 0.7rem; color: var(--muted); }
+.calendar.weddings button:disabled { opacity: 1; color: var(--muted); background: transparent; }
+.calendar.weddings button.has { cursor: pointer; }
+.calendar.weddings button.pending { background: var(--warn-bg); border-color: var(--marigold); }
+.calendar.weddings button.confirmed { background: var(--accent-soft); border-color: var(--accent); }
+.calendar.weddings button.completed { background: var(--surface); border-color: #7f9fbd; }
+.calendar.weddings button.today b { color: var(--accent); text-decoration: underline; text-underline-offset: 3px; }
+.calendar.weddings button.chosen { outline: 2px solid var(--accent); outline-offset: 1px; }
+.cal-key .k-pending::before { background: var(--warn-bg); border-color: var(--marigold); }
+.cal-key .k-confirmed::before { background: var(--accent-soft); border-color: var(--accent); }
+.cal-key .k-completed::before { background: var(--surface); border-color: #7f9fbd; }
+.cal-vendors { margin: 4px 0 12px; padding-left: 18px; }
+.cal-vendors li { margin: 2px 0; }
+@media (max-width: 640px) {
+  .calendar.weddings { gap: 3px; }
+  .calendar.weddings button { min-height: 52px; padding: 3px; }
+  .calendar.weddings button .cal-name, .calendar.weddings button .more { display: none; }
+  .calendar.weddings button .count { display: block; align-self: flex-start; min-width: 18px; padding: 0 4px; font-size: 0.7rem; text-align: center; color: #fff; background: var(--accent); border-radius: 9px; }
+}

@@ -50,6 +50,7 @@
           <p class="nav-group">Bookings</p>
           <a href="#bookings" id="tab-bookings"><span class="ico i-bookings"></span>Bookings
             <span class="badge" id="badge-pending" title="Waiting for you" hidden></span></a>
+          <a href="#calendar" id="tab-calendar"><span class="ico i-calendar"></span>Wedding calendar</a>
           <a href="#payments" id="tab-payments" data-needs="manager"><span class="ico i-rupee"></span>Invoices and payments</a>
           <a href="#customers" id="tab-customers"><span class="ico i-customers"></span>Customers</a>
           <p class="nav-group">Vendors</p>
@@ -989,6 +990,37 @@
             </div>
           </section>
 
+          <section id="view-calendar" hidden>
+            <h1>Wedding calendar</h1>
+            <p class="hint">Every booking, on the days its vendors work. Click a day to see
+              who is working and for which family.</p>
+            <div class="panel">
+              <div class="booking-filters">
+                <div class="field"><label for="cal-city">City</label>
+                  <select id="cal-city"><option value="">All cities</option></select></div>
+                <div class="field"><label for="cal-status">Show</label>
+                  <select id="cal-status">
+                    <option value="">Pending, confirmed and completed</option>
+                    <option value="pending">Pending only</option>
+                    <option value="confirmed">Confirmed only</option>
+                    <option value="completed">Completed only</option>
+                  </select></div>
+              </div>
+              <div class="cal-head">
+                <button type="button" id="cal-prev" class="secondary">Earlier month</button>
+                <h3 id="cal-month" aria-live="polite"></h3>
+                <button type="button" id="cal-next" class="secondary">Later month</button>
+              </div>
+              <p class="hint small" id="cal-about"></p>
+              <div id="wedding-calendar" class="calendar weddings" role="group" aria-label="Days of the month"></div>
+              <p class="cal-key"><span class="k-pending">Pending</span><span class="k-confirmed">Confirmed</span><span class="k-completed">Completed</span></p>
+            </div>
+            <div class="panel" id="cal-day-panel" hidden>
+              <h2 id="cal-day-title"></h2>
+              <div id="cal-day" class="booking-grid"></div>
+            </div>
+          </section>
+
           <section id="view-availability" hidden>
             <h1>Availability</h1>
             <p class="hint">Click a free day to block it, or a blocked day to open it again.
@@ -1216,6 +1248,7 @@
   <script src="/static/admin-site.js"></script>
   <script src="/static/admin-requests.js"></script>
   <script src="/static/admin-desk.js"></script>
+  <script src="/static/admin-calendar.js"></script>
   <script src="/static/admin.js"></script>
   <script src="/static/motion.js" defer></script>
 </body>
