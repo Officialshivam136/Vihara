@@ -1,0 +1,9 @@
+{% if name %}Namaste {{ name }},{% else %}Namaste,{% endif %}
+
+{{ opening }}
+{% for label, value in rows %}
+{{ label }}: {{ value }}{% endfor %}
+
+{{ closing }}{% if business.contact %} You can reach us at {{ business.contact }}.{% endif %}
+
+{{ business.name }}

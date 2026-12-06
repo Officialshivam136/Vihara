@@ -5,12 +5,12 @@
 
 const STORED_KEY = "adminKey"; // sessionStorage: gone when the tab closes
 const STORED_NAME = "adminName";
-const VIEWS = ["dashboard", "bookings", "calendar", "payments", "customers", "applications", "vendors",
-  "availability", "performance", "reviews", "disputes", "support", "requests", "pricing",
+const VIEWS = ["dashboard", "mywork", "bookings", "calendar", "payments", "customers", "applications", "vendors",
+  "availability", "performance", "reviews", "disputes", "support", "reminders", "requests", "pricing",
   "promotions", "catalogue", "content", "reports", "activity", "settings", "newbooking"];
 const SUB_VIEWS = ["invoice", "receipt", "manage"]; // pages about one booking, with no tab
 // What someone who only handles bookings may not open.
-const MONEY_VIEWS = ["payments", "requests", "applications", "performance", "reviews",
+const MONEY_VIEWS = ["payments", "reminders", "requests", "applications", "performance", "reviews",
   "disputes", "support", "pricing", "promotions", "catalogue", "content", "reports", "activity",
   "settings", "invoice", "receipt"];
 const OWNER_VIEWS = ["pricing", "promotions", "catalogue", "activity", "settings"];
@@ -123,6 +123,8 @@ async function signIn(key, name) {
   sessionStorage.setItem(STORED_KEY, key);
   if (name) sessionStorage.setItem(STORED_NAME, name);
   myRole = me.role;
+  myId = me.me;
+  teamPeople = me.team;
   document.body.dataset.role = myRole;
   $("who-role").textContent = ROLE_NAMES[myRole];
   $("vendor-panel-title").textContent = canMoney() ? "Change a vendor" : "Choose a vendor";
@@ -190,6 +192,7 @@ function signOut(reason = "") {
   forgetRequests();
   forgetDesk();
   forgetCalendar();
+  forgetTeam();
   for (const id of ["greeting", "who-name", "who-initial", "top-initial", "customers-about",
     "search-about", "badge-pending", "badge-applications", "vendor-added", "edit-saved",
     "application-done"]) {
@@ -265,6 +268,7 @@ function draw() {
   }
   drawAvailabilityChoices();
   drawWeddingCalendar();
+  drawMyWork();
   drawServiceCounts();
   drawNewBooking();
   drawManage();
@@ -495,6 +499,8 @@ function drawActions() {
     ["hidden", "Vendors hidden from families",
       allVendors.filter((v) => v.hidden).length, () => go("vendors")],
     ["vendors", "Vendor applications to approve", applications.length, () => go("applications")],
+    ["vendors", "Vendor photos to check",
+      allVendors.filter((v) => v.waiting_photos?.length).length, openWaitingPhotos],
     ["calendar", "Follow-ups due",
       records.bookings.filter((b) => b.follow_up && b.follow_up <= today()).length,
       openFollowUp],
@@ -509,7 +515,8 @@ function drawActions() {
         privacyRequests.filter((r) => r.status === "open").length, () => go("requests")],
     ] : []),
   ].filter(([picture, label]) => canMoney()
-    || !["Vendor applications to approve", "Vendors hidden from families"].includes(label));
+    || !["Vendor applications to approve", "Vendors hidden from families",
+      "Vendor photos to check"].includes(label));
   $("actions").replaceChildren(...actions.map(([picture, label, count, open]) => {
     const button = el("button", { type: "button", class: count ? "" : "none" },
       icon(picture),
@@ -519,6 +526,16 @@ function drawActions() {
     button.addEventListener("click", open);
     return el("li", {}, button);
   }));
+}
+
+// The first vendor with photos waiting, opened where they are shown.
+function openWaitingPhotos() {
+  const vendor = allVendors.find((v) => v.waiting_photos?.length);
+  if (!vendor) return;
+  go("vendors");
+  $("vendor").value = vendor.id;
+  $("vendor").dispatchEvent(new Event("change"));
+  $("waiting-box").scrollIntoView({ block: "center" });
 }
 
 // The booking whose call is most overdue.
@@ -751,14 +768,19 @@ function drawBookings() {
   fillFilter($("filter-city"), "All cities", [...new Set(all.map((b) => b.city))].sort());
   fillFilter($("filter-month"), "Any month",
     [...new Set(all.map((b) => b.event_date.slice(0, 7)))].sort().reverse(), monthName);
+  fillHandlerFilter();
   const city = $("filter-city").value;
   const month = $("filter-month").value;
+  const who = $("filter-who").value;
   const shown = all.filter((b) => (!statusFilter || b.status === statusFilter)
-    && (!city || b.city === city) && (!month || b.event_date.startsWith(month)));
-  $("filter-clear").hidden = !city && !month;
-  $("filter-about").textContent = city || month
+    && (!city || b.city === city) && (!month || b.event_date.startsWith(month))
+    && handledBy(b, who));
+  $("filter-clear").hidden = !city && !month && !who;
+  const whoWords = { "": "", me: " looked after by you", nobody: " with nobody looking after them" };
+  $("filter-about").textContent = city || month || who
     ? `${plural(shown.length, "booking")}${city ? ` in ${city}` : ""}`
-      + `${month ? ` with the wedding in ${monthName(month)}` : ""}.`
+      + `${month ? ` with the wedding in ${monthName(month)}` : ""}`
+      + `${who in whoWords ? whoWords[who] : ` looked after by ${personName(who)}`}.`
     : "";
   $("bookings").replaceChildren(
     ...(shown.length
@@ -779,6 +801,7 @@ function openBookings(status, id = "") {
   setFilter(status);
   $("filter-city").value = "";
   $("filter-month").value = "";
+  $("filter-who").value = "";
   go("bookings", id);
 }
 
@@ -864,6 +887,7 @@ function bookingCard(booking) {
     `Call back on ${niceDate(booking.follow_up)}`)] : []),
   ...(booking.notes ? [el("p", { class: "small" },
     `Last note: ${booking.notes[booking.notes.length - 1].text}`)] : []),
+  ...(booking.status === "cancelled" ? [] : [handlerChoice(booking)]),
   el("div", { class: "actions" }, ...buttons),
   error,
   );
@@ -1117,6 +1141,34 @@ function drawWork(vendor) {
     return el("li", {}, el("img", { src: url, alt: `Work by ${vendor.name}` }), remove);
   }));
   $("work-form").hidden = photos.length >= 6;
+  drawWaitingPhotos(vendor);
+}
+
+// Photos the vendor sent from their own link: shown to families only once approved.
+function drawWaitingPhotos(vendor) {
+  const waiting = vendor.waiting_photos || [];
+  $("waiting-box").hidden = !waiting.length;
+  $("waiting-list").replaceChildren(...waiting.map((url) => {
+    const decide = (approve) => async () => {
+      if (!approve && !window.confirm("Turn this photo down? It is deleted.")) return;
+      showError("err-work", "");
+      try {
+        const reply = await adminApi(`/vendors/${vendor.id}/waiting-photos/${photoName(url)}`,
+          { method: approve ? "POST" : "DELETE" });
+        Object.assign(vendor, reply);
+        drawWork(vendor);
+        drawActions();
+      } catch (error) {
+        showError("err-work", message(error.message));
+      }
+    };
+    const show = el("button", { type: "button", class: "secondary" }, "Show to families");
+    show.addEventListener("click", decide(true));
+    const refuse = el("button", { type: "button", class: "link" }, "Turn down");
+    refuse.addEventListener("click", decide(false));
+    return el("li", {}, el("a", { href: url, target: "_blank", rel: "noopener" },
+      el("img", { src: url, alt: `Sent by ${vendor.name}` })), show, refuse);
+  }));
 }
 
 async function uploadWork(event) {
@@ -1504,6 +1556,7 @@ function route(found = "") {
   routeRequests();
   routeDesk();
   routeCalendar();
+  routeTeam();
   if (records) draw(); // what we have, at once; fresh figures follow
   document.querySelector(".booking.found")?.scrollIntoView({ block: "center" });
   load();
@@ -1539,6 +1592,7 @@ for (const id of ["filter-city", "filter-month"]) {
 $("filter-clear").addEventListener("click", () => {
   $("filter-city").value = "";
   $("filter-month").value = "";
+  $("filter-who").value = "";
   if (records) drawBookings();
 });
 for (const button of $("metric").children) {

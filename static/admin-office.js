@@ -124,6 +124,7 @@ async function saveNewBooking(event) {
         customer_email: $("new-email").value,
         city: $("new-city").value,
         event_date: $("new-date").value,
+        ...($("new-haldi").value ? { haldi_date: $("new-haldi").value } : {}),
         ...(guests === null ? {} : { guests }),
         items: newPicker.read(),
         consent: $("new-consent").checked,
@@ -173,6 +174,7 @@ function drawManage() {
   $("manage-about").textContent = `${capital(booking.status)} booking`
     + `${booking.added_by_admin ? ", added by you" : ""}. Booking ID ${booking.id}.`;
 
+  $("manage-handler").replaceChildren(booking.status === "cancelled" ? "" : handlerChoice(booking));
   $("family-box").hidden = booking.erased || booking.status === "cancelled";
   $("family-name").value = booking.erased ? "" : booking.customer_name;
   $("family-phone").value = booking.erased ? "" : booking.customer_phone;
@@ -200,6 +202,10 @@ function drawServices(booking) {
   if (!open) return;
   cityOptions($("change-city"), booking.city);
   $("change-date").value = booking.event_date;
+  $("change-haldi").value = booking.haldi_date || "";
+  $("change-haldi").placeholder = booking.haldi_day;
+  $("change-haldi-hint").textContent = booking.haldi_date ? "Empty: two days before the wedding."
+    : `Not written down: ${niceDate(booking.haldi_day)}, two days before the wedding, is used.`;
   $("change-discount").value = booking.discount || "";
   $("change-rate").value = "";
   pickServices(booking);
@@ -255,6 +261,7 @@ function saveServices(event) {
     () => patchBooking({
       city: $("change-city").value,
       event_date: $("change-date").value,
+      haldi_date: $("change-haldi").value,
       items: editPicker.read(),
       ...(canMoney() ? {
         discount: asNumber("change-discount") || 0,
@@ -287,6 +294,12 @@ function drawPlan(booking) {
   $("plan-rows").replaceChildren(...parts.map(planRow));
   const planned = sum(parts, "amount");
   const about = [`To be paid: ${rupees.format(booking.payable)}.`];
+  about.push(booking.plan === "standard"
+    ? "This is the usual plan: 20% when the booking comes in, 50% on the haldi and mehndi, "
+      + "30% three days after the wedding. It follows the price and the haldi date. "
+      + "Change a part and save to give this booking its own plan."
+    : "This booking has its own plan.");
+  $("plan-suggest").hidden = booking.plan === "standard";
   if (parts.length && planned !== booking.payable) {
     about.push(planned > booking.payable
       ? `The parts add up to ${rupees.format(planned)}, more than that: please correct them.`
@@ -294,6 +307,12 @@ function drawPlan(booking) {
   }
   if (booking.overdue) about.push(`Overdue: ${rupees.format(booking.overdue)}.`);
   $("plan-about").textContent = about.join(" ");
+  const sent = booking.reminders || [];
+  $("plan-reminders").replaceChildren(...(sent.length ? sent.map((r) => el("li", {},
+    el("span", { class: "what" }, r.about),
+    el("span", { class: "when" }, `${r.channel === "email" ? "Email" : "WhatsApp"}, `
+      + niceDate(indiaDay(r.at))))) : [el("li", { class: "hint" },
+    "None yet. One goes two days before each part is due, and one a week before the wedding.")]));
 
   if (!parts.length) {
     $("plan-status").replaceChildren();
@@ -324,18 +343,11 @@ function drawPlan(booking) {
     })));
 }
 
-// 20% now, 50% a month before the wedding and the rest on the day.
+// Drop this booking's own plan: the usual 20 / 50 / 30 applies again.
 function suggestPlan() {
-  const booking = managed();
-  const total = booking.payable;
-  const first = Math.round(total * 0.2);
-  const second = Math.round(total * 0.5);
-  const monthBefore = addDays(booking.event_date, -30);
-  $("plan-rows").replaceChildren(
-    planRow({ label: "Advance", due_date: today(), amount: first }),
-    planRow({ label: "Second payment", due_date: monthBefore < today() ? today() : monthBefore, amount: second }),
-    planRow({ label: "Balance", due_date: booking.event_date, amount: total - first - second }),
-  );
+  saveManaged($("plan-suggest"), "err-plan", "Back to the usual plan.",
+    () => adminApi(`/bookings/${encodeURIComponent(manageFor)}/schedule`,
+      { method: "PUT", body: { installments: [] } }));
 }
 
 function savePlan(event) {
@@ -349,7 +361,8 @@ function savePlan(event) {
     };
   });
   saveManaged(event.submitter, "err-plan",
-    installments.length ? "Payment plan saved. It shows on the invoice." : "Payment plan removed.",
+    installments.length ? "Payment plan saved. It shows on the invoice."
+      : "Back to the usual plan.",
     () => adminApi(`/bookings/${encodeURIComponent(manageFor)}/schedule`,
       { method: "PUT", body: { installments } }));
 }
@@ -469,6 +482,7 @@ function forgetOffice() {
     $(form).reset();
   }
   for (const id of ["manage-title", "manage-about", "change-services", "plan-rows", "plan-status",
+    "plan-reminders", "manage-handler",
     "plan-about", "notes", "review-link", "new-city", "change-city"]) {
     $(id).replaceChildren();
   }

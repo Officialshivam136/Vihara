@@ -13,6 +13,7 @@ from pymongo.errors import DuplicateKeyError
 
 import db as database
 import money
+import reminders
 import team
 from config import today
 from forms import (check_email, check_percent, check_phone, days_after, json_object,
@@ -23,6 +24,7 @@ MAX_INSTALLMENTS = 12
 MAX_NOTES = 50
 MAX_NOTE = 500
 MAX_DAYS_AHEAD = 3 * 365
+HALDI_DAYS = 30  # the haldi and mehndi are at most this long before the wedding
 EDITABLE = ("pending", "confirmed")
 
 
@@ -49,9 +51,30 @@ def private_json(booking):
                            "at": n["at"].isoformat()} for n in booking["notes"]]
     if booking.get("follow_up"):
         extra["follow_up"] = booking["follow_up"]
+    if booking.get("assigned_to"):
+        extra["assigned_to"] = booking["assigned_to"]
+    if booking.get("haldi_date"):
+        extra["haldi_date"] = booking["haldi_date"]
+    extra["haldi_day"] = money.haldi_day(booking)  # written down, or the usual one
+    sent = [r for r in booking.get("reminders", []) if r["state"] == "sent"]
+    if sent:
+        extra["reminders"] = [{"about": reminders.key_about(r["key"]), "channel": r["channel"],
+                               "at": r["at"].isoformat()} for r in sent]
     if "review_key" in booking:
         extra["review_link"] = True
     return extra
+
+
+def haldi_fits(day, event_date):
+    return days_after(event_date, -HALDI_DAYS) <= day <= event_date
+
+
+def check_haldi(value, event_date):
+    """The haldi and mehndi date: on or before the wedding, within a month of it."""
+    day = parse_date(str(value), "haldi_date")
+    if not haldi_fits(day, event_date):
+        abort(400, f"haldi_date must be on or up to {HALDI_DAYS} days before the wedding")
+    return day
 
 
 def check_amount(value, field, lowest=1):
@@ -233,6 +256,17 @@ def change_booking(db, rules, booking, data):
             changes["gst"] = {**gst, "added": added}
         check_money(booking, changes, total + added, vendors)
 
+    wedding = changes.get("event_date", booking["event_date"])
+    if data.get("haldi_date") not in (None, ""):
+        haldi = check_haldi(data["haldi_date"], wedding)
+        if haldi != booking.get("haldi_date"):
+            changes["haldi_date"] = haldi
+    elif "haldi_date" in data and booking.get("haldi_date"):
+        unset["haldi_date"] = ""
+    elif booking.get("haldi_date") and not haldi_fits(booking["haldi_date"], wedding):
+        # The wedding moved away from it: back to the usual two days before.
+        unset["haldi_date"] = ""
+
     if not changes and not unset:
         abort(400, "nothing to change")
     changes["edited_at"] = datetime.now(timezone.utc)
@@ -301,7 +335,11 @@ def register(app, db, rules):
         booking = rules.build_booking(db, data, rules.percent(), 10**6)
         if data.get("customer_email"):
             booking["customer_email"] = check_email(data, "customer_email")
+        if data.get("haldi_date"):
+            booking["haldi_date"] = check_haldi(data["haldi_date"], booking["event_date"])
         booking["added_by_admin"] = True
+        # Whoever takes the call looks after the family, until it is handed on.
+        booking["assigned_to"] = g.me
         try:
             db.bookings.insert_one(booking)
         except DuplicateKeyError:

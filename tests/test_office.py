@@ -168,7 +168,10 @@ def test_the_plan_shows_what_is_overdue_and_is_paid_in_order(client, pair):
     text = call(client, "POST", f"/bookings/{booking_id}/invoice")
     assert text["booking"]["schedule"][1]["due"] == 750_000
     row = call(client, "PUT", f"/bookings/{booking_id}/schedule", {"installments": []})
-    assert "schedule" not in row
+    # no plan of its own: back to the usual 20 / 50 / 30
+    assert row["plan"] == "standard"
+    assert [p["label"] for p in row["schedule"]] == [
+        "Booking advance (20%)", "Haldi and mehndi (50%)", "After the wedding (30%)"]
 
 
 def test_the_plan_cannot_ask_for_more_than_is_owed(client, pair):

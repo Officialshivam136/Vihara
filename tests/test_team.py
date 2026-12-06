@@ -48,8 +48,10 @@ def booking_id(client):
 
 def test_staff_sign_in_and_are_known_by_name(client):
     headers = headers_for(client, "manager")
-    assert client.get("/api/admin/me", headers=headers).get_json() == {
-        "role": "manager", "name": "Ravi"}
+    me = client.get("/api/admin/me", headers=headers).get_json()
+    assert (me["role"], me["name"]) == ("manager", "Ravi")
+    # the team, for handing bookings to each other
+    assert me["team"] == [{"id": "owner", "name": "Owner"}, {"id": me["me"], "name": "Ravi"}]
     assert client.get("/api/admin/me", headers=AUTH).get_json()["role"] == "owner"
     assert sign_in(client, password="wrong-password-here").status_code == 401
 

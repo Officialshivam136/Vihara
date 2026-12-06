@@ -120,7 +120,7 @@ body[data-role="manager"] [data-needs="owner"] { display: none !important; }
 
 /* wedding calendar: every booking, by the day its vendors work */
 .calendar.weddings button { display: flex; flex-direction: column; justify-content: flex-start; align-items: stretch; gap: 2px; min-height: 92px; min-width: 0; overflow: hidden; }
-.calendar.weddings button b { display: flex; justify-content: space-between; font-weight: 500; }
+.calendar.weddings button .num { display: flex; justify-content: space-between; font-weight: 500; }
 .calendar.weddings button .count { display: none; }
 .calendar.weddings button .cal-name { display: block; overflow: hidden; padding-left: 6px; font-size: 0.72rem; white-space: nowrap; text-overflow: ellipsis; color: var(--ink); border-left: 3px solid var(--line); border-radius: 0; }
 .calendar.weddings .cal-name.pending { border-left-color: var(--marigold); }
@@ -132,7 +132,7 @@ body[data-role="manager"] [data-needs="owner"] { display: none !important; }
 .calendar.weddings button.pending { background: var(--warn-bg); border-color: var(--marigold); }
 .calendar.weddings button.confirmed { background: var(--accent-soft); border-color: var(--accent); }
 .calendar.weddings button.completed { background: var(--surface); border-color: #7f9fbd; }
-.calendar.weddings button.today b { color: var(--accent); text-decoration: underline; text-underline-offset: 3px; }
+.calendar.weddings button.today .num { color: var(--accent); text-decoration: underline; text-underline-offset: 3px; }
 .calendar.weddings button.chosen { outline: 2px solid var(--accent); outline-offset: 1px; }
 .cal-key .k-pending::before { background: var(--warn-bg); border-color: var(--marigold); }
 .cal-key .k-confirmed::before { background: var(--accent-soft); border-color: var(--accent); }
@@ -145,3 +145,18 @@ body[data-role="manager"] [data-needs="owner"] { display: none !important; }
   .calendar.weddings button .cal-name, .calendar.weddings button .more { display: none; }
   .calendar.weddings button .count { display: block; align-self: flex-start; min-width: 18px; padding: 0 4px; font-size: 0.7rem; text-align: center; color: #fff; background: var(--accent); border-radius: 9px; }
 }
+
+/* who looks after a booking, my work and reminders */
+.handler { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; margin: 8px 0; font-size: 0.9rem; }
+.handler label { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: 0; font-weight: 500; }
+.handler select { width: auto; min-width: 0; max-width: 100%; min-height: 36px; padding: 4px 8px; }
+#manage-handler .handler { margin: 0 0 16px; }
+.remind-ways { margin: 0 0 16px; padding: 0; list-style: none; }
+.remind-ways li { position: relative; margin: 6px 0; padding-left: 20px; }
+.remind-ways li::before { content: ""; position: absolute; left: 2px; top: 0.45em; width: 10px; height: 10px; border-radius: 50%; background: var(--line); }
+.remind-ways li.on::before { background: var(--ok); }
+.remind-ways li.off { color: var(--muted); }
+.remind-ways li.off::before { border: 1px solid var(--muted); background: transparent; }
+#waiting-box { margin: 12px 0; padding: 12px; border: 1px dashed var(--marigold); border-radius: 12px; background: var(--warn-bg); }
+#waiting-box h3 { margin: 0 0 4px; }
+#waiting-list li { display: flex; flex-direction: column; gap: 6px; }

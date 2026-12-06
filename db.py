@@ -75,6 +75,8 @@ VALIDATORS = {
                 "portfolio_url": {"bsonType": "string", "pattern": r"^https?://\S+$"},
                 "drive_url": {"bsonType": "string", "pattern": r"^https://\S+$"},
                 "work_photos": {"bsonType": "array", "maxItems": 6, "items": _TEXT},  # work.py
+                # Sent by the vendor from their private link, until the founder looks.
+                "waiting_photos": {"bsonType": "array", "maxItems": 6, "items": _TEXT},
                 "hidden": {"bsonType": "bool"},  # no longer offered to families
                 "is_sample": {"bsonType": "bool"},
             },
@@ -295,6 +297,23 @@ VALIDATORS = {
                 "edited_at": {"bsonType": "date"},
                 "added_by_admin": {"bsonType": "bool"},
                 "follow_up": _DATE,
+                "haldi_date": _DATE,  # when the haldi and mehndi part of the plan is due
+                "assigned_to": _TEXT,  # "owner" or a staff member's id: who looks after it
+                # Reminders sent to the family: one per payment part and one before
+                # the wedding, on each way of reaching them. reminders.py
+                "reminders": {
+                    "bsonType": "array",
+                    "items": {
+                        "bsonType": "object",
+                        "required": ["key", "channel", "state", "at"],
+                        "properties": {
+                            "key": _TEXT,
+                            "channel": {"enum": ["email", "whatsapp"]},
+                            "state": {"enum": ["sending", "sent"]},
+                            "at": {"bsonType": "date"},
+                        },
+                    },
+                },
                 "notes": {
                     "bsonType": "array",
                     "items": {"bsonType": "object", "required": ["id", "text", "by", "at"]},

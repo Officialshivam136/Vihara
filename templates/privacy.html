@@ -61,8 +61,10 @@
 
     <h2>Why we use it</h2>
     <p>To call you about your request, arrange it with the vendors,
-      {% if email %}email you your booking ID and invoice,{% endif %} record our
-      commission and stop fake requests. We use it because you agree when you send
+      {% if email %}email you your booking ID and invoice,{% endif %} remind you once
+      before each payment in your plan is due and once a week before the wedding
+      ({% if email %}by email{% endif %}{% if email and reminders_on_whatsapp %} and {% endif %}{% if reminders_on_whatsapp %}on WhatsApp{% endif %}{% if not email and not reminders_on_whatsapp %}by phone{% endif %}),
+      record our commission and stop fake requests. We use it because you agree when you send
       a request.</p>
 
     <h2>Who sees it</h2>
@@ -78,6 +80,11 @@
       <li>The company that sends our {% if not whatsapp %}SMS {% endif %}codes (Twilio), which receives your phone
         number to check that it is yours.</li>
       {% if whatsapp %}<li>WhatsApp (Meta), if your code is sent there.</li>{% endif %}
+      {% endif %}
+      {% if reminders_on_whatsapp %}
+      <li>Twilio and WhatsApp (Meta), which receive your phone number, name, booking ID,
+        payment amounts and due dates, the wedding date and your vendors' names, to
+        send our reminders.</li>
       {% endif %}
       {% if accounts %}
       <li>The company that runs our sign-in (Clerk), in the United States, which
@@ -124,6 +131,8 @@
         keep copies: only a note of which ones we saw, who saw them and when.</li>
       <li>If we turn an application down, it is deleted. One we have not decided
         on is deleted after {{ application_days }} days.</li>
+      <li>Photos you send from your private link are kept, but families see one only
+        after we approve it. One we turn down, or you remove, is deleted.</li>
       <li>We keep a record of the money we send you for bookings: the amount, date,
         method and any reference number.</li>
       <li>So that we can pay you, we may also keep your UPI ID or bank account, your

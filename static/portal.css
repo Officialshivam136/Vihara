@@ -20,3 +20,25 @@ button.back-home { cursor: pointer; }
 .star-row input { flex: none; width: 18px; height: 18px; min-height: 0; margin: 0; padding: 0; accent-color: var(--accent); }
 .star-row span { white-space: nowrap; }
 .ask textarea { width: 100%; }
+
+/* the vendor's own dates and photos */
+.part { margin-top: 32px; }
+#bookings-part > h2, .part > h2 { margin-bottom: 4px; }
+.cal-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin: 12px 0 8px; }
+.cal-head h3 { margin: 0; }
+.calendar { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 4px; }
+.calendar .dow { font-size: 0.75rem; text-align: center; color: var(--muted); }
+.calendar button { min-height: 52px; padding: 4px; font-size: 0.85rem; line-height: 1.2; text-align: left; vertical-align: top; color: var(--ink); background: var(--surface); border: 1px solid var(--line); border-radius: 8px; }
+.calendar button:hover:not(:disabled) { border-color: var(--accent); }
+.calendar button small { display: block; font-size: 0.68rem; color: var(--muted); }
+.calendar button.blocked { background: var(--warn-bg); border-color: var(--marigold); }
+.calendar button.booked { background: var(--accent-soft); border-color: var(--accent); }
+.calendar button:disabled { opacity: 0.45; cursor: default; }
+.calendar button.booked:disabled { opacity: 1; }
+.calendar .blank { visibility: hidden; }
+.cal-key { display: flex; flex-wrap: wrap; gap: 4px 16px; margin-top: 10px; font-size: 0.8rem; color: var(--muted); }
+.cal-key span::before { content: ""; display: inline-block; width: 12px; height: 12px; margin-right: 6px; vertical-align: -1px; border: 1px solid var(--line); border-radius: 3px; }
+.cal-key .k-blocked::before { background: var(--warn-bg); border-color: var(--marigold); }
+.cal-key .k-booked::before { background: var(--accent-soft); border-color: var(--accent); }
+#waiting-photos img { opacity: 0.75; }
+#photo-form { margin-top: 12px; }

@@ -39,6 +39,7 @@ ROUTES = {
     ("POST", f"{BOOKING}/notes"): ("bookings", "added a note"),
     ("DELETE", f"{BOOKING}/notes/<note_id>"): ("bookings", "deleted a note"),
     ("PUT", f"{BOOKING}/follow-up"): ("bookings", "set a follow-up date"),
+    ("PUT", f"{BOOKING}/assign"): ("bookings", "handed a booking to someone"),
     ("GET", "/api/admin/vendors"): ("bookings", None),
     ("GET", f"{VENDOR}/blackouts"): ("bookings", None),
     ("POST", f"{VENDOR}/blackouts"): ("bookings", "blocked a date"),
@@ -66,6 +67,8 @@ ROUTES = {
     ("POST", f"{VENDOR}/work-photos"): ("manager", "added a photo of a vendor's work"),
     ("DELETE", f"{VENDOR}/work-photos/<name>"): ("manager", "removed a photo of a vendor's work"),
     ("POST", f"{VENDOR}/link"): ("manager", "made a vendor's private link"),
+    ("POST", f"{VENDOR}/waiting-photos/<name>"): ("manager", "approved a vendor's photo"),
+    ("DELETE", f"{VENDOR}/waiting-photos/<name>"): ("manager", "turned down a vendor's photo"),
     ("DELETE", f"{VENDOR}/link"): ("manager", "turned off a vendor's private link"),
     ("GET", "/api/admin/reviews"): ("manager", None),
     ("PATCH", "/api/admin/reviews/<review_id>"): ("manager", "decided on a review"),
@@ -87,6 +90,8 @@ ROUTES = {
     ("PUT", "/api/admin/articles/<article>"): ("manager", "changed an article"),
     ("DELETE", "/api/admin/articles/<article>"): ("manager", "deleted an article"),
     ("GET", "/api/admin/reports"): ("manager", None),
+    ("GET", "/api/admin/reminders"): ("manager", None),
+    ("POST", "/api/admin/reminders/run"): ("manager", "sent the reminders due today"),
     ("GET", "/api/admin/export/<kind>.csv"): ("manager", None),
     ("GET", "/api/admin/settings"): ("manager", None),
     ("GET", "/api/admin/content"): ("manager", None),
@@ -108,9 +113,9 @@ ROUTES = {
 
 # Shown only to those who handle money.
 MONEY_KEYS = ("commission", "payable", "paid", "balance", "payments", "paid_out", "held",
-              "vendor_money", "payouts", "gst", "invoice_number", "schedule", "overdue")
+              "vendor_money", "payouts", "gst", "invoice_number", "schedule", "overdue", "plan")
 VENDOR_MONEY_KEYS = ("commission_percent", "upi_id", "bank_holder", "bank_account",
-                     "bank_ifsc", "pan", "agreement_date", "has_link")
+                     "bank_ifsc", "pan", "agreement_date", "has_link", "waiting_photos")
 
 ACTIVITY_DAYS = 365
 ACTIVITY_SHOWN = 200
@@ -211,12 +216,12 @@ def require(staff, admin_key, limiter, wrong):
         login = staff.admin_login
         # The same header carries the session of someone who signed in.
         if key_is_right or (login and login.accepts(given)):
-            g.role, g.who = "owner", "Owner"
+            g.role, g.who, g.me = "owner", "Owner", "owner"
         else:
             member = staff.member_for(given)
             if member is None:
                 abort(401, "admin key is missing or wrong")
-            g.role, g.who = member["role"], member["name"]
+            g.role, g.who, g.me = member["role"], member["name"], str(member["_id"])
         limiter.give_back(attempts)
         if request.url_rule is None:  # no such address: it will say so
             return
@@ -301,7 +306,26 @@ def register(app, db, staff, limiter, wrong):
 
     @app.get("/api/admin/me")
     def admin_me():
-        return jsonify(role=g.role, name=g.who)
+        # Everyone a booking can be handed to, for every sign-in.
+        people = [{"id": "owner", "name": "Owner"}] + [
+            {"id": str(m["_id"]), "name": m["name"]}
+            for m in db.staff.find({"active": True}).sort("name", 1)]
+        return jsonify(role=g.role, name=g.who, me=g.me, team=people)
+
+    @app.put("/api/admin/bookings/<booking_id>/assign")
+    def admin_assign_booking(booking_id):
+        """Hand a booking to someone, or to nobody."""
+        to = json_object().get("to")
+        if to in (None, ""):
+            update = {"$unset": {"assigned_to": ""}}
+        elif to == "owner" or (isinstance(to, str) and ObjectId.is_valid(to) and db.staff.find_one(
+                {"_id": ObjectId(to), "active": True})):
+            update = {"$set": {"assigned_to": to}}
+        else:
+            abort(400, "to must be someone on the team")
+        if not db.bookings.update_one({"_id": booking_id}, update).matched_count:
+            abort(404, "booking not found")
+        return jsonify(assigned_to=to or None)
 
     @app.get("/api/admin/staff")
     def admin_list_staff():

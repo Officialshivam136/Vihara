@@ -57,7 +57,7 @@ function drawWeddingCalendar() {
     const button = el("button", {
       type: "button", class: classes.join(" "),
       "aria-label": `${niceDate(day)}: ${words}`, "aria-pressed": String(day === weddingDay),
-    }, el("b", {}, String(d)),
+    }, el("span", { class: "num" }, String(d)),
     entries.length ? el("small", { class: "count" }, String(entries.length)) : "",
     ...names);
     button.disabled = !entries.length;
@@ -99,7 +99,7 @@ function drawWeddingDay(entries) {
   const order = (entry) => CAL_STATUSES.indexOf(entry.booking.status);
   $("cal-day").replaceChildren(...entries.sort((a, b) => order(b) - order(a)).map(({ booking, items }) => {
     const vendors = el("ul", { class: "cal-vendors" }, ...items.map((item) =>
-      el("li", {}, el("b", {}, item.vendor_name), ` ${capital(item.category)}`)));
+      el("li", {}, el("strong", {}, item.vendor_name), ` ${capital(item.category)}`)));
     const open = el("button", { type: "button", class: "secondary" }, "Open booking");
     open.addEventListener("click", () => openBookings("", booking.id));
     const wedding = booking.event_date === weddingDay

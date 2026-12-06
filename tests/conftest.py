@@ -26,7 +26,9 @@ def clean_settings(monkeypatch):
                  "SHARED_LIMITS", "VERCEL", "ADMIN_USERNAME", "ADMIN_PASSWORD_HASH",
                  "CLERK_PUBLISHABLE_KEY", "CLERK_SECRET_KEY",
                  "EMAIL_PROVIDER", "EMAIL_DAILY_LIMIT", "SMTP_HOST", "SMTP_PORT",
-                 "SMTP_USERNAME", "SMTP_PASSWORD", "MAIL_FROM", "SITE_URL"):
+                 "SMTP_USERNAME", "SMTP_PASSWORD", "MAIL_FROM", "SITE_URL",
+                 "CRON_SECRET", "WHATSAPP_PROVIDER", "TWILIO_WHATSAPP_FROM",
+                 "TWILIO_TEMPLATE_PAYMENT", "TWILIO_TEMPLATE_WEDDING"):
         monkeypatch.delenv(name, raising=False)
     # No phone check unless a test asks for one (tests/test_otp.py).
     monkeypatch.setenv("OTP_PROVIDER", "off")

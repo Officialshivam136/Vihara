@@ -20,6 +20,8 @@ import db as database
 import exports
 import housekeeping
 import mailer as mail
+import reminders
+import whatsapp
 import money
 import office
 import otp
@@ -45,7 +47,7 @@ from security import (RateLimiter, SharedRateLimiter, admin_login_from_env, clie
 mimetypes.add_type("application/manifest+json", ".webmanifest")
 
 # Change this date whenever templates/privacy.html changes in substance.
-NOTICE_VERSION = "2026-12-05-6"
+NOTICE_VERSION = "2026-12-06-1"
 BACKUP_DAYS = 30
 STATIC = ROOT / "static"
 
@@ -135,6 +137,7 @@ def create_app(db=None, commission_percent=None, admin_key=None):
     if online and not business["contact"]:
         raise ValueError("PRIVACY_CONTACT must be set: families need a way to reach you")
     mailer = mail.from_env(online, business["name"])
+    whatsapp_sender = whatsapp.from_env(online)
     sign_in_service = accounts.from_env()
     if sign_in_service and mailer is None:
         # Bookings only keep an email address when we send mail to it.
@@ -225,6 +228,7 @@ def create_app(db=None, commission_percent=None, admin_key=None):
             version=NOTICE_VERSION,
             phone_check=phone_check is not None,
             whatsapp=phone_check is not None and "whatsapp" in phone_check.channels,
+            reminders_on_whatsapp=whatsapp_sender is not None,
             shared_limits=shared,
             application_days=housekeeping.APPLICATION_DAYS,
             email=mailer is not None,
@@ -353,6 +357,25 @@ def create_app(db=None, commission_percent=None, admin_key=None):
         )
         return True
 
+    def email_reminder(address, message):
+        """A reminder to a family. True if it went. Never raises."""
+        counted = [("mail", mail.inbox_of(address)), ("mail-all",)]
+        if not limiter.take(counted[0], EMAILS_PER_ADDRESSEE, 86400):
+            return False
+        if not limiter.take(counted[1], mailer.daily_limit, 86400):
+            limiter.give_back(counted[0])
+            app.logger.warning("EMAIL_DAILY_LIMIT reached: no more emails today")
+            return False
+        try:
+            mailer.send(address, *message)
+        except Exception as error:
+            for key in counted:
+                limiter.give_back(key)
+            reason = error if isinstance(error, mail.MailError) else type(error).__name__
+            app.logger.error("a reminder email was not sent: %s", reason)
+            return False
+        return True
+
     def save_booking():
         booking = build_booking(
             db, json_object(), content.commission_percent(db, percent),
@@ -435,7 +458,8 @@ def create_app(db=None, commission_percent=None, admin_key=None):
                           email_payout if mailer else None, percent)
     content.register(app, db, percent)
     exports.register(app, db)
-    portal.register(app, db, limiter, site)
+    portal.register(app, db, limiter, site, block_dates, parse_blackout_dates)
+    reminders.register(app, db, email_reminder if mailer else None, whatsapp_sender, business)
     reviews.register(app, db, limiter, site)
     requests_log.register(app, db)
     desk.register(app, db)
@@ -823,7 +847,7 @@ def register_admin_routes(app, db, admin_key, limiter, expiry_days, admin_login,
             abort(400, f"{vendor['name']} has bookings, so cannot be deleted: hide them instead")
         db.vendor_blackouts.delete_many({"vendor_id": vendor["_id"]})
         db.vendors.delete_one({"_id": vendor["_id"]})
-        work.forget(db, vendor.get("work_photos"))
+        work.forget(db, [*(vendor.get("work_photos") or []), *(vendor.get("waiting_photos") or [])])
         return jsonify(deleted=True)
 
     work.register(app, db, vendor_or_404)
@@ -1684,6 +1708,8 @@ def admin_vendor_json(vendor):
     return team.vendor_for_role(
         {**vendor_json(vendor), **private, "hidden": vendor.get("hidden", False),
          "documents": checks.documents_json(vendor),
+         **({"waiting_photos": work.urls(vendor["waiting_photos"])}
+            if vendor.get("waiting_photos") else {}),
          **({"featured_until": vendor["featured_until"]} if vendor.get("featured_until") else {})})
 
 

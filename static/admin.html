@@ -48,6 +48,8 @@
         <nav class="admin-nav" aria-label="Admin sections">
           <a href="#dashboard" id="tab-dashboard"><span class="ico i-dashboard"></span>Dashboard</a>
           <p class="nav-group">Bookings</p>
+          <a href="#mywork" id="tab-mywork"><span class="ico i-user"></span>My work
+            <span class="badge" id="badge-mywork" title="Calls due today" hidden></span></a>
           <a href="#bookings" id="tab-bookings"><span class="ico i-bookings"></span>Bookings
             <span class="badge" id="badge-pending" title="Waiting for you" hidden></span></a>
           <a href="#calendar" id="tab-calendar"><span class="ico i-calendar"></span>Wedding calendar</a>
@@ -66,6 +68,7 @@
             <span class="badge" id="badge-disputes" title="Disputes not closed" hidden></span></a>
           <a href="#support" id="tab-support" data-needs="manager"><span class="ico i-headset"></span>Support
             <span class="badge" id="badge-support" title="Support tickets not closed" hidden></span></a>
+          <a href="#reminders" id="tab-reminders" data-needs="manager"><span class="ico i-bell"></span>Reminders to families</a>
           <a href="#requests" id="tab-requests" data-needs="manager"><span class="ico i-user"></span>Customer requests
             <span class="badge" id="badge-requests" title="Requests to answer" hidden></span></a>
           <p class="nav-group" data-needs="manager">Business</p>
@@ -180,6 +183,27 @@
             </div>
           </section>
 
+          <section id="view-mywork" hidden>
+            <h1>My work</h1>
+            <p class="hint">The bookings handed to you, and the families to call today.
+              Hand a booking to someone with "Looked after by" on its card or under Manage.</p>
+            <div class="panel">
+              <h2>Today's calls</h2>
+              <p class="hint small" id="my-calls-about"></p>
+              <div id="my-calls" class="stacking"></div>
+            </div>
+            <div class="panel">
+              <h2>My bookings</h2>
+              <p class="hint small" id="my-bookings-about"></p>
+              <div id="my-bookings" class="stacking"></div>
+            </div>
+            <div class="panel">
+              <h2>Nobody looking after them yet</h2>
+              <p class="hint small" id="nobody-about"></p>
+              <div id="nobody-list" class="stacking"></div>
+            </div>
+          </section>
+
           <section id="view-bookings" hidden>
             <div class="toolbar">
               <h1>Bookings</h1>
@@ -200,6 +224,8 @@
                 <select id="filter-city"><option value="">All cities</option></select></div>
               <div class="field"><label for="filter-month">Wedding month</label>
                 <select id="filter-month"><option value="">Any month</option></select></div>
+              <div class="field"><label for="filter-who">Looked after by</label>
+                <select id="filter-who"><option value="">Anyone</option></select></div>
               <button type="button" id="filter-clear" class="link" hidden>Show all</button>
             </div>
             <p class="hint small" id="filter-about" role="status"></p>
@@ -224,6 +250,10 @@
                   <select id="new-city"></select></div>
                 <div class="field"><label for="new-date">Wedding date</label>
                   <input id="new-date" type="date"></div>
+                <div class="field"><label for="new-haldi">Haldi and mehndi date (optional)</label>
+                  <input id="new-haldi" type="date"
+                    aria-describedby="new-haldi-hint">
+                  <small class="hint" id="new-haldi-hint">Half the money is due then. Empty: two days before the wedding.</small></div>
                 <div class="field"><label for="new-guests">Guests (optional)</label>
                   <input id="new-guests" type="number" inputmode="numeric" min="1" step="1"></div>
               </div>
@@ -242,6 +272,7 @@
             <p><a href="#bookings">Back to bookings</a></p>
             <h1 id="manage-title"></h1>
             <p class="hint" id="manage-about"></p>
+            <div id="manage-handler"></div>
             <p class="success" id="manage-done" role="status" hidden></p>
             <div id="manage-body">
               <div class="panel" id="family-box">
@@ -273,6 +304,9 @@
                       <select id="change-city"></select></div>
                     <div class="field"><label for="change-date">Wedding date</label>
                       <input id="change-date" type="date"></div>
+                    <div class="field"><label for="change-haldi">Haldi and mehndi date</label>
+                      <input id="change-haldi" type="date" aria-describedby="change-haldi-hint">
+                      <small class="hint" id="change-haldi-hint">Empty: two days before the wedding.</small></div>
                   </div>
                   <div id="change-services" class="picker"></div>
                   <div class="gst-fields" data-needs="manager">
@@ -293,13 +327,15 @@
                 <form id="plan" novalidate>
                   <div id="plan-rows"></div>
                   <div class="actions">
-                    <button type="button" id="plan-suggest" class="secondary">Fill 20 / 50 / 30</button>
+                    <button type="button" id="plan-suggest" class="secondary">Back to the usual 20 / 50 / 30</button>
                     <button type="button" id="plan-add" class="secondary">Add a part</button>
                     <button type="submit" class="primary">Save plan</button>
                   </div>
                   <p class="error" id="err-plan" role="alert" hidden></p>
                 </form>
                 <div id="plan-status" class="stacking"></div>
+                <h3>Reminders sent to the family</h3>
+                <ul id="plan-reminders" class="lines"></ul>
               </div>
 
               <div class="panel" id="notes-box">
@@ -686,6 +722,12 @@
                     <h2>Photos of their work</h2>
                     <p class="hint small">Families see these on the vendor's page. Up to 6.</p>
                     <ul id="work-list" class="work-thumbs"></ul>
+                    <div id="waiting-box" hidden>
+                      <h3>Sent by the vendor, waiting for you</h3>
+                      <p class="hint small">From their private link. Families see a photo only once
+                        you show it. Turn down anything blurred, not their work, or unsuitable.</p>
+                      <ul id="waiting-list" class="work-thumbs"></ul>
+                    </div>
                     <form id="work-form" novalidate>
                       <div class="field">
                         <label for="work-file">Add a photo</label>
@@ -1061,6 +1103,27 @@
             <div id="disputes-box"></div>
           </section>
 
+          <section id="view-reminders" hidden>
+            <h1>Reminders to families</h1>
+            <p class="hint">Each part of a family's payment plan gets one reminder, two days before
+              it is due, and a confirmed wedding gets one a week before. Nothing more, so
+              families are not chased. A part already paid gets none.</p>
+            <div class="panel">
+              <ul id="remind-ways" class="remind-ways"></ul>
+              <button type="button" id="remind-run" class="secondary">Send what is due today now</button>
+              <p class="success" id="remind-done" role="status" hidden></p>
+              <p class="error" id="err-remind" role="alert" hidden></p>
+            </div>
+            <div class="panel">
+              <h2>Coming in the next two weeks</h2>
+              <div id="remind-coming" class="stacking"></div>
+            </div>
+            <div class="panel">
+              <h2>Sent lately</h2>
+              <div id="remind-recent" class="stacking"></div>
+            </div>
+          </section>
+
           <section id="view-support" hidden>
             <h1>Support</h1>
             <p class="hint">Questions and requests for help from families and vendors, from
@@ -1249,6 +1312,7 @@
   <script src="/static/admin-requests.js"></script>
   <script src="/static/admin-desk.js"></script>
   <script src="/static/admin-calendar.js"></script>
+  <script src="/static/admin-team.js"></script>
   <script src="/static/admin.js"></script>
   <script src="/static/motion.js" defer></script>
 </body>

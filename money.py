@@ -6,14 +6,14 @@ from the family: received less refunded. `paid_out` is what has gone to vendors.
 """
 
 import secrets
-from datetime import datetime, timedelta, timezone
+from datetime import date, datetime, timedelta, timezone
 from decimal import ROUND_HALF_UP, Decimal
 
 from flask import abort
 from pymongo import DESCENDING
 from pymongo.errors import DuplicateKeyError
 
-from config import today
+from config import IST, today
 from invoices import rupees
 
 METHODS = ("upi", "cash", "bank", "card", "cheque")
@@ -222,10 +222,54 @@ def vendor_shares(booking):
     return {item["vendor_id"]: item["price"] - cut for item, cut in zip(items, cuts)}
 
 
+# The usual plan: a fifth when the booking comes in, half at the haldi and mehndi,
+# and the rest a few days after the wedding. Families hear from us only then.
+STANDARD_PLAN = (("Booking advance", 20), ("Haldi and mehndi", 50), ("After the wedding", 30))
+HALDI_DAYS_BEFORE = 2  # when no haldi and mehndi date is written down
+AFTER_WEDDING_DAYS = 3
+
+
+def _day(value, count=0):
+    return (date.fromisoformat(value) + timedelta(days=count)).isoformat()
+
+
+def booked_day(booking):
+    """The day in India the booking came in."""
+    created = booking.get("created_at")
+    if created is None:
+        return today()
+    if created.tzinfo is None:
+        created = created.replace(tzinfo=timezone.utc)
+    return created.astimezone(IST).date().isoformat()
+
+
+def haldi_day(booking):
+    return booking.get("haldi_date") or _day(booking["event_date"], -HALDI_DAYS_BEFORE)
+
+
+def standard_parts(booking):
+    """The usual plan for this booking, worked out from what it costs now."""
+    total = payable(booking)
+    if total <= 0:
+        return []
+    booked = booked_day(booking)
+    days = [booked, max(haldi_day(booking), booked),
+            _day(booking["event_date"], AFTER_WEDDING_DAYS)]
+    amounts = [total * percent // 100 for _, percent in STANDARD_PLAN[:-1]]
+    amounts.append(total - sum(amounts))
+    return [{"label": f"{label} ({percent}%)", "due_date": day, "amount": amount}
+            for (label, percent), day, amount in zip(STANDARD_PLAN, days, amounts)]
+
+
+def plan_parts(booking):
+    """The plan written for this booking, or else the usual one."""
+    return booking.get("schedule") or standard_parts(booking)
+
+
 def schedule_json(booking):
     """The payment plan, with how much of each part the money received covers."""
     left, rows = paid_on(booking), []
-    for part in booking.get("schedule", []):
+    for part in plan_parts(booking):
         covered = min(left, part["amount"])
         left -= covered
         due = 0 if booking["status"] == "cancelled" else part["amount"] - covered
@@ -360,6 +404,7 @@ def money_json(booking):
             for vendor_id, share in vendor_shares(booking).items()
         ],
         "payouts": [payout_json(p) for p in booking.get("payouts", [])],
+        "plan": "own" if booking.get("schedule") else "standard",
         **({"schedule": schedule,
             "overdue": sum(p["due"] for p in schedule if p.get("overdue"))} if schedule else {}),
         **({"gst": gst} if gst else {}),

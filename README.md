@@ -88,6 +88,9 @@ take priority. `.env` is read by `app.py`, `serve.py` and the tools, **not** by
 | `OTP_COUNTRY_CODES` | `91`: only these countries are sent codes |
 | `OTP_CHANNELS` | `sms`. `whatsapp`, or `whatsapp,sms` to offer both (see "Codes on WhatsApp") |
 | `OTP_DAILY_LIMIT` | `100` codes a day in all |
+| `CRON_SECRET` | none: reminders go only when sent from the admin page. Set it (16+ random characters) and Vercel's daily cron sends them by themselves |
+| `WHATSAPP_PROVIDER` | `off`. `twilio` to send reminders on WhatsApp (see "Reminders on WhatsApp"), or `console` (test mode) |
+| `TWILIO_WHATSAPP_FROM`, `TWILIO_TEMPLATE_PAYMENT`, `TWILIO_TEMPLATE_WEDDING` | needed for `WHATSAPP_PROVIDER=twilio` |
 | `SHARED_LIMITS` | `1` counts limits in the database (always so on Vercel) |
 | `HOST`, `PORT` (`serve.py` only) | `127.0.0.1`, `8000` |
 | `WEDDINGBUNDLE_HOME`, `WEDDINGBUNDLE_MONGO_PORT` | see `config.py`, `mongo_local.py` |
@@ -213,6 +216,29 @@ first be able to send from your own WhatsApp number
 
 Meta and Twilio charge for each WhatsApp code. With `OTP_PROVIDER=console` you
 can try the choice on this computer without any of this.
+
+### Reminders on WhatsApp
+
+Families get one reminder before each payment is due and one a week before the
+wedding (see "Reminders to families" under Admin). By email that needs only
+email set up. On WhatsApp a business may only start a chat with a template Meta
+has approved, so:
+
+1. Register a WhatsApp sender in Twilio, as in steps 1 to 3 above.
+2. In Twilio's **Content Template Builder**, make two templates of the
+   **Utility** category, in English, with these words (the numbers in braces are
+   filled in for each family, in this order):
+   - Payment: `Namaste {{1}}, the {{2}} of {{3}} for your wedding booking {{4}} is due on {{5}}. Please pay as agreed with us. If you have already paid, thank you, and please ignore this.`
+   - Wedding: `Namaste {{1}}, your wedding on {{2}} is a week away. Booking {{3}}. Your vendors: {{4}}. If anything has changed, please tell us now.`
+3. Submit both for WhatsApp approval and wait until they are approved.
+4. Set `WHATSAPP_PROVIDER=twilio`, `TWILIO_WHATSAPP_FROM` (the sender, such as
+   `+919876543210`), `TWILIO_TEMPLATE_PAYMENT` and `TWILIO_TEMPLATE_WEDDING` (each
+   template's Content SID, starting `HX`), with `TWILIO_ACCOUNT_SID` and
+   `TWILIO_AUTH_TOKEN`. Restart, or add them in Vercel and redeploy.
+
+Meta and Twilio charge for each message. Only Indian mobile numbers are sent
+one. With `WHATSAPP_PROVIDER=console` the messages are printed in the server
+window instead, to try it on this computer.
 
 ### Vendor registration
 
@@ -420,10 +446,34 @@ card or cheque) and write it down under **Payments**.
   Money already recorded must still add up.
 - A discount comes out of your commission, so vendors' shares do not change. It
   cannot be more than the commission.
-- **Payment plan**: up to 12 parts with due dates. It shows on the invoice;
-  overdue parts show on the dashboard with a ready WhatsApp message. Nothing is
-  sent by itself.
+- **Payment plan**: every booking has the usual plan: 20% when the booking comes
+  in, 50% on the haldi and mehndi, and 30% three days after the wedding. It
+  follows the price, so a discount or GST changes the parts. The **haldi and
+  mehndi date** is written under Manage or when adding a booking; left empty,
+  two days before the wedding is used. A booking can be given its own plan of up
+  to 12 parts, and **Back to the usual 20 / 50 / 30** undoes that. The plan shows
+  on the invoice; overdue parts show on the dashboard.
 - **Notes and follow-up**: private notes and a date to call back.
+- **Looked after by**: each booking can be handed to one person on the team, on
+  its card under Bookings or under Manage. A booking added by hand is handed to
+  whoever added it. Bookings can be filtered by who looks after them.
+- **My work**: each person's own bookings, the families they are to call today,
+  and the open bookings nobody looks after yet.
+
+### Reminders to families
+
+Each part of the payment plan that is not yet paid gets **one** reminder, two
+days before it is due, and each confirmed wedding gets one a week before. Nothing
+else is sent, so families are not chased. Reminders go by email to families who
+gave an address, and on WhatsApp once that is set up ("Reminders on WhatsApp").
+Each booking records what went; **Reminders to families** in the admin shows what
+is coming in the next two weeks and what went lately.
+
+They are sent every morning at 9:30 by Vercel's cron (`vercel.json`), which calls
+`/api/cron/reminders` with `CRON_SECRET`. Without that setting, or on this
+computer, press **Send what is due today now** on that page. A reminder that does
+not go is tried again on the next run, while it is still timely (until the day
+after it is due).
 
 ### Vendors' details and pages, reviews
 
@@ -438,7 +488,10 @@ card or cheque) and write it down under **Payments**.
   and own commission rate. They are stored unencrypted.
 - **Their private page** is a link showing that vendor their bookings and what
   you have sent them, with nothing about the families. Anyone with the link can
-  open it; a new link ends the old one.
+  open it; a new link ends the old one. From it the vendor can also **block the
+  dates** they cannot work (not a day they are booked) and **send photos** of
+  their work. Their photos wait under Vendors, and on the dashboard as "Vendor
+  photos to check", until you show them to families or turn them down.
 - For a completed booking, **Make a review link** and send it to the family.
   Reviews wait under **Reviews** until you show or hide them. Hide only abusive
   or private text.
@@ -487,7 +540,7 @@ Needs the username and password sign-in. Add people under **Settings**.
 | --- | --- |
 | Owner | everything |
 | Manager | everything except settings, staff, backups and the activity log |
-| Bookings only | add and change bookings (not prices), notes, status, blocked dates; sees no commission or payments |
+| Bookings only | add and change bookings (not prices), notes, status, who looks after a booking, blocked dates; sees no commission, payments or reminders |
 
 The server enforces this. Changing or removing someone signs them out. The
 activity log records who changed what and is kept for a year.
