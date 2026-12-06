@@ -5,6 +5,6 @@
 .who-row p { flex: 1; min-width: 0; margin: 0; font-weight: 600; overflow-wrap: anywhere; }
 #my-bookings { margin: 0; padding: 0; list-style: none; }
 #my-bookings > li { margin-bottom: 14px; padding: 16px; background: var(--surface); border: 1px solid var(--line); border-radius: 14px; box-shadow: var(--lift); }
-#my-bookings h3 { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; margin: 0 0 4px; font: 700 1.1rem var(--serif); color: var(--accent); }
+#my-bookings h3 { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; margin: 0 0 4px; font: 700 1.1rem var(--display); color: var(--accent); }
 #my-bookings .status { font: 600 0.85rem system-ui, sans-serif; }
 #my-bookings p { margin: 4px 0; }

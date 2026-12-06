@@ -4,12 +4,14 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Privacy notice | {{ business.name }}</title>
+  <script src="/static/mode.js"></script>
   <link rel="stylesheet" href="/static/style.css">
+  <link rel="stylesheet" href="/theme.css">
   <link rel="icon" href="/static/icons/app-192.png">
 </head>
 <body>
   <header class="site">
-    <a class="brand" href="/">{% if business.name == "Vihara" %}<img src="/static/art/logo.svg" alt="Vihara" width="163" height="40">{% else %}{{ business.name }}{% endif %}</a>
+    <a class="brand" href="/">{% if business.name == "Vihara" %}<img src="/theme/logo.svg" alt="Vihara" width="163" height="40">{% else %}{{ business.name }}{% endif %}</a>
     <a class="back-home" href="/">Back to home</a>
   </header>
   <main class="reading">
@@ -24,9 +26,12 @@
     <ul>
       <li>Your name and phone number.</li>
       {% if email %}<li>Your email address.</li>{% endif %}
-      <li>Your city, wedding date, travel date and the vendors you chose.</li>
+      <li>Your city, wedding date, travel date, the vendors you chose and any extras.</li>
       <li>How many guests you expect, if you tell us.</li>
       <li>The time you agreed to this notice.</li>
+      <li>Notes our team makes about arranging your booking, and your payment
+        plan.</li>
+      <li>If you review a vendor after your wedding: your stars and words.</li>
       {% if accounts %}
       <li>If you choose to sign in: your email address, your name if your Google
         account gives it, and details of the device and sign-ins. Booking does not
@@ -41,8 +46,14 @@
         provider may also keep it in server logs.</li>
       {% endif %}
     </ul>
-    <p>We do not ask for payment details, and we use no advertising or tracking
-      cookies.</p>
+    <p>The site takes no payment and does not ask for payment details. If you pay
+      us, we note the amount, the date, how you paid and any reference number.</p>
+    <p>If you book by phone or in person, we enter these details for you after
+      you agree to this notice.</p>
+    <p>A review is written only from a private link we give you. We read it first.
+      Families then see your stars and words with the city and month of the
+      wedding, never your name. Ask us to remove it at any time.</p>
+    <p>We use no advertising or tracking cookies.</p>
     {% if accounts %}
     <p>If you sign in, cookies and storage needed to keep you signed in are used on
       the My account page.</p>
@@ -91,8 +102,8 @@
         same time.</li>
       {% endif %}
       <li>Backup copies are deleted after {{ backup_days }} days.</li>
-      <li>The amounts, dates and vendors stay, without your name, phone or email, for
-        our accounts.</li>
+      <li>The amounts, dates and vendors stay, without your name, phone, email or
+        payment reference numbers, for our accounts.</li>
     </ul>
 
     <h2>If you register as a vendor</h2>
@@ -109,6 +120,12 @@
         to arrange bookings with you.</li>
       <li>If we turn an application down, it is deleted. One we have not decided
         on is deleted after {{ application_days }} days.</li>
+      <li>We keep a record of the money we send you for bookings: the amount, date,
+        method and any reference number.</li>
+      <li>So that we can pay you, we may also keep your UPI ID or bank account, your
+        PAN and the date you signed our agreement. Only our team sees these.</li>
+      <li>We may give you a private link showing your bookings and our payments to
+        you. Anyone with the link can see them, so keep it to yourself.</li>
       <li>To change or remove your listing, contact <strong>{{ contact }}</strong>.</li>
     </ul>
 
@@ -116,7 +133,9 @@
     <p>You can ask to see your details, correct them, withdraw your agreement or
       have them erased sooner. Contact <strong>{{ contact }}</strong> and give your
       booking ID. We may call the phone number on the booking to check it is you.
-      If you withdraw before the wedding, we cancel the request.</p>
+      If you withdraw before the wedding, we cancel the request. We note what you
+      asked, your name and phone number, and keep that note for a year after we
+      answer, to show we did.</p>
     <p>If you are unhappy with our answer, you can complain to the data protection
       authority in India.</p>
 
@@ -128,5 +147,6 @@
 
     <p><a href="/">Back to the booking page</a></p>
   </main>
+  <script src="/static/motion.js" defer></script>
 </body>
 </html>

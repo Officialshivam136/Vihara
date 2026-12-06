@@ -3,7 +3,8 @@
    the page runs. */
 "use strict";
 
-const join = { filled: false, codeFor: "", token: "", tokenFor: "" };
+const join = { filled: false, codeFor: "", token: "", tokenFor: "", photos: [] };
+const MAX_WORK_PHOTOS = 6; // the server's limit
 
 // Server field names -> the box each message belongs beside.
 const JOIN_ERRORS = [
@@ -18,12 +19,16 @@ const JOIN_ERRORS = [
   [/^serves /, "serves", "Choose cities from the list."],
   [/^price /, "price", "Enter your starting price in whole rupees."],
   [/^portfolio_url /, "link", "Enter a web address starting with https://"],
+  [/^drive_url /, "drive", "Paste the link of a Google Drive folder, starting with https://drive.google.com/"],
+  [/^(work_photos|each work photo) /, "photos", "One of the photos could not be used. Remove it and try another."],
+  [/^photo_rights /, "rights", "Please tick the box to confirm the photos may be shown."],
   [/^about /, "about", "Please keep this under 500 characters."],
   [/^consent /, "consent", "Please tick the box to agree."],
   [/^code /, "code", "Type the digits we sent you."],
   [/^email /, "email", "Enter an email address, like name@gmail.com"],
 ];
-const JOIN_FIELDS = ["name", "category", "city", "serves", "price", "about", "link",
+const JOIN_FIELDS = ["name", "category", "city", "serves", "price", "about", "link", "drive",
+  "photos", "rights",
   "contact", "phone", "email", "code", "consent", "general"];
 
 const joinValue = (field) => $(`v-${field}`).value.trim();
@@ -91,6 +96,36 @@ async function sendJoinCode() {
   $("v-code").focus();
 }
 
+/* ---------- photos of their work ---------- */
+function drawJoinPhotos() {
+  $("v-photo-list").replaceChildren(...join.photos.map((photo, place) => {
+    const remove = el("button", { type: "button", class: "link" }, "Remove");
+    remove.addEventListener("click", () => {
+      join.photos.splice(place, 1);
+      drawJoinPhotos();
+    });
+    return el("li", {}, thumbnail(photo.canvas), remove);
+  }));
+  $("v-rights-box").hidden = !join.photos.length;
+  $("v-photos").disabled = join.photos.length >= MAX_WORK_PHOTOS;
+}
+
+async function addJoinPhotos() {
+  showError("err-v-photos", "");
+  const files = [...$("v-photos").files];
+  $("v-photos").value = "";
+  const room = MAX_WORK_PHOTOS - join.photos.length;
+  if (files.length > room) showError("err-v-photos", `Only ${MAX_WORK_PHOTOS} photos in all: the first ${room} were added.`);
+  for (const file of files.slice(0, room)) {
+    try {
+      join.photos.push(await shrinkPicture(file));
+    } catch (error) {
+      showError("err-v-photos", `${file.name}: ${error.message}`);
+    }
+    drawJoinPhotos();
+  }
+}
+
 // What is plainly missing, before a code (which costs a message) is sent.
 function joinGap() {
   if (!joinValue("name")) return "name is required";
@@ -101,6 +136,7 @@ function joinGap() {
   if (!joinValue("phone")) return "phone is required";
   // The same rough shape the server insists on, checked before a code is spent.
   if (!/^[^\s@]+@[^\s@]+\.[a-z]{2,}$/i.test(joinValue("email"))) return "email is not valid";
+  if (join.photos.length && !$("v-rights").checked) return "photo_rights is required";
   if (!$("v-consent").checked) return "consent is required";
   return "";
 }
@@ -143,6 +179,9 @@ async function submitJoin(event) {
       price: Number(joinValue("price")),
       about: $("v-about").value,
       portfolio_url: joinValue("link"),
+      drive_url: joinValue("drive"),
+      work_photos: join.photos.map((photo) => photo.data),
+      photo_rights: $("v-rights").checked,
       contact_name: joinValue("contact"),
       phone: joinValue("phone"),
       email: joinValue("email"),
@@ -158,6 +197,8 @@ async function submitJoin(event) {
     join.codeFor = "";
     join.token = "";
     join.tokenFor = "";
+    join.photos = [];
+    drawJoinPhotos();
     showServes();
     $("join-done").scrollIntoView({ block: "center" });
     $("join-done-title").focus({ preventScroll: true });
@@ -177,6 +218,7 @@ $("join-form").addEventListener("input", (event) => {
   const field = name === "serves" ? "serves" : id.replace(/^v-/, "");
   if (JOIN_FIELDS.includes(field)) showError(`err-v-${field}`, "");
 });
+$("v-photos").addEventListener("change", addJoinPhotos);
 $("v-category").addEventListener("change", showServes);
 $("v-city").addEventListener("change", showServes);
 $("v-phone").addEventListener("input", showJoinStep);

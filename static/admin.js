@@ -1,9 +1,17 @@
-/* Admin page: dashboard, bookings, customers, vendors, blocked dates, reports. */
+/* Admin page: dashboard, bookings, customers, vendors, blocked dates, reports.
+   Money received and invoices are in admin-money.js; paying vendors, GST and
+   settings are in admin-share.js. */
 "use strict";
 
 const STORED_KEY = "adminKey"; // sessionStorage: gone when the tab closes
 const STORED_NAME = "adminName";
-const VIEWS = ["dashboard", "bookings", "customers", "vendors", "reports"];
+const VIEWS = ["dashboard", "bookings", "payments", "customers", "requests", "applications",
+  "vendors", "reviews", "catalogue", "reports", "settings", "newbooking"];
+const SUB_VIEWS = ["invoice", "receipt", "manage"]; // pages about one booking, with no tab
+// What someone who only handles bookings may not open.
+const MONEY_VIEWS = ["payments", "requests", "applications", "reviews", "catalogue", "reports",
+  "settings", "invoice", "receipt"];
+const OWNER_VIEWS = ["catalogue", "settings"];
 
 // Buttons offered for a booking in each status: [label, new status].
 const ACTIONS = {
@@ -28,6 +36,10 @@ let editorShows = ""; // the vendor whose values fill the edit form
 let byPassword = false; // sign in with a username and password, not the key
 let emailOn = false; // the server can email invoices
 let emailTrouble = ""; // a booking whose email did not go
+let myRole = "owner"; // "owner", "manager" or "bookings"
+let waitingReviews = 0;
+
+const canMoney = () => myRole !== "bookings";
 
 // Ask the server which way of signing in it offers.
 const settled = api("/api/settings").then((settings) => {
@@ -43,7 +55,7 @@ const settled = api("/api/settings").then((settings) => {
 const capital = (text) => text.charAt(0).toUpperCase() + text.slice(1);
 const plural = (count, word) => `${count} ${word}${count === 1 ? "" : "s"}`;
 const digits = (text) => text.replace(/\D/g, "");
-const sum = (list, field) => list.reduce((all, item) => all + item[field], 0);
+const sum = (list, field) => list.reduce((all, item) => all + (item[field] || 0), 0);
 // Confirmed and completed bookings are the ones that earn.
 const earns = (booking) => ["confirmed", "completed"].includes(booking.status);
 const familyName = (booking) => (booking.erased ? "Details erased" : booking.customer_name);
@@ -98,15 +110,21 @@ async function signIn(key, name) {
     return;
   }
   adminKey = key;
+  let me;
   try {
-    await adminApi("/bookings?status=pending");
+    me = await adminApi("/me");
   } catch (error) {
     if (error.status !== 401) signOut(error.message);
     return;
   }
   sessionStorage.setItem(STORED_KEY, key);
   if (name) sessionStorage.setItem(STORED_NAME, name);
-  const who = capital(sessionStorage.getItem(STORED_NAME) || "admin");
+  myRole = me.role;
+  document.body.dataset.role = myRole;
+  $("who-role").textContent = ROLE_NAMES[myRole];
+  $("vendor-panel-title").textContent = canMoney() ? "Change a vendor" : "Choose a vendor";
+  const who = capital(me.role === "owner"
+    ? sessionStorage.getItem(STORED_NAME) || "admin" : me.name);
   $("who-name").textContent = who;
   for (const id of ["who-initial", "top-initial"]) $(id).textContent = initial(who).textContent;
   $("view-login").hidden = true; // hidden first, so the browser offers to save
@@ -149,22 +167,37 @@ function signOut(reason = "") {
   highlight = "";
   emailTrouble = "";
   editorShows = "";
+  extrasFor = "";
+  forgetMoney();
+  forgetShare();
+  forgetOffice();
+  forgetSite();
+  myRole = "owner";
+  waitingReviews = 0;
+  delete document.body.dataset.role;
   for (const id of ["stats", "trend", "trend-table", "donut", "actions", "recent", "top-vendors",
     "bookings", "commission", "customers", "search-results", "vendor-list", "vendor",
-    "vendor-city", "add-serves", "edit-serves", "applications", "blocked"]) {
+    "vendor-city", "add-serves", "edit-serves", "applications", "blocked", "extra-rows",
+    "vendor-report", "service-list", "request-list", "filter-about"]) {
     $(id).replaceChildren();
   }
+  for (const id of ["filter-city", "filter-month"]) $(id).replaceChildren(el("option", { value: "" }));
+  $("filter-clear").hidden = true;
+  forgetRequests();
   for (const id of ["greeting", "who-name", "who-initial", "top-initial", "customers-about",
     "search-about", "badge-pending", "badge-applications", "vendor-added", "edit-saved",
     "application-done"]) {
     $(id).textContent = "";
   }
   for (const id of ["badge-pending", "badge-applications", "bell-dot", "vendor-added",
-    "edit-saved", "edit-vendor", "application-done"]) {
+    "edit-saved", "edit-vendor", "application-done", "extras-box", "extras-saved"]) {
     $(id).hidden = true;
   }
   for (const id of ["add-vendor", "edit-vendor", "block"]) $(id).reset();
-  for (const id of ["err-edit", "err-block", "err-vendor", "err-application"]) showError(id, "");
+  $("vendor-find").value = "";
+  $("vendor-kind").value = "";
+  $("edit-city").replaceChildren();
+  for (const id of ["err-edit", "err-block", "err-vendor", "err-application", "err-extras"]) showError(id, "");
   $("search").value = "";
   for (const chip of $("status-filter").children) chip.textContent = capital(chip.dataset.status || "all");
   $("signed-in").hidden = true;
@@ -180,14 +213,18 @@ function signOut(reason = "") {
 async function load() {
   const request = ++dataRequest;
   try {
-    const [booked, listed, waiting, kinds, places] = await Promise.all([
+    const [booked, listed, waiting, kinds, places, reviewed, asked] = await Promise.all([
       adminApi("/bookings"),
       adminApi("/vendors"), // includes hidden ones
-      adminApi("/applications"),
+      canMoney() ? adminApi("/applications") : { applications: [] },
       api("/api/categories"),
       api("/api/cities"),
+      canMoney() ? adminApi("/reviews") : { reviews: [] },
+      canMoney() ? adminApi("/requests") : { requests: [] },
     ]);
     if (request !== dataRequest) return;
+    privacyRequests = asked.requests;
+    waitingReviews = reviewed.reviews.filter((r) => r.status === "waiting").length;
     showError("app-error", "");
     records = { bookings: booked.bookings, months: booked.commission_by_month };
     allVendors = listed.vendors;
@@ -206,10 +243,18 @@ function draw() {
   drawWaiting();
   drawDashboard();
   drawBookings();
+  if (canMoney()) drawPayments();
   drawCustomers();
   drawVendors();
   drawApplications();
   drawCommission(records.months);
+  if (canMoney()) {
+    drawVendorReport();
+    drawRequests();
+  }
+  drawServices();
+  drawNewBooking();
+  drawManage();
   if (!$("view-search").hidden) drawSearch();
 }
 
@@ -223,6 +268,8 @@ function drawWaiting() {
   $("bell").setAttribute("aria-label", `${plural(waiting, "booking request")} waiting`);
   $("badge-applications").textContent = String(applications.length);
   $("badge-applications").hidden = !applications.length;
+  $("badge-reviews").textContent = String(waitingReviews);
+  $("badge-reviews").hidden = !waitingReviews;
   for (const chip of $("status-filter").children) {
     const { status } = chip.dataset;
     chip.textContent = `${capital(status || "all")} (${count(status)})`;
@@ -286,7 +333,8 @@ function drawStats(people, period) {
       `${now.earned} of ${plural(now.requests, "request")} confirmed`,
       now.conversion === null ? [] : compare("conversion", "points")],
   ];
-  $("stats").replaceChildren(...cards.map(([picture, label, value, note, delta]) =>
+  const shown = cards.filter(([picture]) => canMoney() || picture !== "rupee");
+  $("stats").replaceChildren(...shown.map(([picture, label, value, note, delta]) =>
     el("div", { class: "stat" },
       icon(picture),
       el("dt", {}, label),
@@ -433,8 +481,22 @@ function drawActions() {
       () => openBookings("confirmed")],
     ["hidden", "Vendors hidden from families",
       allVendors.filter((v) => v.hidden).length, () => go("vendors")],
-    ["vendors", "Vendor applications to approve", applications.length, () => go("vendors")],
-  ];
+    ["vendors", "Vendor applications to approve", applications.length, () => go("applications")],
+    ["calendar", "Follow-ups due",
+      records.bookings.filter((b) => b.follow_up && b.follow_up <= today()).length,
+      openFollowUp],
+    ...(canMoney() ? [
+      ["rupee", "Payments overdue",
+        records.bookings.filter((b) => b.overdue).length, () => openPayments("overdue")],
+      ["rupee", "Cancelled bookings with money held",
+        records.bookings.filter((b) => b.status === "cancelled" && b.paid).length,
+        () => openPayments("paid")],
+      ["inbox", "Reviews to read", waitingReviews, () => go("reviews")],
+      ["inbox", "Customer requests to answer",
+        privacyRequests.filter((r) => r.status === "open").length, () => go("requests")],
+    ] : []),
+  ].filter(([picture, label]) => canMoney()
+    || !["Vendor applications to approve", "Vendors hidden from families"].includes(label));
   $("actions").replaceChildren(...actions.map(([picture, label, count, open]) => {
     const button = el("button", { type: "button", class: count ? "" : "none" },
       icon(picture),
@@ -444,6 +506,13 @@ function drawActions() {
     button.addEventListener("click", open);
     return el("li", {}, button);
   }));
+}
+
+// The booking whose call is most overdue.
+function openFollowUp() {
+  const due = records.bookings.filter((b) => b.follow_up && b.follow_up <= today())
+    .sort((a, b) => a.follow_up.localeCompare(b.follow_up));
+  if (due.length) go(`manage/${due[0].id}`);
 }
 
 function drawRecent() {
@@ -597,10 +666,78 @@ function drawCommission(months) {
       rupees.format(m.total), rupees.format(m.commission)])));
 }
 
+// Each vendor's bookings: how many came, were kept, were done or were cancelled.
+function drawVendorReport() {
+  const rows = new Map();
+  for (const booking of records.bookings) {
+    const value = sum(booking.items, "price");
+    for (const item of booking.items) {
+      const row = rows.get(item.vendor_id) || { name: item.vendor_name, category: item.category,
+        asked: 0, kept: 0, done: 0, cancelled: 0, value: 0, commission: 0 };
+      row.asked += 1;
+      if (booking.status === "cancelled") row.cancelled += 1;
+      if (booking.status === "completed") row.done += 1;
+      if (earns(booking)) {
+        row.kept += 1;
+        row.value += item.price;
+        // Older bookings have no share per vendor: theirs is split by price.
+        row.commission += item.cut ?? (value ? Math.round((booking.commission * item.price) / value) : 0);
+      }
+      rows.set(item.vendor_id, row);
+    }
+  }
+  const ranked = [...rows.entries()].sort(([, a], [, b]) => b.value - a.value || b.asked - a.asked);
+  if (!ranked.length) {
+    $("vendor-report").replaceChildren(el("p", { class: "hint" }, "No bookings yet."));
+    return;
+  }
+  $("vendor-report").replaceChildren(table(
+    ["Vendor", "Service", "Asked for", "Went ahead", "Completed", "Cancelled", "Value",
+      "Commission", "Rating"],
+    ranked.map(([id, row]) => {
+      const rating = allVendors.find((v) => v.id === id)?.rating;
+      return [el("span", { class: "long clamp", title: row.name }, row.name), capital(row.category),
+        String(row.asked), String(row.kept), String(row.done), String(row.cancelled),
+        el("span", { class: "amount" }, rupees.format(row.value)),
+        el("span", { class: "amount" }, rupees.format(row.commission)),
+        rating ? `★ ${rating.toFixed(1)}` : "Not rated"];
+    })));
+}
+
+// The services families can book, and how many vendors each has.
+function drawServices() {
+  $("service-list").replaceChildren(table(["Service", "Vendors families see", "Hidden"],
+    categories.map((category) => {
+      const of = allVendors.filter((v) => v.category === category);
+      const hidden = of.filter((v) => v.hidden).length;
+      return [capital(category), String(of.length - hidden), String(hidden)];
+    })));
+}
+
 /* ---------- bookings ---------- */
 
+// Fill a filter's list, keeping what is chosen if it is still there.
+function fillFilter(select, first, values, label = (v) => v) {
+  const chosen = select.value;
+  select.replaceChildren(el("option", { value: "" }, first),
+    ...values.map((value) => el("option", { value }, label(value))));
+  select.value = values.includes(chosen) ? chosen : "";
+}
+
 function drawBookings() {
-  const shown = records.bookings.filter((b) => !statusFilter || b.status === statusFilter);
+  const all = records.bookings;
+  fillFilter($("filter-city"), "All cities", [...new Set(all.map((b) => b.city))].sort());
+  fillFilter($("filter-month"), "Any month",
+    [...new Set(all.map((b) => b.event_date.slice(0, 7)))].sort().reverse(), monthName);
+  const city = $("filter-city").value;
+  const month = $("filter-month").value;
+  const shown = all.filter((b) => (!statusFilter || b.status === statusFilter)
+    && (!city || b.city === city) && (!month || b.event_date.startsWith(month)));
+  $("filter-clear").hidden = !city && !month;
+  $("filter-about").textContent = city || month
+    ? `${plural(shown.length, "booking")}${city ? ` in ${city}` : ""}`
+      + `${month ? ` with the wedding in ${monthName(month)}` : ""}.`
+    : "";
   $("bookings").replaceChildren(
     ...(shown.length
       ? shown.map(bookingCard)
@@ -618,6 +755,8 @@ function setFilter(status) {
 // Go to the bookings, filtered, and to one booking in particular if given.
 function openBookings(status, id = "") {
   setFilter(status);
+  $("filter-city").value = "";
+  $("filter-month").value = "";
   go("bookings", id);
 }
 
@@ -639,8 +778,11 @@ function bookingCard(booking) {
     dateStyle: "medium",
     timeStyle: "short",
   });
+  const manage = el("button", { type: "button", class: "secondary" }, "Manage");
+  manage.addEventListener("click", () => go(`manage/${booking.id}`));
+  buttons.push(manage);
   // Only once a booking is over: until then we need to reach the family.
-  if (!booking.erased && ["completed", "cancelled"].includes(booking.status)) {
+  if (canMoney() && !booking.erased && ["completed", "cancelled"].includes(booking.status)) {
     const erase = el("button", { type: "button", class: "secondary" }, "Erase family details");
     erase.addEventListener("click", () => eraseDetails(booking, erase, error));
     buttons.push(erase);
@@ -654,11 +796,12 @@ function bookingCard(booking) {
     ? `${booking.emailed_kind === "invoice" ? "Invoice" : "Pro forma invoice"} emailed ${
       niceDate(indiaDay(booking.emailed_at))}`
     : "No email has been sent";
-  if (email && emailOn && booking.status !== "cancelled") {
+  if (canMoney() && email && emailOn && booking.status !== "cancelled") {
     const send = el("button", { type: "button", class: "secondary" }, "Email invoice");
     send.addEventListener("click", () => emailInvoice(booking, send, error));
     buttons.push(send);
   }
+  if (canMoney()) buttons.push(...moneyLinks(booking));
   if (booking.id === emailTrouble) {
     error.textContent = "Confirmed, but the invoice email did not go. Try Email invoice.";
     error.hidden = false;
@@ -686,19 +829,30 @@ function bookingCard(booking) {
       el("span", { class: "what" }, item.vendor_name),
       el("span", { class: "amount" }, rupees.format(item.price)),
       el("span", { class: "when" }, `${item.category}, ${niceDate(item.service_date)}`),
+      ...extraLines(item),
       ...(item.vendor_phone
         ? [el("span", { class: "vendor-phone" }, "Vendor: ", phoneLink(item.vendor_phone))] : []),
     ))),
-  el("p", { class: "money" },
-    `Total ${rupees.format(booking.total)}, commission ${rupees.format(booking.commission)}`),
+  el("p", { class: "money" }, `Total ${rupees.format(booking.total)}`
+    + (booking.discount ? ` after ${rupees.format(booking.discount)} discount` : "")
+    + (canMoney() ? `, commission ${rupees.format(booking.commission)}` : "")),
+  ...(canMoney() ? [el("p", { class: "held" }, moneyLine(booking)
+    + (booking.overdue ? `. Overdue ${rupees.format(booking.overdue)}` : ""))] : []),
+  ...(booking.follow_up ? [el("p", { class: "small waiting" },
+    `Call back on ${niceDate(booking.follow_up)}`)] : []),
+  ...(booking.notes ? [el("p", { class: "small" },
+    `Last note: ${booking.notes[booking.notes.length - 1].text}`)] : []),
   el("div", { class: "actions" }, ...buttons),
   error,
   );
 }
 
 async function changeStatus(booking, status, buttons, errorLine) {
+  const held = booking.paid
+    ? ` ${rupees.format(booking.paid)} is held: record the refund under Payments if you return it.`
+    : "";
   if (status === "cancelled" && !window.confirm(
-    `Cancel the booking for ${booking.customer_name}? Its vendor dates become free.`)) {
+    `Cancel the booking for ${booking.customer_name}? Its vendor dates become free.${held}`)) {
     return;
   }
   errorLine.hidden = true;
@@ -736,6 +890,8 @@ async function emailInvoice(booking, button, errorLine) {
 async function eraseDetails(booking, button, errorLine) {
   if (!window.confirm(`Erase the name, phone and email of ${booking.customer_name}? ${
     booking.customer_email ? "Also delete the emails to them from your mailbox. " : ""}`
+    + (booking.status === "cancelled" && booking.paid
+      ? `${rupees.format(booking.paid)} is still held: refund it first if it is due back. ` : "")
     + "This cannot be undone, and the booking cannot be reopened.")) {
     return;
   }
@@ -784,6 +940,10 @@ function drawVendors() {
             `${v.name} (${v.city})${v.hidden ? " - hidden" : ""}`)))),
   );
   $("vendor").value = chosen;
+  const kind = $("vendor-kind").value;
+  $("vendor-kind").replaceChildren(el("option", { value: "" }, "All categories"),
+    ...categories.map((name) => el("option", { value: name }, capital(name))));
+  $("vendor-kind").value = kind;
   drawVendorList();
   drawEditor();
   if (currentView() === "vendors") loadBlocked();
@@ -802,7 +962,15 @@ function drawVendorList() {
     $("vendor-list").replaceChildren(el("li", { class: "hint" }, "No vendors yet. Add the first one."));
     return;
   }
-  $("vendor-list").replaceChildren(...allVendors.map((vendor) => {
+  const words = $("vendor-find").value.trim().toLowerCase();
+  const kind = $("vendor-kind").value;
+  const shown = allVendors.filter((v) => (!kind || v.category === kind)
+    && `${v.name} ${v.city} ${v.contact_name || ""}`.toLowerCase().includes(words));
+  if (!shown.length) {
+    $("vendor-list").replaceChildren(el("li", { class: "hint" }, "No vendor matches."));
+    return;
+  }
+  $("vendor-list").replaceChildren(...shown.map((vendor) => {
     const manage = el("button", {
       type: "button",
       class: "secondary",
@@ -815,6 +983,7 @@ function drawVendorList() {
         el("span", {}, `${capital(vendor.category)} in ${vendor.city}, ${ratingText(vendor.rating)}`),
         ...(vendor.serves.length > 1
           ? [el("span", {}, `Serves ${vendor.serves.length} cities`)] : []),
+        ...(vendor.options ? [el("span", {}, plural(vendor.options.length, "extra"))] : []),
         ...(vendor.phone ? [el("span", {}, phoneLink(vendor.phone))] : []),
         ...(vendor.hidden ? [el("span", { class: "status cancelled" }, "hidden")] : []),
       ),
@@ -871,15 +1040,25 @@ const chosenVendor = () => allVendors.find((v) => v.id === $("vendor").value);
 function drawEditor() {
   const vendor = chosenVendor();
   $("edit-vendor").hidden = !vendor;
+  $("extras-box").hidden = !vendor;
+  drawStatement(canMoney() ? vendor : undefined);
+  drawPrivate(vendor);
+  drawWork(vendor);
   // Fresh data with nothing new must not wipe what is being typed.
   const shows = vendor ? JSON.stringify(vendor) : "";
   if (shows === editorShows) return;
   editorShows = shows;
   showError("err-edit", "");
   if (!vendor) return;
+  $("edit-name").value = vendor.name;
+  $("edit-city").replaceChildren(...cities.map((city) => el("option", { value: city }, city)));
+  $("edit-city").value = vendor.city;
+  $("edit-about").value = vendor.about || "";
+  $("edit-contact").value = vendor.contact_name || "";
   $("edit-price").value = vendor.price;
   $("edit-rating").value = vendor.rating;
   $("edit-link").value = vendor.portfolio_url || "";
+  $("edit-drive").value = vendor.drive_url || "";
   $("edit-phone").value = vendor.phone || "";
   $("edit-email").value = vendor.email || "";
   $("edit-serves-box").hidden = vendor.category === "venue";
@@ -887,6 +1066,153 @@ function drawEditor() {
   $("toggle-hidden").textContent = vendor.hidden
     ? "Show to families again"
     : "Hide from families";
+  drawExtras(vendor);
+}
+
+/* ---------- photos of a vendor's work ---------- */
+
+const photoName = (url) => url.replace(/^\/work\//, "").replace(/\.jpg$/, "");
+
+function drawWork(vendor) {
+  $("work-box").hidden = !vendor;
+  if (!vendor) return;
+  const photos = vendor.work_photos || [];
+  $("work-list").replaceChildren(...photos.map((url) => {
+    const remove = el("button", { type: "button", class: "link" }, "Remove");
+    remove.addEventListener("click", async () => {
+      if (!window.confirm("Remove this photo? Families will no longer see it.")) return;
+      showError("err-work", "");
+      try {
+        const reply = await adminApi(`/vendors/${vendor.id}/work-photos/${photoName(url)}`,
+          { method: "DELETE" });
+        vendor.work_photos = reply.work_photos;
+        drawWork(vendor);
+      } catch (error) {
+        showError("err-work", error.message);
+      }
+    });
+    return el("li", {}, el("img", { src: url, alt: `Work by ${vendor.name}` }), remove);
+  }));
+  $("work-form").hidden = photos.length >= 6;
+}
+
+async function uploadWork(event) {
+  event.preventDefault();
+  const vendor = chosenVendor();
+  showError("err-work", "");
+  $("work-done").hidden = true;
+  const [file] = $("work-file").files;
+  if (!file) {
+    showError("err-work", "Choose a picture first.");
+    return;
+  }
+  if (!$("work-rights").checked) {
+    showError("err-work", "Tick the box: only upload photos the vendor may show.");
+    return;
+  }
+  try {
+    const { data } = await shrinkPicture(file);
+    const reply = await adminApi(`/vendors/${vendor.id}/work-photos`, { method: "POST", body: { data } });
+    vendor.work_photos = reply.work_photos;
+    $("work-form").reset();
+    drawWork(vendor);
+    $("work-done").textContent = "Added. Families see it on the vendor's page.";
+    $("work-done").hidden = false;
+  } catch (error) {
+    showError("err-work", error.message);
+  }
+}
+
+/* ---------- a vendor's extras ---------- */
+
+const MAX_EXTRAS = 12; // the server's limit
+let extrasFor = ""; // the vendor and list the rows were filled from
+
+// Rows being typed in are only replaced when the saved list itself changes.
+function drawExtras(vendor) {
+  const shows = JSON.stringify([vendor.id, vendor.options || []]);
+  if (shows === extrasFor) return;
+  extrasFor = shows;
+  showError("err-extras", "");
+  $("extra-rows").replaceChildren(...(vendor.options || []).map(extraRow));
+  countExtras();
+}
+
+function extraRow(option = {}) {
+  const name = el("input", {
+    class: "extra-name", maxlength: "60", placeholder: "For example, Drone filming",
+    "aria-label": "Name of the extra",
+  });
+  const price = el("input", {
+    class: "extra-price", type: "number", inputmode: "numeric", min: "0", step: "1",
+    placeholder: "Rupees", "aria-label": "Price of the extra in rupees",
+  });
+  name.value = option.name || "";
+  price.value = option.price ?? "";
+  const remove = el("button", { type: "button", class: "link" }, "Remove");
+  const row = el("div", { class: "extra-row", ...(option.id ? { "data-id": option.id } : {}) },
+    name, price, remove);
+  remove.addEventListener("click", () => {
+    row.remove();
+    $("extras-saved").hidden = true;
+    countExtras();
+  });
+  return row;
+}
+
+function countExtras() {
+  $("extra-add").disabled = $("extra-rows").children.length >= MAX_EXTRAS;
+}
+
+async function saveExtras(event) {
+  event.preventDefault();
+  const vendor = chosenVendor();
+  showError("err-extras", "");
+  $("extras-saved").hidden = true;
+  const options = [...$("extra-rows").children].map((row) => {
+    const price = row.querySelector(".extra-price").value;
+    return {
+      ...(row.dataset.id ? { id: row.dataset.id } : {}),
+      name: row.querySelector(".extra-name").value,
+      price: price === "" ? null : Number(price),
+    };
+  });
+  const button = event.submitter;
+  button.disabled = true;
+  try {
+    await adminApi(`/vendors/${vendor.id}`, { method: "PATCH", body: { options } });
+    extrasFor = ""; // show what the server now holds
+    await load();
+    $("extras-saved").textContent = options.length
+      ? "Saved. Families can add these when they book."
+      : "Saved. This vendor offers no extras now.";
+    $("extras-saved").hidden = false;
+  } catch (error) {
+    showError("err-extras", message(error.message.replace(/^options /, "The list ")));
+  } finally {
+    button.disabled = false;
+  }
+}
+
+async function deleteVendor() {
+  const vendor = chosenVendor();
+  if (!window.confirm(`Delete ${vendor.name}? This cannot be undone.`)) return;
+  showError("err-edit", "");
+  $("edit-saved").hidden = true;
+  $("delete-vendor").disabled = true;
+  try {
+    await adminApi(`/vendors/${vendor.id}`, { method: "DELETE" });
+    $("vendor").value = "";
+    $("blocked").replaceChildren();
+    await load();
+    $("application-done").textContent = `${vendor.name} was deleted.`;
+    $("application-done").hidden = false;
+    $("application-done").scrollIntoView({ block: "center" });
+  } catch (error) {
+    showError("err-edit", message(error.message));
+  } finally {
+    $("delete-vendor").disabled = false;
+  }
 }
 
 async function saveVendor(changes, button, done) {
@@ -932,6 +1258,16 @@ function applicationCard(application) {
     ? [el("p", {}, el("a", {
       href: application.portfolio_url, target: "_blank", rel: "noopener noreferrer",
     }, "See their work"))] : [];
+  if (application.drive_url) {
+    link.push(el("p", {}, el("a", {
+      href: application.drive_url, target: "_blank", rel: "noopener noreferrer",
+    }, "Open their Google Drive")));
+  }
+  if (application.work_photos?.length) {
+    link.push(el("ul", { class: "work-thumbs" }, ...application.work_photos.map((url) =>
+      el("li", {}, el("a", { href: url, target: "_blank", rel: "noopener" },
+        el("img", { src: url, alt: `Work sent by ${application.name}` }))))));
+  }
 
   return el("article", { class: "booking application", "data-id": application.id },
     el("h3", {}, el("span", {}, application.name)),
@@ -1056,7 +1392,7 @@ function drawSearch() {
 
   const groups = [
     ["Bookings", records.bookings.filter((b) =>
-      has(familyName(b), b.city, b.id, b.customer_email || "",
+      has(familyName(b), b.city, b.id, b.customer_email || "", b.invoice_number || "",
         ...b.items.map((item) => item.vendor_name))
         || (!b.erased && phoneHas(b.customer_phone)))
       .map((b) => [familyName(b),
@@ -1097,15 +1433,23 @@ function search() {
 
 /* ---------- views ---------- */
 
+// "#payments/<booking>" and "#invoice/<booking>" are about one booking.
+const aboutBooking = () => location.hash.split("/")[1] || "";
+
 function currentView() {
-  const name = location.hash.slice(1);
+  const [name, id] = location.hash.slice(1).split("/");
+  if (!canMoney() && MONEY_VIEWS.includes(name)) return "dashboard";
+  if (myRole !== "owner" && OWNER_VIEWS.includes(name)) return "dashboard";
+  if (SUB_VIEWS.includes(name) && id) return name;
   return VIEWS.includes(name) ? name : "dashboard";
 }
 
 function showView(shown) {
-  for (const name of [...VIEWS, "search"]) {
+  const tab = ["manage", "newbooking"].includes(shown) ? "bookings"
+    : SUB_VIEWS.includes(shown) ? "payments" : shown;
+  for (const name of [...VIEWS, ...SUB_VIEWS, "search"]) {
     $(`view-${name}`).hidden = name !== shown;
-    $(`tab-${name}`)?.setAttribute("aria-current", name === shown ? "page" : "false");
+    $(`tab-${name}`)?.setAttribute("aria-current", name === tab ? "page" : "false");
   }
 }
 
@@ -1117,6 +1461,11 @@ function route(found = "") {
   showError("app-error", "");
   window.scrollTo(0, 0);
   $("block-date").min = today();
+  routeMoney();
+  routeShare();
+  routeOffice();
+  routeSite();
+  routeRequests();
   if (records) draw(); // what we have, at once; fresh figures follow
   document.querySelector(".booking.found")?.scrollIntoView({ block: "center" });
   load();
@@ -1143,6 +1492,17 @@ for (const chip of $("status-filter").children) {
     load();
   });
 }
+for (const id of ["filter-city", "filter-month"]) {
+  $(id).addEventListener("change", () => {
+    highlight = "";
+    if (records) drawBookings();
+  });
+}
+$("filter-clear").addEventListener("click", () => {
+  $("filter-city").value = "";
+  $("filter-month").value = "";
+  if (records) drawBookings();
+});
 for (const button of $("metric").children) {
   button.addEventListener("click", () => {
     metric = button.dataset.metric;
@@ -1158,6 +1518,8 @@ $("search").addEventListener("input", search);
 // The longer hint does not fit a phone.
 if (window.matchMedia("(max-width: 599px)").matches) $("search").placeholder = "Search";
 $("bell").addEventListener("click", () => openBookings("pending"));
+$("add-booking").addEventListener("click", () => go("newbooking"));
+$("quick-booking").addEventListener("click", () => go("newbooking"));
 $("quick-requests").addEventListener("click", () => openBookings("pending"));
 $("quick-reports").addEventListener("click", () => go("reports"));
 $("quick-add").addEventListener("click", () => {
@@ -1170,14 +1532,31 @@ $("quick-block").addEventListener("click", () => {
   $("vendor").focus({ preventScroll: true });
 });
 $("add-vendor").addEventListener("submit", addVendor);
+$("delete-vendor").addEventListener("click", deleteVendor);
+$("vendor-find").addEventListener("input", drawVendorList);
+$("vendor-kind").addEventListener("change", drawVendorList);
+$("extras").addEventListener("submit", saveExtras);
+$("extra-add").addEventListener("click", () => {
+  const row = extraRow();
+  $("extra-rows").append(row);
+  $("extras-saved").hidden = true;
+  countExtras();
+  row.querySelector("input").focus();
+});
 $("block").addEventListener("submit", block);
+$("work-form").addEventListener("submit", uploadWork);
 $("edit-vendor").addEventListener("submit", (event) => {
   event.preventDefault();
   const number = (id) => ($(id).value === "" ? null : Number($(id).value));
   saveVendor({
+    name: $("edit-name").value,
+    city: $("edit-city").value,
+    about: $("edit-about").value,
+    contact_name: $("edit-contact").value,
     price: number("edit-price"),
     rating: number("edit-rating"),
     portfolio_url: $("edit-link").value,
+    drive_url: $("edit-drive").value,
     phone: $("edit-phone").value,
     email: $("edit-email").value,
     ...($("edit-serves-box").hidden ? {} : { serves: tickedIn("edit-serves") }),
@@ -1191,6 +1570,7 @@ $("toggle-hidden").addEventListener("click", () => {
 $("vendor").addEventListener("change", () => {
   showError("err-block", "");
   $("edit-saved").hidden = true;
+  $("extras-saved").hidden = true;
   $("blocked").replaceChildren();
   drawEditor();
   loadBlocked();

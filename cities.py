@@ -19,8 +19,12 @@ _ALIASES = {"new delhi": "Delhi", "gurgaon": "Gurugram", "sonepat": "Sonipat",
 _BY_NAME = {**{city.casefold(): city for city in CITIES}, **_ALIASES}
 
 
-def city_named(name):
-    """The city as we spell it, or None if we do not serve it."""
+def city_named(name, added=()):
+    """The city as we spell it, or None if we do not serve it.
+
+    `added` are the cities the founder put on the list from the admin page.
+    """
     if not isinstance(name, str):
         return None
-    return _BY_NAME.get(" ".join(name.split()).casefold())
+    wanted = " ".join(name.split()).casefold()
+    return _BY_NAME.get(wanted) or next((c for c in added if c.casefold() == wanted), None)

@@ -1,11 +1,9 @@
 """Vihara: Flask app, routes and business rules."""
 
-import hmac
 import mimetypes
 import os
 import re
 import secrets
-import unicodedata
 from datetime import date, datetime, timedelta, timezone
 from decimal import ROUND_HALF_UP, Decimal, InvalidOperation
 
@@ -16,13 +14,26 @@ from pymongo.uri_parser import parse_uri
 from werkzeug.exceptions import HTTPException
 
 import accounts
+import content
+import work
 import db as database
+import exports
 import housekeeping
 import mailer as mail
+import money
+import office
 import otp
+import portal
+import requests_log
+import reviews
+import site_settings
+import team
 from cities import BEYOND_CITIES, CITIES, MAIN_CITIES, OTHER_CITIES, city_named
 from config import IST, ROOT, load_env_file, today, whole_number
-from invoices import KIND_FOR_STATUS, invoice_email
+from forms import (check_email, check_percent, check_phone, check_storable, days_after,
+                   json_object, optional_text, parse_date, required_text)
+from invoices import (KIND_FOR_STATUS, SERVICE_NAMES, invoice_email, invoice_wording,
+                      payout_email)
 from security import (RateLimiter, SharedRateLimiter, admin_login_from_env, client_key,
                       init_security)
 
@@ -30,7 +41,7 @@ from security import (RateLimiter, SharedRateLimiter, admin_login_from_env, clie
 mimetypes.add_type("application/manifest+json", ".webmanifest")
 
 # Change this date whenever templates/privacy.html changes in substance.
-NOTICE_VERSION = "2026-12-05-4"
+NOTICE_VERSION = "2026-12-05-6"
 BACKUP_DAYS = 30
 STATIC = ROOT / "static"
 
@@ -60,8 +71,21 @@ APPLICATIONS_PER_PHONE = 5  # waiting at once: one business may offer several se
 APPLICATIONS_WAITING = 500
 MAX_ABOUT = 500
 
-# Characters that can reorder the text around them on screen.
-DIRECTION_OVERRIDES = {chr(c) for c in (*range(0x202A, 0x202F), *range(0x2066, 0x206A))}
+# Extras a vendor offers on top of their price.
+MAX_OPTIONS = 12
+MAX_OPTION_NAME = 60
+MAX_REFERENCE = 100
+
+# What the founder keeps about a vendor to pay them: how each must look, and
+# whether it is written in capitals.
+PRIVATE_VENDOR_FIELDS = {
+    "upi_id": (r"[A-Za-z0-9._-]{2,64}@[A-Za-z][A-Za-z0-9.-]{1,40}", "a UPI ID, like name@bank",
+               False),
+    "bank_holder": (r".{2,100}", "the name on the account", False),
+    "bank_account": (r"[0-9]{6,20}", "an account number of 6 to 20 digits", False),
+    "bank_ifsc": (r"[A-Z]{4}0[A-Z0-9]{6}", "an IFSC code, like HDFC0001234", True),
+    "pan": (r"[A-Z]{5}[0-9]{4}[A-Z]", "a PAN, like ABCDE1234F", True),
+}
 
 # Long enough that it cannot be guessed by trying keys one after another.
 MIN_ADMIN_KEY_LENGTH = 16
@@ -148,6 +172,24 @@ def create_app(db=None, commission_percent=None, admin_key=None):
     def static_file(filename):
         return send_from_directory(STATIC, filename)
 
+    # The theme chosen in the admin page. Asked for again each time, so a change
+    # shows at once.
+    def themed(body, mimetype):
+        response = app.response_class(body, mimetype=mimetype)
+        response.headers["Cache-Control"] = "no-cache"
+        return response
+
+    @app.get("/theme.css")
+    def theme_colours():
+        return themed(site_settings.theme_css(site_settings.get(db)["theme"]), "text/css")
+
+    @app.get("/theme/<name>")
+    def theme_logo(name):
+        if name not in site_settings.LOGOS:
+            abort(404, "not found")
+        return themed(site_settings.logo_svg(name, site_settings.get(db)["theme"]),
+                      "image/svg+xml")
+
     @app.get("/")
     @app.get("/app")  # where the installed phone app starts
     def home():
@@ -195,12 +237,13 @@ def create_app(db=None, commission_percent=None, admin_key=None):
         if phone_check is not None and phone_check.channels != ("sms",):
             sign_in["code_channels"] = list(phone_check.channels)
         return jsonify(phone_check=phone_check is not None, email=mailer is not None,
-                       commission_percent=float(percent), **sign_in)
+                       commission_percent=float(content.commission_percent(db, percent)),
+                       **sign_in)
 
     @app.get("/api/cities")
     def list_cities():
         return jsonify(main=list(MAIN_CITIES), other=list(OTHER_CITIES),
-                       beyond=list(BEYOND_CITIES))
+                       beyond=[*BEYOND_CITIES, *content.added_cities(db)])
 
     if phone_check is not None:
         register_phone_check_routes(app, phone_check, limiter)
@@ -258,9 +301,15 @@ def create_app(db=None, commission_percent=None, admin_key=None):
             app.logger.warning("EMAIL_DAILY_LIMIT reached: no more emails today")
             return False
         try:
+            if kind == "invoice":
+                booking.update(money.number_invoice(db, booking))
             view = booking_json(booking, vendors_for(db, [booking]))
             mailer.send(address, *invoice_email(
-                kind, view, booking["customer_name"], business, site))
+                kind, view, booking["customer_name"], business, site,
+                number=money.invoice_number(booking),
+                dated=invoice_date(booking, kind),
+                money=money.money_json(booking),
+                colour=site_settings.colours(site_settings.get(db)["theme"])["accent"]))
         except Exception as error:  # the booking itself is already saved
             for key in counted:  # nothing went, so nothing to count
                 limiter.give_back(key)
@@ -273,10 +322,35 @@ def create_app(db=None, commission_percent=None, admin_key=None):
         booking.update(sent)
         return True
 
+    def email_payout(booking, entry, vendor):
+        """Tell a vendor what was sent to them. True if it went. Never raises."""
+        address = vendor.get("email")
+        if mailer is None or not address:
+            return False
+        counted = [("mail", mail.inbox_of(address)), ("mail-all",)]
+        if not limiter.take(counted[0], EMAILS_PER_ADDRESSEE, 86400):
+            return False
+        if not limiter.take(counted[1], mailer.daily_limit, 86400):
+            limiter.give_back(counted[0])
+            return False
+        try:
+            mailer.send(address, *payout_email(booking, entry, vendor, business))
+        except Exception as error:
+            for key in counted:
+                limiter.give_back(key)
+            reason = error if isinstance(error, mail.MailError) else type(error).__name__
+            app.logger.error("email for a payout was not sent: %s", reason)
+            return False
+        db.bookings.update_one(
+            {"_id": booking["_id"], "payouts.id": entry["id"]},
+            {"$set": {"payouts.$.emailed_at": datetime.now(timezone.utc)}},
+        )
+        return True
+
     def save_booking():
         booking = build_booking(
-            db, json_object(), percent, limits["per_phone"], phone_check,
-            email_required=mailer is not None,
+            db, json_object(), content.commission_percent(db, percent),
+            limits["per_phone"], phone_check, email_required=mailer is not None,
         )
         if expiry_days:
             booking["expires_at"] = booking["created_at"] + timedelta(days=expiry_days)
@@ -320,8 +394,20 @@ def create_app(db=None, commission_percent=None, admin_key=None):
             raise
 
     def save_application():
-        application = build_application(db, json_object(), percent, phone_check)
-        db.vendor_applications.insert_one(application)
+        # Photos of their work may come with it, so the body can be larger.
+        request.max_content_length = work.WORK_BODY_BYTES
+        data = json_object()
+        application = build_application(
+            db, data, content.commission_percent(db, percent), phone_check)
+        photos = work.read_photos(data)
+        application["_id"] = ObjectId()
+        if photos:
+            application["work_photos"] = work.store(db, photos, application_id=application["_id"])
+        try:
+            db.vendor_applications.insert_one(application)
+        except Exception:
+            work.forget(db, application.get("work_photos"))
+            raise
         return jsonify(received=True, business=application["name"],
                        reference=str(application["_id"])), 201
 
@@ -339,7 +425,18 @@ def create_app(db=None, commission_percent=None, admin_key=None):
         register_account_routes(app, db, sign_in_service, limiter, origins, online)
 
     register_admin_routes(app, db, admin_key, limiter, expiry_days, admin_login,
-                          email_invoice if mailer else None)
+                          email_invoice if mailer else None, business,
+                          email_payout if mailer else None, percent)
+    content.register(app, db, percent)
+    exports.register(app, db)
+    portal.register(app, db, limiter, site)
+    reviews.register(app, db, limiter, site)
+    requests_log.register(app, db)
+    office.register(app, db, office.Rules(
+        build_booking=build_booking, unavailable=unavailable_vendor_ids,
+        blocked_item=blocked_item, chosen_options=chosen_options, serves_of=serves_of,
+        admin_json=lambda booking: admin_booking_json(booking, vendors_for(db, [booking])),
+        percent=lambda: content.commission_percent(db, percent)))
     return app
 
 
@@ -455,46 +552,12 @@ def register_phone_check_routes(app, phone_check, limiter):
 
 
 def register_admin_routes(app, db, admin_key, limiter, expiry_days, admin_login,
-                          email_invoice=None):
-    @app.before_request
-    def require_admin_key():
-        # Checked by path, so no /api/admin/ route can be added without it.
-        if not request.path.startswith("/api/admin"):
-            return
-        # Every attempt counts until the key proves right, to stop guessing.
-        given = request.headers.get("X-Admin-Key", "")
-        # No key is not a guess. Counting it would let any website the founder
-        # visits lock them out of their own admin page.
-        if not given:
-            abort(401, "admin key is missing or wrong")
-        attempts = ("wrong-key", client_key())
-        if not limiter.take(attempts, WRONG_KEY_LIMIT, WRONG_KEY_WINDOW):
-            abort(429, "too many wrong keys: try again in 15 minutes")
-        key_is_right = bool(admin_key) and hmac.compare_digest(
-            given.encode(), admin_key.encode()
-        )
-        # The same header carries the session of someone who signed in.
-        if not key_is_right and not (admin_login and admin_login.accepts(given)):
-            abort(401, "admin key is missing or wrong")
-        limiter.give_back(attempts)
-
-    if admin_login:
-        # Not under /api/admin: it is how a caller gets past that check.
-        @app.post("/api/login")
-        def sign_in():
-            # Other websites can send plain forms from the founder's browser:
-            # refuse those before they count towards the lockout.
-            if not request.is_json:
-                abort(400, "request body must be a JSON object")
-            data = json_object()
-            # Shares the count of wrong keys, so neither can be guessed freely.
-            attempts = ("wrong-key", client_key())
-            if not limiter.take(attempts, WRONG_KEY_LIMIT, WRONG_KEY_WINDOW):
-                abort(429, "too many wrong tries: try again in 15 minutes")
-            if not admin_login.password_is_right(data.get("username"), data.get("password")):
-                abort(401, "username or password is wrong")
-            limiter.give_back(attempts)
-            return jsonify(session=admin_login.issue())
+                          email_invoice=None, business=None, email_payout=None,
+                          usual_percent=None):
+    staff = team.Team(db, admin_login)
+    app.before_request(team.require(staff, admin_key, limiter,
+                                    (WRONG_KEY_LIMIT, WRONG_KEY_WINDOW)))
+    team.register(app, db, staff, limiter, (WRONG_KEY_LIMIT, WRONG_KEY_WINDOW))
 
     @app.get("/api/admin/bookings")
     def admin_list_bookings():
@@ -507,7 +570,7 @@ def register_admin_routes(app, db, admin_key, limiter, expiry_days, admin_login,
         return jsonify(
             bookings=[admin_booking_json(b, vendors) for b in bookings],
             # always across all bookings, whatever the status filter
-            commission_by_month=commission_by_month(db),
+            commission_by_month=commission_by_month(db) if team.sees_money() else [],
         )
 
     @app.post("/api/admin/bookings/<booking_id>/status")
@@ -537,6 +600,104 @@ def register_admin_routes(app, db, admin_key, limiter, expiry_days, admin_login,
             abort(502, "the email was not sent: check the mail settings, "
                        "or try again tomorrow if it was sent several times today")
         return jsonify(admin_booking_json(booking, vendors_for(db, [booking])))
+
+    def admin_booking(booking):
+        return jsonify(admin_booking_json(booking, vendors_for(db, [booking])))
+
+    @app.post("/api/admin/bookings/<booking_id>/payments")
+    def admin_record_payment(booking_id):
+        """Money taken or given back outside the site."""
+        booking = db.bookings.find_one({"_id": booking_id})
+        if booking is None:
+            abort(404, "booking not found")
+        entry = build_payment(json_object(), booking)
+        return admin_booking(money.record(db, booking_id, entry)), 201
+
+    @app.post("/api/admin/bookings/<booking_id>/payments/<entry_id>/void")
+    def admin_void_payment(booking_id, entry_id):
+        return admin_booking(money.void(db, booking_id, entry_id, expiry_days))
+
+    @app.post("/api/admin/bookings/<booking_id>/invoice")
+    def admin_invoice(booking_id):
+        """The invoice to show or print. A POST: it may give it its number."""
+        booking = db.bookings.find_one({"_id": booking_id})
+        if booking is None:
+            abort(404, "booking not found")
+        kind = KIND_FOR_STATUS.get(booking["status"])
+        if kind is None:
+            abort(400, "a cancelled booking has no invoice")
+        booking = money.number_invoice(db, booking)
+        wording = invoice_wording(kind, money.paid_on(booking), money.balance_of(booking),
+                                  gst="gst" in booking)
+        return jsonify(
+            kind=kind,
+            title=wording["title"],
+            payment_note=wording["payment"],
+            tax_note=wording["tax_note"],
+            dated=invoice_date(booking, kind),
+            business=business,
+            services=SERVICE_NAMES,
+            booking=admin_booking_json(booking, vendors_for(db, [booking])),
+        )
+
+    def booking_or_404(booking_id):
+        booking = db.bookings.find_one({"_id": booking_id})
+        if booking is None:
+            abort(404, "booking not found")
+        return booking
+
+    @app.put("/api/admin/bookings/<booking_id>/gst")
+    def admin_add_gst(booking_id):
+        booking = booking_or_404(booking_id)
+        gst = build_gst(json_object(), booking, site_settings.get(db)["invoice"])
+        return admin_booking(money.set_gst(db, booking_id, gst))
+
+    @app.delete("/api/admin/bookings/<booking_id>/gst")
+    def admin_remove_gst(booking_id):
+        return admin_booking(money.set_gst(db, booking_id, None))
+
+    @app.post("/api/admin/bookings/<booking_id>/payouts")
+    def admin_record_payouts(booking_id):
+        """Money sent to the vendors of a booking, outside the site."""
+        booking = booking_or_404(booking_id)
+        splits, details = build_payouts(json_object(), booking)
+        names = {i: v["name"] for i, v in vendors_for(db, [booking]).items()}
+        return admin_booking(
+            money.record_payouts(db, booking_id, splits, details, names)), 201
+
+    @app.post("/api/admin/bookings/<booking_id>/payouts/<entry_id>/void")
+    def admin_void_payout(booking_id, entry_id):
+        return admin_booking(money.void_payout(db, booking_id, entry_id))
+
+    @app.post("/api/admin/bookings/<booking_id>/payouts/<entry_id>/email")
+    def admin_email_payout(booking_id, entry_id):
+        booking = booking_or_404(booking_id)
+        entry = money.find_payout(booking, entry_id)
+        if "voided_at" in entry:
+            abort(400, "this entry is struck out")
+        if email_payout is None:
+            abort(400, "email is not set up: see set_email.py")
+        vendor = db.vendors.find_one({"_id": entry["vendor_id"]})
+        if not vendor.get("email"):
+            abort(400, "this vendor has no email address: add it under Vendors")
+        if not email_payout(booking, entry, vendor):
+            abort(502, "the email was not sent: check the mail settings, "
+                       "or try again tomorrow if it was sent several times today")
+        return admin_booking(booking_or_404(booking_id))
+
+    @app.get("/api/admin/settings")
+    def admin_get_settings():
+        return jsonify(
+            **site_settings.get(db),
+            themes=[{"key": key, "name": name} for key, (name, _) in
+                    site_settings.THEMES.items()],
+        )
+
+    @app.patch("/api/admin/settings")
+    def admin_change_settings():
+        changes = build_settings(json_object())
+        db.settings.update_one({"_id": "site"}, {"$set": changes}, upsert=True)
+        return admin_get_settings()
 
     @app.post("/api/admin/bookings/<booking_id>/erase")
     def admin_erase_booking(booking_id):
@@ -569,14 +730,20 @@ def register_admin_routes(app, db, admin_key, limiter, expiry_days, admin_login,
         application = application_or_404(application_id)
         rating = json_object().get("rating", 0)  # 0: not rated yet
         fields = ("name", "category", "city", "serves", "price", "portfolio_url",
-                  "about", "contact_name", "phone", "email")
+                  "drive_url", "about", "contact_name", "phone", "email")
         vendor = build_vendor(
             {**{k: application[k] for k in fields if k in application}, "rating": rating}
         )
+        if application.get("work_photos"):
+            vendor["work_photos"] = application["work_photos"]
+        agreed = application.get("commission_percent")
+        if agreed is not None and agreed != float(content.commission_percent(db, usual_percent)):
+            vendor["commission_percent"] = float(agreed)
         try:
             db.vendors.insert_one(vendor)
         except DuplicateKeyError:
             abort_already_listed(vendor)
+        work.hand_over(db, application, vendor["_id"])
         db.vendor_applications.delete_one({"_id": application["_id"]})
         return jsonify(admin_vendor_json(vendor)), 201
 
@@ -585,6 +752,7 @@ def register_admin_routes(app, db, admin_key, limiter, expiry_days, admin_login,
         """Turn it down: the applicant's details are deleted."""
         application = application_or_404(application_id)
         db.vendor_applications.delete_one({"_id": application["_id"]})
+        work.forget(db, application.get("work_photos"))
         return jsonify(rejected=True)
 
     @app.post("/api/admin/vendors")
@@ -626,8 +794,28 @@ def register_admin_routes(app, db, admin_key, limiter, expiry_days, admin_login,
     def admin_edit_vendor(vendor_id):
         vendor = vendor_or_404(vendor_id)
         update = vendor_changes(json_object(), vendor)
-        db.vendors.update_one({"_id": vendor["_id"]}, update)
+        try:
+            db.vendors.update_one({"_id": vendor["_id"]}, update)
+        except DuplicateKeyError:
+            abort_already_listed({**vendor, **update.get("$set", {})})
         return jsonify(admin_vendor_json(db.vendors.find_one({"_id": vendor["_id"]})))
+
+    @app.delete("/api/admin/vendors/<vendor_id>")
+    def admin_delete_vendor(vendor_id):
+        """Only one nobody ever booked: bookings and their invoices name them."""
+        vendor = vendor_or_404(vendor_id)
+        # Hidden first, so no booking can arrive between the check and the delete.
+        db.vendors.update_one({"_id": vendor["_id"]}, {"$set": {"hidden": True}})
+        if db.bookings.find_one({"items.vendor_id": vendor["_id"]}):
+            db.vendors.update_one({"_id": vendor["_id"]},
+                                  {"$set": {"hidden": vendor.get("hidden", False)}})
+            abort(400, f"{vendor['name']} has bookings, so cannot be deleted: hide them instead")
+        db.vendor_blackouts.delete_many({"vendor_id": vendor["_id"]})
+        db.vendors.delete_one({"_id": vendor["_id"]})
+        work.forget(db, vendor.get("work_photos"))
+        return jsonify(deleted=True)
+
+    work.register(app, db, vendor_or_404)
 
     @app.get("/api/admin/vendors/<vendor_id>/blackouts")
     def admin_list_blackouts(vendor_id):
@@ -673,17 +861,6 @@ def vendor_filter(args):
     return query
 
 
-def parse_date(value, field):
-    """Check that value is a real "YYYY-MM-DD" date and return it unchanged."""
-    if re.fullmatch(r"[0-9]{4}-[0-9]{2}-[0-9]{2}", value):
-        try:
-            date.fromisoformat(value)
-            return value
-        except ValueError:  # right shape, impossible date such as 2030-02-30
-            pass
-    abort(400, f"{field} must be a valid date in YYYY-MM-DD format")
-
-
 def unavailable_vendor_ids(db, day):
     """Vendors that are blocked, or in a not-cancelled booking, on this date.
 
@@ -701,16 +878,6 @@ def unavailable_vendor_ids(db, day):
         ]
     )
     return set(blocked) | {row["_id"] for row in booked}
-
-
-def json_object():
-    try:
-        data = request.get_json(silent=True)
-    except RecursionError:  # brackets nested thousands deep
-        data = None
-    if not isinstance(data, dict):
-        abort(400, "request body must be a JSON object")
-    return data
 
 
 def check_status(status):
@@ -746,7 +913,8 @@ def change_status(db, booking_id, status, expiry_days):
         abort(400, "cannot reopen: the family's details have been erased")
     changes = {"status": status, "active": status != "cancelled"}
     unset = {}
-    if status == "pending" and expiry_days:
+    if (status == "pending" and expiry_days and not money.paid_on(booking)
+            and not booking.get("added_by_admin")):
         # Back to waiting: the family gets the full time again.
         changes["expires_at"] = datetime.now(timezone.utc) + timedelta(days=expiry_days)
     elif status != "pending":
@@ -820,6 +988,9 @@ def build_vendor(data):
     link = data.get("portfolio_url")
     if link not in (None, ""):
         vendor["portfolio_url"] = check_link(link)
+    drive = data.get("drive_url")
+    if drive not in (None, ""):
+        vendor["drive_url"] = work.check_drive(drive)
     about = optional_text(data, "about", MAX_ABOUT)
     if about:
         vendor["about"] = about
@@ -835,7 +1006,7 @@ def build_vendor(data):
 
 
 def check_city(value):
-    city = city_named(value)
+    city = city_named(value, content.added_cities())
     if city is None:
         abort(400, "city must be a city in Delhi NCR, or Bijnor")
     return city
@@ -845,15 +1016,16 @@ def check_serves(value, category, city):
     """The cities a vendor works in: always their own. A venue cannot travel."""
     if category == "venue" or value is None:
         return [city]
-    if not isinstance(value, list) or len(value) > 2 * len(CITIES):
+    added = content.added_cities()
+    if not isinstance(value, list) or len(value) > 2 * (len(CITIES) + len(added)):
         abort(400, "serves must be a list of cities")
     chosen = {city}
     for entry in value:
-        named = city_named(entry)
+        named = city_named(entry, added)
         if named is None:
             abort(400, "serves can only list cities in Delhi NCR, or Bijnor")
         chosen.add(named)
-    return [name for name in CITIES if name in chosen]
+    return [name for name in (*CITIES, *added) if name in chosen]
 
 
 def serves_of(vendor):
@@ -915,6 +1087,8 @@ def application_json(application):
     return {
         "id": str(application["_id"]),
         **{key: application[key] for key in fields if key in application},
+        **({"drive_url": application["drive_url"]} if application.get("drive_url") else {}),
+        "work_photos": work.urls(application.get("work_photos")),
         "phone_verified": application.get("phone_verified", False),
         "created_at": application["created_at"].isoformat(),
     }
@@ -944,8 +1118,15 @@ def check_link(link):
 
 
 def vendor_changes(data, vendor):
-    """The update for editing a vendor. Name, category and city are fixed."""
+    """The update for editing a vendor. The category is fixed."""
     changes, unset = {}, {}
+    if "name" in data:
+        changes["name"] = required_text(data, "name")
+    if "city" in data:
+        changes["city"] = check_city(required_text(data, "city"))
+        # the cities served always include where they are based
+        data = {**data, "serves": data.get("serves", serves_of(vendor))}
+        vendor = {**vendor, "city": changes["city"]}
     if "price" in data:
         changes["price"] = check_price(data["price"])
     if "rating" in data:
@@ -955,6 +1136,7 @@ def vendor_changes(data, vendor):
     # These can be cleared by sending an empty value.
     optional = {
         "portfolio_url": check_link,
+        "drive_url": work.check_drive,
         "about": lambda _: optional_text(data, "about", MAX_ABOUT),
         "contact_name": lambda _: optional_text(data, "contact_name"),
         "phone": lambda _: check_phone(optional_text(data, "phone"), "phone"),
@@ -968,17 +1150,203 @@ def vendor_changes(data, vendor):
             unset[field] = ""
         else:
             changes[field] = checked(data[field])
+    for field, (pattern, wanted, upper) in PRIVATE_VENDOR_FIELDS.items():
+        if field not in data:
+            continue
+        value = optional_text(data, field)
+        value = value.replace(" ", "") if field != "bank_holder" else value
+        value = value.upper() if upper else value
+        if not value:
+            unset[field] = ""
+        elif not re.fullmatch(pattern, value):
+            abort(400, f"{field} must be {wanted}")
+        else:
+            changes[field] = value
+    if "agreement_date" in data:
+        signed = optional_text(data, "agreement_date")
+        if not signed:
+            unset["agreement_date"] = ""
+        else:
+            changes["agreement_date"] = parse_date(signed, "agreement_date")
+    if "commission_percent" in data:
+        if data["commission_percent"] in (None, ""):  # back to the usual rate
+            unset["commission_percent"] = ""
+        else:
+            changes["commission_percent"] = float(check_percent(data["commission_percent"]))
+    if "options" in data:
+        options = build_options(data["options"], vendor.get("options", []))
+        if options:
+            changes["options"] = options
+        else:
+            unset["options"] = ""
     if "hidden" in data:
         if type(data["hidden"]) is not bool:
             abort(400, "hidden must be true or false")
         changes["hidden"] = data["hidden"]
     if not changes and not unset:
-        abort(400, "give at least one of price, rating, portfolio_url, hidden, "
-                   "serves, about, contact_name, phone, email")
+        abort(400, "give at least one of name, city, price, rating, portfolio_url, drive_url, "
+                   "hidden, serves, about, contact_name, phone, email, options, "
+                   "commission_percent, agreement_date, " + ", ".join(PRIVATE_VENDOR_FIELDS))
     update = {"$set": changes} if changes else {}
     if unset:
         update["$unset"] = unset
     return update
+
+
+def build_options(value, existing):
+    """The vendor's whole list of extras. An extra keeps its id when edited."""
+    if value is None:
+        return []
+    if not isinstance(value, list) or not all(isinstance(entry, dict) for entry in value):
+        abort(400, "options must be a list of extras, each with a name and a price")
+    if len(value) > MAX_OPTIONS:
+        abort(400, f"options can list at most {MAX_OPTIONS} extras")
+    unused = {option["id"] for option in existing}
+    options, names = [], set()
+    for entry in value:
+        name = optional_text(entry, "name", MAX_OPTION_NAME)
+        if not name:
+            abort(400, "every extra needs a name")
+        if name.casefold() in names:
+            abort(400, f"options lists {name} twice")
+        names.add(name.casefold())
+        price = entry.get("price")
+        if type(price) is not int or not 0 <= price <= 10**9:
+            abort(400, f"price of {name} must be a whole number of rupees, 0 if it is free")
+        known = entry.get("id")
+        if isinstance(known, str) and known in unused:
+            unused.discard(known)
+        else:
+            known = secrets.token_hex(4)
+        options.append({"id": known, "name": name, "price": price})
+    return options
+
+
+def chosen_options(item, vendor):
+    """The extras asked for with this vendor, as the vendor lists them now."""
+    wanted = item.get("option_ids")
+    if wanted is None:
+        return []
+    if (not isinstance(wanted, list) or len(wanted) > MAX_OPTIONS
+            or not all(isinstance(entry, str) for entry in wanted)
+            or len(set(wanted)) != len(wanted)):
+        abort(400, "option_ids must be a list of different extras")
+    options = [o for o in vendor.get("options", []) if o["id"] in wanted]
+    if len(options) != len(wanted):
+        abort(400, f"{vendor['name']} no longer offers an extra you chose")
+    return options
+
+
+def build_payment(data, booking):
+    """One entry of money received or refunded, as typed by the founder."""
+    kind = data.get("kind", "received")
+    if kind not in money.KINDS:
+        abort(400, "kind must be one of: " + ", ".join(money.KINDS))
+    amount = data.get("amount")
+    if type(amount) is not int or not 0 < amount <= 10**12:
+        abort(400, "amount must be a whole number of rupees above 0")
+    method = data.get("method")
+    if method not in money.METHODS:
+        abort(400, "method must be one of: " + ", ".join(money.METHODS))
+    day = parse_date(required_text(data, "date"), "date")
+    if day > today():
+        abort(400, "date cannot be in the future")
+    asked = booking["created_at"].astimezone(IST).date().isoformat()
+    if day < days_after(asked, -366):
+        abort(400, "date cannot be more than a year before the request was made")
+    reference = optional_text(data, "reference", MAX_REFERENCE)
+    return {"kind": kind, "amount": amount, "method": method, "date": day,
+            **({"reference": reference} if reference else {})}
+
+
+def invoice_date(booking, kind):
+    """A numbered invoice keeps its date; a pro forma is dated the day it is made."""
+    if kind == "invoice" and "invoiced_at" in booking:
+        return booking["invoiced_at"].astimezone(IST).date().isoformat()
+    return today()
+
+
+def build_gst(data, booking, business):
+    """GST for one booking's invoice, from the founder's saved details."""
+    if not all(business.get(name) for name in site_settings.NEEDED_FOR_GST):
+        abort(400, "add your business name, address and GSTIN under Settings first")
+    rate = check_gst_rate(data.get("rate"))
+    mode = data.get("mode")
+    if mode not in site_settings.GST_MODES:
+        abort(400, "mode must be one of: " + ", ".join(site_settings.GST_MODES))
+    tax_type = data.get("tax_type")
+    if tax_type not in site_settings.TAX_TYPES:
+        abort(400, "tax_type must be one of: " + ", ".join(site_settings.TAX_TYPES))
+    _, tax = money.gst_figures(booking["total"], rate, mode)
+    return {
+        "rate": rate, "mode": mode, "tax_type": tax_type,
+        "added": tax if mode == "extra" else 0,
+        **{name: business[name] for name in site_settings.TEXT_FIELDS if business.get(name)},
+    }
+
+
+def check_gst_rate(rate):
+    if (type(rate) not in (int, float) or not 0 < rate <= site_settings.MAX_GST_RATE
+            or round(rate, 2) != rate):
+        abort(400, f"rate must be a percentage above 0, at most {site_settings.MAX_GST_RATE}")
+    return rate
+
+
+def build_settings(data):
+    """The settings the founder changed: the theme, the GST details or both."""
+    changes = {}
+    if "theme" in data:
+        if data["theme"] not in list(site_settings.THEMES):
+            abort(400, "theme must be one of: " + ", ".join(site_settings.THEMES))
+        changes["theme"] = data["theme"]
+    if "invoice" in data:
+        given = data["invoice"]
+        if not isinstance(given, dict):
+            abort(400, "invoice must be the GST details")
+        kept = {}
+        for name, longest in site_settings.TEXT_FIELDS.items():
+            value = optional_text(given, name, longest)
+            if value:
+                kept[name] = value
+        if "gstin" in kept:
+            kept["gstin"] = kept["gstin"].upper()
+            if not site_settings.GSTIN.fullmatch(kept["gstin"]):
+                abort(400, "gstin must be the 15 characters of your GST number")
+        if "sac" in kept and not re.fullmatch(r"[0-9]{4,8}", kept["sac"]):
+            abort(400, "sac must be 4 to 8 digits")
+        if given.get("rate") not in (None, ""):
+            kept["rate"] = check_gst_rate(given["rate"])
+        for name, allowed in (("mode", site_settings.GST_MODES),
+                              ("tax_type", site_settings.TAX_TYPES)):
+            if given.get(name) not in (None, ""):
+                if given[name] not in allowed:
+                    abort(400, f"{name} must be one of: " + ", ".join(allowed))
+                kept[name] = given[name]
+        changes["invoice"] = kept
+    if not changes:
+        abort(400, "give theme, invoice or both")
+    return changes
+
+
+def build_payouts(data, booking):
+    """([(vendor id, amount)], how it was sent) from the sharing form."""
+    splits = data.get("splits")
+    if not isinstance(splits, list) or not splits or len(splits) > len(booking["items"]):
+        abort(400, "splits must list the vendors paid, each once")
+    chosen = []
+    for split in splits:
+        vendor_id = split.get("vendor_id") if isinstance(split, dict) else None
+        if not isinstance(vendor_id, str) or not ObjectId.is_valid(vendor_id):
+            abort(400, "splits must name a vendor of this booking")
+        amount = split.get("amount")
+        if type(amount) is not int or not 0 < amount <= 10**12:
+            abort(400, "amount must be a whole number of rupees above 0")
+        chosen.append((ObjectId(vendor_id), amount))
+    if len({vendor_id for vendor_id, _ in chosen}) != len(chosen):
+        abort(400, "splits must list the vendors paid, each once")
+    # the date, method and reference follow the same rules as money received
+    entry = build_payment({**data, "kind": "received", "amount": 1}, booking)
+    return chosen, {key: entry[key] for key in ("method", "date", "reference") if key in entry}
 
 
 def parse_blackout_dates(value):
@@ -1089,11 +1457,14 @@ def build_booking(db, data, commission_percent, pending_per_phone, phone_check=N
     chosen = chosen_vendors(db, data.get("items"), city)
     items = []
     for requested, vendor in chosen:
+        extras = chosen_options(requested, vendor)
         items.append(
             {
                 "vendor_id": vendor["_id"],
                 "service_date": service_date(requested, vendor, event_date),
-                "price": vendor["price"],
+                "price": vendor["price"] + sum(extra["price"] for extra in extras),
+                "rate": float(vendor.get("commission_percent", commission_percent)),
+                **({"options": extras} if extras else {}),
             }
         )
 
@@ -1103,6 +1474,9 @@ def build_booking(db, data, commission_percent, pending_per_phone, phone_check=N
             abort_unavailable(vendor, day)
 
     total = sum(item["price"] for item in items)
+    cuts = money.commission_cuts([i["price"] for i in items], [i["rate"] for i in items])
+    for item, cut in zip(items, cuts):
+        item["cut"] = cut
     # What the family saw. A price may have changed while they filled in the form.
     seen = data.get("expected_total")
     if seen is not None and seen != total:
@@ -1120,7 +1494,7 @@ def build_booking(db, data, commission_percent, pending_per_phone, phone_check=N
         "status": "pending",
         "active": True,
         "total": total,
-        "commission": commission_for(total, commission_percent),
+        "commission": sum(cuts),
         "created_at": now,
         "consent_at": now,
         "notice_version": NOTICE_VERSION,
@@ -1131,24 +1505,6 @@ def build_booking(db, data, commission_percent, pending_per_phone, phone_check=N
     }
 
 
-def check_email(data, field):
-    value = required_text(data, field, 254)
-    if not mail.is_address(value):
-        abort(400, f"{field} must be an email address, like name@gmail.com")
-    return value
-
-
-def check_phone(phone, field):
-    digits = sum(char in "0123456789" for char in phone)
-    if not re.fullmatch(r"\+?[0-9 -]+", phone) or not 10 <= digits <= 15:
-        abort(
-            400,
-            f"{field} must have 10 to 15 digits "
-            "(spaces, dashes and a leading + are allowed)",
-        )
-    return phone
-
-
 def guest_count(value):
     """How many people are coming, if the family said."""
     if value is None or value == "":
@@ -1156,41 +1512,6 @@ def guest_count(value):
     if type(value) is not int or not 1 <= value <= MAX_GUESTS:
         abort(400, f"guests must be a whole number from 1 to {MAX_GUESTS}")
     return value
-
-
-def required_text(data, field, max_length=100):
-    value = data.get(field)
-    if not isinstance(value, str) or not value.strip():
-        abort(400, f"{field} is required")
-    if len(value) > max_length:
-        abort(400, f"{field} must be at most {max_length} characters")
-    check_storable(value.strip(), field)
-    return value.strip()
-
-
-def optional_text(data, field, max_length=100):
-    """Text the sender may leave out. Line breaks become spaces."""
-    value = data.get(field)
-    if value is None or value == "":
-        return ""
-    if not isinstance(value, str):
-        abort(400, f"{field} must be text")
-    value = " ".join(value.split())
-    if len(value) > max_length:
-        abort(400, f"{field} must be at most {max_length} characters")
-    check_storable(value, field)
-    return value
-
-
-def check_storable(value, field):
-    """JSON can carry half of a character pair, which cannot be saved."""
-    try:
-        value.encode("utf-8")
-    except UnicodeEncodeError:
-        abort(400, f"{field} contains characters that cannot be saved")
-    # Line breaks, null bytes and the like. Joiners used in Indian scripts pass.
-    if any(unicodedata.category(c) == "Cc" or c in DIRECTION_OVERRIDES for c in value):
-        abort(400, f"{field} contains characters that are not allowed")
 
 
 def chosen_vendors(db, requested, city):
@@ -1239,13 +1560,6 @@ def service_date(item, vendor, event_date):
     return day
 
 
-def days_after(day, count):
-    try:
-        return (date.fromisoformat(day) + timedelta(days=count)).isoformat()
-    except OverflowError:  # close to the year 9999
-        return date.max.isoformat()
-
-
 def abort_too_many_waiting(limit):
     abort(400, f"customer_phone already has {limit} requests waiting for our call")
 
@@ -1282,7 +1596,10 @@ def admin_booking_json(booking, vendors):
         phone = vendors[item["vendor_id"]].get("phone")
         if phone:  # so the founder can ring them
             row["vendor_phone"] = phone
-    return {
+    for row, item in zip(shared["items"], booking["items"]):
+        if "cut" in item:
+            row["cut"], row["rate"] = item["cut"], item["rate"]
+    return team.booking_for_role({
         **shared,
         "customer_name": booking["customer_name"],
         "customer_phone": booking["customer_phone"],
@@ -1293,7 +1610,9 @@ def admin_booking_json(booking, vendors):
         **({"phone_verified": True} if booking.get("phone_verified") else {}),
         "commission": booking["commission"],
         "created_at": booking["created_at"].isoformat(),
-    }
+        **money.money_json(booking),
+        **office.private_json(booking),
+    })
 
 
 def booking_json(booking, vendors):
@@ -1311,6 +1630,9 @@ def booking_json(booking, vendors):
         "event_date": booking["event_date"],
         **({"guests": booking["guests"]} if "guests" in booking else {}),
         "total": booking["total"],
+        **({"discount": booking["discount"]} if booking.get("discount") else {}),
+        **({"gst_added": booking["gst"]["added"], "payable": money.payable(booking)}
+           if booking.get("gst", {}).get("added") else {}),
         **({"emailed": True} if "emailed_at" in booking else {}),
         "items": [
             {
@@ -1319,6 +1641,8 @@ def booking_json(booking, vendors):
                 "category": vendors[item["vendor_id"]]["category"],
                 "service_date": item["service_date"],
                 "price": item["price"],
+                **({"options": [{"name": o["name"], "price": o["price"]}
+                                for o in item["options"]]} if item.get("options") else {}),
             }
             for item in booking["items"]
         ],
@@ -1326,8 +1650,13 @@ def booking_json(booking, vendors):
 
 
 def admin_vendor_json(vendor):
-    private = {key: vendor[key] for key in ("contact_name", "phone", "email") if key in vendor}
-    return {**vendor_json(vendor), **private, "hidden": vendor.get("hidden", False)}
+    fields = ("contact_name", "phone", "email", "commission_percent", "agreement_date",
+              *PRIVATE_VENDOR_FIELDS)
+    private = {key: vendor[key] for key in fields if key in vendor}
+    if "portal_key" in vendor:
+        private["has_link"] = True
+    return team.vendor_for_role(
+        {**vendor_json(vendor), **private, "hidden": vendor.get("hidden", False)})
 
 
 def vendor_json(vendor):
@@ -1341,7 +1670,10 @@ def vendor_json(vendor):
         "price": vendor["price"],
         "rating": vendor["rating"],
         **({"portfolio_url": link} if link else {}),
+        **({"drive_url": vendor["drive_url"]} if vendor.get("drive_url") else {}),
+        **({"work_photos": work.urls(vendor["work_photos"])} if vendor.get("work_photos") else {}),
         **({"about": vendor["about"]} if vendor.get("about") else {}),
+        **({"options": vendor["options"]} if vendor.get("options") else {}),
     }
 
 

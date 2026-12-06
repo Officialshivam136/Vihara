@@ -1,0 +1,30 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex, nofollow">
+  <title>Your bookings | Vihara</title>
+  <script src="/static/mode.js"></script>
+  <link rel="stylesheet" href="/static/style.css">
+  <link rel="stylesheet" href="/static/portal.css">
+  <link rel="stylesheet" href="/theme.css">
+  <link rel="icon" href="/static/icons/app-192.png">
+</head>
+<body>
+  <header class="site"><a class="brand" href="/"><img src="/theme/logo.svg" alt="Vihara" width="163" height="40"></a>
+    <button type="button" id="install" class="back-home" hidden>Install</button></header>
+  <main class="reading">
+    <h1 id="who">Your bookings</h1>
+    <p class="hint" id="about">This page is private to you. Please do not share its link.</p>
+    <p class="error" id="err-page" role="alert" hidden></p>
+    <dl class="totals" id="totals" hidden></dl>
+    <div id="bookings" class="booking-grid" aria-live="polite"></div>
+    <p><a href="/privacy">Privacy notice</a></p>
+    <noscript><p class="banner">This page needs JavaScript.</p></noscript>
+  </main>
+  <script src="/static/common.js"></script>
+  <script src="/static/vendor.js"></script>
+  <script src="/static/motion.js" defer></script>
+</body>
+</html>

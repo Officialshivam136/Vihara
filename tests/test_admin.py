@@ -6,6 +6,7 @@ import pytest
 from bson import ObjectId
 
 import app as application
+import team
 from app import create_app
 from helpers import booking, in_days, item
 
@@ -108,7 +109,11 @@ def test_every_admin_route_needs_the_key(db, headers, monkeypatch):
     monkeypatch.setattr("app.WRONG_KEY_LIMIT", 100)
     flask_app = create_app(db, admin_key=KEY)
     routes = list(admin_routes(flask_app))
-    assert len(routes) == 13
+    # Each is listed with the least role that may use it; none is forgotten.
+    listed = {(method, rule.rule) for rule in flask_app.url_map.iter_rules()
+              for method in rule.methods - {"HEAD", "OPTIONS"}
+              if rule.rule.startswith("/api/admin")}
+    assert listed == set(team.ROUTES)
     for method, path in routes:
         response = flask_app.test_client().open(
             path, method=method, headers=headers, json={}

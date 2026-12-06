@@ -20,8 +20,11 @@ function bookingCard(booking) {
     el("h3", {}, `Wedding in ${booking.city}, ${niceDate(booking.event_date)}`,
       el("span", { class: `status ${booking.status}` }, booking.status)),
     ...booking.items.map((item) =>
-      el("p", {}, `${item.vendor_name}: ${rupees.format(item.price)}`)),
-    el("p", {}, el("strong", {}, `Total ${rupees.format(booking.total)}`)),
+      el("p", {}, `${item.vendor_name}: ${rupees.format(item.price)}`
+        + (item.options ? `, including ${item.options.map((o) => o.name).join(", ")}` : ""))),
+    el("p", {}, el("strong", {}, `Total ${rupees.format(booking.total)}`),
+      booking.discount ? `, after ${rupees.format(booking.discount)} discount` : "",
+      booking.payable ? `, ${rupees.format(booking.payable)} with GST` : ""),
     el("p", {}, el("a", { href: `/app#/booking/${encodeURIComponent(booking.id)}` },
       `Open booking ${booking.id}`)),
   );

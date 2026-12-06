@@ -4,18 +4,20 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Vihara</title>
+  <script src="/static/mode.js"></script>
   <link rel="stylesheet" href="/static/style.css">
   <link rel="stylesheet" href="/static/site.css">
   <link rel="stylesheet" href="/static/header.css">
   <link rel="stylesheet" href="/static/footer.css">
   <link rel="stylesheet" href="/static/hero.css">
+  <link rel="stylesheet" href="/theme.css">
   <link rel="manifest" href="/static/app.webmanifest">
-  <meta name="theme-color" content="#6e1631">
+  <meta name="theme-color" content="#ffffff">
   <link rel="icon" href="/static/icons/app-192.png">
 </head>
 <body class="customer">
   <header class="site">
-    <a class="brand" href="#/"><img src="/static/art/logo.svg" alt="Vihara" width="179" height="44"></a>
+    <a class="brand" href="#/"><img src="/theme/logo.svg" alt="Vihara" width="179" height="44"></a>
     <nav class="main-nav" id="site-menu" aria-label="Main">
       <div class="explore">
         <button type="button" id="nav-services" class="nav-link" aria-expanded="false"
@@ -26,9 +28,11 @@
       <button type="button" id="nav-packages" class="nav-link"><span class="ico i-bundle" aria-hidden="true"></span><span><span class="full-label">Wedding </span>Packages</span></button>
       <a class="nav-link" id="nav-bundle" href="#/bundle"><span class="ico i-pieces" aria-hidden="true"></span><span>Build <span class="full-label">Your </span>Bundle</span></a>
       <a class="nav-link" id="nav-vendors" href="#/join"><span class="ico i-vendors" aria-hidden="true"></span>For Vendors</a>
+      <a class="nav-link nav-admin" href="/admin"><span class="ico i-lock" aria-hidden="true"></span>Admin login</a>
       <button type="button" id="install" class="nav-link" hidden><span class="ico i-plus" aria-hidden="true"></span>Install app</button>
     </nav>
     <div class="head-actions">
+      <button type="button" class="mode-toggle round" aria-label="Dark mode" aria-pressed="false"><span class="ico" aria-hidden="true"></span></button>
       <button type="button" id="nav-search" class="round" aria-label="Search vendors">
         <span class="ico i-search" aria-hidden="true"></span>
       </button>
@@ -69,6 +73,7 @@
     </div>
 
     <section id="view-home">
+      <p id="offer" class="offer" role="note" hidden></p>
       <div class="hero">
         <div class="hero-pictures" aria-hidden="true">
           <picture class="on">
@@ -205,6 +210,7 @@
       <nav class="crumbs" id="vendor-crumbs" aria-label="Breadcrumb"></nav>
       <div id="slot-vendor"></div>
       <div id="vendor-page"></div>
+      <section id="vendor-reviews" class="panel" hidden></section>
     </section>
 
     <section id="view-bundle" class="wrap" hidden>
@@ -273,12 +279,36 @@
             <textarea id="v-about" rows="3" maxlength="500" aria-describedby="err-v-about"></textarea>
             <p class="error" id="err-v-about" role="alert" hidden></p>
           </div>
+        </fieldset>
+
+        <fieldset class="panel">
+          <legend>Show families your work</legend>
+          <p class="hint small">Families see these on your page once we approve you, so they
+            know what to expect for the price. All optional.</p>
           <div class="field">
-            <label for="v-link">Link to your work (optional)</label>
+            <label for="v-link">Link to your work</label>
             <input id="v-link" type="url" maxlength="500" placeholder="https://instagram.com/yourpage"
                    aria-describedby="err-v-link">
             <p class="error" id="err-v-link" role="alert" hidden></p>
           </div>
+          <div class="field">
+            <label for="v-drive">Google Drive folder of your work</label>
+            <input id="v-drive" type="url" maxlength="500" placeholder="https://drive.google.com/drive/folders/..."
+                   aria-describedby="err-v-drive v-drive-hint">
+            <p class="hint small" id="v-drive-hint">Share it as "Anyone with the link can view".</p>
+            <p class="error" id="err-v-drive" role="alert" hidden></p>
+          </div>
+          <div class="field">
+            <label for="v-photos">Photos of your work (up to 6)</label>
+            <input id="v-photos" type="file" accept="image/*" multiple aria-describedby="err-v-photos">
+            <p class="error" id="err-v-photos" role="alert" hidden></p>
+            <ul id="v-photo-list" class="work-thumbs"></ul>
+          </div>
+          <label class="agree" id="v-rights-box" hidden>
+            <input id="v-rights" type="checkbox" aria-describedby="err-v-rights">
+            <span>These photos are my own work, and the people in them agreed to be shown.</span>
+          </label>
+          <p class="error" id="err-v-rights" role="alert" hidden></p>
         </fieldset>
 
         <fieldset class="panel">
@@ -471,8 +501,9 @@
   <footer class="site-foot">
     <div class="wrap foot-top">
       <div class="foot-intro">
-        <p class="foot-brand brand-shine"><img src="/static/art/logo-light.svg" alt="Vihara" width="155" height="38" loading="lazy"></p>
+        <p class="foot-brand brand-shine"><img src="/theme/logo.svg" alt="Vihara" width="155" height="38" loading="lazy"></p>
         <p class="foot-about">Wedding vendors across Delhi NCR and Bijnor in one request.</p>
+        <p class="foot-contact" id="foot-contact" hidden></p>
       </div>
       <nav aria-labelledby="foot-plan">
         <h2 id="foot-plan">Plan</h2>
@@ -491,6 +522,7 @@
         <ul>
           <li><a href="/privacy">Privacy notice</a></li>
           <li><a href="/credits">Photo credits</a></li>
+          <li><a href="/admin">Admin login</a></li>
         </ul>
       </nav>
     </div>
@@ -517,5 +549,6 @@
   <script src="/static/join.js"></script>
   <script src="/static/app.js"></script>
   <script src="/static/hero.js"></script>
+  <script src="/static/motion.js" defer></script>
 </body>
 </html>

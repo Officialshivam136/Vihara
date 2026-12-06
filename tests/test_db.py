@@ -29,6 +29,13 @@ def test_schema_creates_on_empty_database_and_can_rerun(db):
         "vendor_blackouts",
         "bookings",
         "vendor_applications",
+        "settings",
+        "photos",
+        "work_photos",
+        "privacy_requests",
+        "staff",
+        "activity",
+        "reviews",
     }
 
 

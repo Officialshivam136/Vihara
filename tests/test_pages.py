@@ -5,6 +5,8 @@ from pathlib import Path
 
 import pytest
 
+import content
+
 
 def test_home_page(client):
     response = client.get("/")
@@ -41,7 +43,7 @@ def test_every_photo_used_is_there_and_credited(client):
     named |= set(re.findall(r'picture: "([a-z-]+)"', "".join(pages)))
     for lists in re.findall(r"photos: \[([^\]]*)\]", "".join(pages)):
         named |= set(re.findall(r'"([a-z0-9-]+)"', lists))
-    for name in named:
+    for name in named | set(content.PICTURES):
         assert (folder / "photos" / f"{name}.jpg").is_file(), name
 
     response = client.get("/credits")
@@ -51,16 +53,26 @@ def test_every_photo_used_is_there_and_credited(client):
     response.close()
 
 
-def test_customer_page_does_not_link_to_admin(client):
+def test_customer_page_links_to_admin_sign_in_only(client):
+    # The owner asked for an "Admin login" link (2026-12-06). It must only lead
+    # to the sign-in page: no admin data or keys on the family page.
     response = client.get("/")
-    assert b"admin" not in response.data.lower()
+    page = response.data.decode().lower()
     response.close()
+    assert set(re.findall(r'href="(/admin[^"]*)"', page)) == {"/admin"}
+    assert "admin_key" not in page and "/api/admin" not in page
 
 
 @pytest.mark.parametrize("name", ["common.js", "app.js", "admin.js", "admin-charts.js", "style.css", "site.css",
                                   "packages.js", "join.js", "header.css", "art/logo.svg", "art/logo-light.svg",
-                                  "art/logo-mark.svg", "hero.js", "hero.css", "footer.css", "ideas.js",
-                                  "photos/hero.jpg", "credits.html"])
+                                  "art/logo-mark.svg", "art/logo-paper.svg", "motion.js", "mode.js", "fonts/poppins-latin-700.woff2", "art/icon-moon.svg", "art/icon-sun.svg", "art/icon-lock.svg", "hero.js", "hero.css", "footer.css", "ideas.js",
+                                  "photos/hero.jpg", "credits.html",
+                                  "admin-money.js", "admin-money.css",
+                                  "admin-share.js", "art/icon-settings.svg",
+                                  "admin-office.js", "admin-site.js", "admin-more.css",
+                                  "admin-requests.js", "art/icon-shield.svg", "art/icon-bundle.svg",
+                                  "vendor.html", "vendor.js", "review.html", "review.js",
+                                  "portal.css"])
 def test_static_files(client, name):
     response = client.get(f"/static/{name}")
     assert response.status_code == 200

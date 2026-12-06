@@ -1,0 +1,9 @@
+Hello {{ vendor }},
+
+We have sent you a payment for a booking.
+{% for label, value in rows %}
+{{ label }}: {{ value }}{% endfor %}
+
+If it has not reached you, please contact us{% if business.contact %}: {{ business.contact }}{% endif %}.
+
+{{ business.name }}

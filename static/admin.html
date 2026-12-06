@@ -5,14 +5,18 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="robots" content="noindex, nofollow">
   <title>Vihara admin</title>
+  <script src="/static/mode.js"></script>
   <link rel="stylesheet" href="/static/style.css">
+  <link rel="stylesheet" href="/static/admin-money.css">
+  <link rel="stylesheet" href="/static/admin-more.css">
+  <link rel="stylesheet" href="/theme.css">
   <link rel="manifest" href="/static/admin.webmanifest">
-  <meta name="theme-color" content="#241a22">
+  <meta name="theme-color" content="#2b0b20">
   <link rel="icon" href="/static/icons/admin-192.png">
 </head>
 <body class="admin">
   <header class="site">
-    <a class="brand" href="#dashboard"><img src="/static/art/logo.svg" alt="Vihara" width="163" height="40"><span class="tag">Admin</span></a>
+    <a class="brand" href="#dashboard"><img src="/theme/logo.svg" alt="Vihara" width="163" height="40"><span class="tag">Admin</span></a>
     <button type="button" id="install" class="secondary" hidden>Install app</button>
   </header>
 
@@ -39,20 +43,28 @@
 
     <div id="signed-in" class="shell" hidden>
       <div class="side">
-        <a class="side-brand" href="#dashboard"><img src="/static/art/logo-light.svg" alt="Vihara" width="147" height="36"></a>
+        <a class="side-brand" href="#dashboard"><img src="/theme/logo-light.svg" alt="Vihara" width="147" height="36"></a>
         <p class="side-pill">Admin Panel</p>
         <nav class="admin-nav" aria-label="Admin sections">
           <a href="#dashboard" id="tab-dashboard"><span class="ico i-dashboard"></span>Dashboard</a>
           <a href="#bookings" id="tab-bookings"><span class="ico i-bookings"></span>Bookings
             <span class="badge" id="badge-pending" title="Waiting for you" hidden></span></a>
+          <a href="#payments" id="tab-payments" data-needs="manager"><span class="ico i-rupee"></span>Payments</a>
           <a href="#customers" id="tab-customers"><span class="ico i-customers"></span>Customers</a>
-          <a href="#vendors" id="tab-vendors"><span class="ico i-vendors"></span>Vendors
+          <a href="#requests" id="tab-requests" data-needs="manager"><span class="ico i-shield"></span>Customer requests
+            <span class="badge" id="badge-requests" title="Requests to answer" hidden></span></a>
+          <a href="#applications" id="tab-applications" data-needs="manager"><span class="ico i-inbox"></span>Applications
             <span class="badge" id="badge-applications" title="Applications to review" hidden></span></a>
-          <a href="#reports" id="tab-reports"><span class="ico i-reports"></span>Reports</a>
+          <a href="#vendors" id="tab-vendors"><span class="ico i-vendors"></span>Vendors</a>
+          <a href="#reviews" id="tab-reviews" data-needs="manager"><span class="ico i-sparkle"></span>Reviews
+            <span class="badge" id="badge-reviews" title="Reviews to read" hidden></span></a>
+          <a href="#catalogue" id="tab-catalogue" data-needs="owner"><span class="ico i-bundle"></span>Packages and cities</a>
+          <a href="#reports" id="tab-reports" data-needs="manager"><span class="ico i-reports"></span>Reports</a>
+          <a href="#settings" id="tab-settings" data-needs="owner"><span class="ico i-settings"></span>Settings</a>
         </nav>
         <div class="who">
           <span class="initial" id="who-initial" aria-hidden="true"></span>
-          <span class="who-name"><strong id="who-name"></strong><span>Super Admin</span></span>
+          <span class="who-name"><strong id="who-name"></strong><span id="who-role"></span></span>
           <button type="button" id="sign-out" class="link">Sign out</button>
         </div>
       </div>
@@ -66,6 +78,7 @@
                    placeholder="Search bookings, vendors…">
           </div>
           <div class="top-actions" id="top-actions">
+            <button type="button" class="mode-toggle" aria-label="Dark mode" aria-pressed="false"><span class="ico" aria-hidden="true"></span></button>
             <button type="button" id="bell" class="bell" aria-label="New booking requests">
               <span class="ico i-bell"></span><span class="dot" id="bell-dot" hidden></span>
             </button>
@@ -98,7 +111,7 @@
                   <h2>Booking trends</h2>
                   <div id="metric" class="segmented" role="group" aria-label="Show in the chart">
                     <button type="button" data-metric="requests" aria-pressed="true">Requests</button>
-                    <button type="button" data-metric="commission" aria-pressed="false">Revenue</button>
+                    <button type="button" data-metric="commission" aria-pressed="false" data-needs="manager">Revenue</button>
                     <button type="button" data-metric="customers" aria-pressed="false">Customers</button>
                   </div>
                 </div>
@@ -141,10 +154,11 @@
               <div class="panel quick-panel">
                 <div class="panel-head"><h2>Quick actions</h2></div>
                 <div class="quick">
-                  <button type="button" id="quick-add"><span class="ico i-plus"></span>Add vendor</button>
+                  <button type="button" id="quick-booking"><span class="ico i-bookings"></span>Add booking</button>
+                  <button type="button" id="quick-add" data-needs="manager"><span class="ico i-plus"></span>Add vendor</button>
                   <button type="button" id="quick-requests"><span class="ico i-inbox"></span>New requests</button>
                   <button type="button" id="quick-block"><span class="ico i-calendar"></span>Block a date</button>
-                  <button type="button" id="quick-reports"><span class="ico i-reports"></span>Commission report</button>
+                  <button type="button" id="quick-reports" data-needs="manager"><span class="ico i-reports"></span>Commission report</button>
                 </div>
               </div>
             </div>
@@ -153,7 +167,10 @@
           <section id="view-bookings" hidden>
             <div class="toolbar">
               <h1>Bookings</h1>
-              <button type="button" id="refresh" class="secondary">Refresh</button>
+              <span class="row-actions">
+                <button type="button" id="add-booking" class="primary">Add booking</button>
+                <button type="button" id="refresh" class="secondary">Refresh</button>
+              </span>
             </div>
             <div id="status-filter" class="chips" role="group" aria-label="Show bookings">
               <button type="button" data-status="" aria-pressed="true">All</button>
@@ -162,7 +179,310 @@
               <button type="button" data-status="completed" aria-pressed="false">Completed</button>
               <button type="button" data-status="cancelled" aria-pressed="false">Cancelled</button>
             </div>
+            <div class="booking-filters">
+              <div class="field"><label for="filter-city">City</label>
+                <select id="filter-city"><option value="">All cities</option></select></div>
+              <div class="field"><label for="filter-month">Wedding month</label>
+                <select id="filter-month"><option value="">Any month</option></select></div>
+              <button type="button" id="filter-clear" class="link" hidden>Show all</button>
+            </div>
+            <p class="hint small" id="filter-about" role="status"></p>
             <div id="bookings" class="booking-grid"></div>
+          </section>
+
+          <section id="view-newbooking" class="narrow" hidden>
+            <p><a href="#bookings">Back to bookings</a></p>
+            <h1>Add a booking</h1>
+            <p class="hint">For a family who called or visited. It is saved as pending:
+              confirm it from Bookings. Give a discount or change a price afterwards,
+              under Manage.</p>
+            <form id="new-booking" class="panel" novalidate>
+              <div class="gst-fields">
+                <div class="field"><label for="new-name">Family's name</label>
+                  <input id="new-name" maxlength="100" autocomplete="off"></div>
+                <div class="field"><label for="new-phone">Phone</label>
+                  <input id="new-phone" type="tel" maxlength="100" autocomplete="off"></div>
+                <div class="field"><label for="new-email">Email (optional)</label>
+                  <input id="new-email" type="email" maxlength="254" autocomplete="off"></div>
+                <div class="field"><label for="new-city">City</label>
+                  <select id="new-city"></select></div>
+                <div class="field"><label for="new-date">Wedding date</label>
+                  <input id="new-date" type="date"></div>
+                <div class="field"><label for="new-guests">Guests (optional)</label>
+                  <input id="new-guests" type="number" inputmode="numeric" min="1" step="1"></div>
+              </div>
+              <h2>Services</h2>
+              <div id="new-services" class="picker"></div>
+              <p class="total-line"><span>Total</span> <strong id="new-total"></strong></p>
+              <label class="agree"><input type="checkbox" id="new-consent">
+                <span>The family agreed to us keeping these details and sharing them with
+                  the vendors chosen.</span></label>
+              <p class="error" id="err-new" role="alert" hidden></p>
+              <button type="submit" class="primary">Save booking</button>
+            </form>
+          </section>
+
+          <section id="view-manage" class="narrow" hidden>
+            <p><a href="#bookings">Back to bookings</a></p>
+            <h1 id="manage-title"></h1>
+            <p class="hint" id="manage-about"></p>
+            <p class="success" id="manage-done" role="status" hidden></p>
+            <div id="manage-body">
+              <div class="panel" id="family-box">
+                <h2>Family</h2>
+                <form id="edit-family" novalidate>
+                  <div class="gst-fields">
+                    <div class="field"><label for="family-name">Name</label>
+                      <input id="family-name" maxlength="100"></div>
+                    <div class="field"><label for="family-phone">Phone</label>
+                      <input id="family-phone" type="tel" maxlength="100"></div>
+                    <div class="field"><label for="family-email">Email</label>
+                      <input id="family-email" type="email" maxlength="254"></div>
+                    <div class="field"><label for="family-guests">Guests</label>
+                      <input id="family-guests" type="number" min="1" step="1"></div>
+                  </div>
+                  <p class="error" id="err-family" role="alert" hidden></p>
+                  <button type="submit" class="primary">Save details</button>
+                </form>
+              </div>
+
+              <div class="panel">
+                <h2>Services, date and price</h2>
+                <p class="hint small" id="change-hint"></p>
+                <p class="hint small" data-needs="manager">The box beside a vendor is the price
+                  agreed with the family, without extras.</p>
+                <form id="edit-services" novalidate>
+                  <div class="gst-fields">
+                    <div class="field"><label for="change-city">City</label>
+                      <select id="change-city"></select></div>
+                    <div class="field"><label for="change-date">Wedding date</label>
+                      <input id="change-date" type="date"></div>
+                  </div>
+                  <div id="change-services" class="picker"></div>
+                  <div class="gst-fields" data-needs="manager">
+                    <div class="field"><label for="change-discount">Discount, ₹ (comes out of your commission)</label>
+                      <input id="change-discount" type="number" inputmode="numeric" min="0" step="1"></div>
+                    <div class="field"><label for="change-rate">Commission for this booking, % (empty to keep)</label>
+                      <input id="change-rate" type="number" inputmode="decimal" min="0" max="100" step="0.01"></div>
+                  </div>
+                  <p class="total-line"><span>New total</span> <strong id="change-total"></strong></p>
+                  <p class="error" id="err-services" role="alert" hidden></p>
+                  <button type="submit" class="primary">Save changes to the booking</button>
+                </form>
+              </div>
+
+              <div class="panel" id="plan-box" data-needs="manager">
+                <h2>Payment plan</h2>
+                <p class="hint small" id="plan-about"></p>
+                <form id="plan" novalidate>
+                  <div id="plan-rows"></div>
+                  <div class="actions">
+                    <button type="button" id="plan-suggest" class="secondary">Fill 20 / 50 / 30</button>
+                    <button type="button" id="plan-add" class="secondary">Add a part</button>
+                    <button type="submit" class="primary">Save plan</button>
+                  </div>
+                  <p class="error" id="err-plan" role="alert" hidden></p>
+                </form>
+                <div id="plan-status" class="stacking"></div>
+              </div>
+
+              <div class="panel" id="notes-box">
+                <h2>Notes and follow-up</h2>
+                <p class="hint small">Only your team sees these.</p>
+                <form id="follow-up" class="link-row" novalidate>
+                  <label for="follow-date">Call back on</label>
+                  <input id="follow-date" type="date">
+                  <button type="submit" class="secondary">Set date</button>
+                </form>
+                <form id="add-note" novalidate>
+                  <div class="field"><label for="note-text">New note</label>
+                    <textarea id="note-text" rows="2" maxlength="500"></textarea></div>
+                  <button type="submit" class="secondary">Save note</button>
+                </form>
+                <p class="error" id="err-note" role="alert" hidden></p>
+                <ul id="notes" class="lines"></ul>
+              </div>
+
+              <div class="panel" id="review-box" data-needs="manager" hidden>
+                <h2>Ask for a review</h2>
+                <p class="hint small" id="review-hint"></p>
+                <button type="button" id="review-make" class="secondary">Make a review link</button>
+                <p class="error" id="err-review-link" role="alert" hidden></p>
+                <div id="review-link"></div>
+              </div>
+            </div>
+          </section>
+
+          <section id="view-reviews" hidden>
+            <h1>Reviews</h1>
+            <p class="hint">Families write these from a link you send after a completed
+              booking. Nothing shows until you choose. Hide only abusive or private
+              text: hiding honest bad reviews misleads families.</p>
+            <p class="error" id="err-reviews" role="alert" hidden></p>
+            <div id="review-list" class="booking-grid"></div>
+          </section>
+
+          <section id="view-payments" hidden>
+            <div id="money-all">
+              <h1>Payments</h1>
+              <p class="hint">Money you took or gave back outside the site. Open a booking
+                to add to it.</p>
+              <dl id="money-totals" class="tiles"></dl>
+              <div id="money-filter" class="chips" role="group" aria-label="Show bookings">
+                <button type="button" data-money="due" aria-pressed="true">Balance due</button>
+                <button type="button" data-money="overdue" aria-pressed="false">Overdue</button>
+                <button type="button" data-money="paid" aria-pressed="false">Money held</button>
+                <button type="button" data-money="" aria-pressed="false">All</button>
+              </div>
+              <div class="panel"><div id="money-list" class="stacking"></div></div>
+            </div>
+
+            <div id="money-one" hidden>
+              <p><a href="#payments">Back to all payments</a></p>
+              <h1 id="money-title"></h1>
+              <p class="hint" id="money-about"></p>
+              <dl id="money-figures" class="tiles"></dl>
+              <p class="actions" id="money-links"></p>
+              <div class="money-layout">
+                <div class="panel">
+                  <h2>Money from the family</h2>
+                  <p class="error" id="err-strike" role="alert" hidden></p>
+                  <div id="money-entries"></div>
+                </div>
+                <div class="panel">
+                  <h2>Add an entry</h2>
+                  <form id="pay" novalidate>
+                    <div class="field">
+                      <label for="pay-kind">What happened</label>
+                      <select id="pay-kind">
+                        <option value="received">Money received</option>
+                        <option value="refund">Money refunded</option>
+                      </select>
+                    </div>
+                    <div class="field">
+                      <label for="pay-amount">Amount in whole rupees</label>
+                      <input id="pay-amount" type="number" inputmode="numeric" min="1" step="1"
+                             aria-describedby="err-pay">
+                    </div>
+                    <div class="field">
+                      <label for="pay-method">How</label>
+                      <select id="pay-method">
+                        <option value="upi">UPI</option>
+                        <option value="cash">Cash</option>
+                        <option value="bank">Bank transfer</option>
+                        <option value="card">Card</option>
+                        <option value="cheque">Cheque</option>
+                      </select>
+                    </div>
+                    <div class="field">
+                      <label for="pay-date">Date</label>
+                      <input id="pay-date" type="date">
+                    </div>
+                    <div class="field">
+                      <label for="pay-reference">Reference number (optional)</label>
+                      <input id="pay-reference" maxlength="100" autocomplete="off">
+                    </div>
+                    <p class="error" id="err-pay" role="alert" hidden></p>
+                    <p class="success" id="pay-done" role="status" hidden></p>
+                    <button type="submit" class="primary wide">Save entry</button>
+                  </form>
+                </div>
+              </div>
+              <div class="panel" id="share-box">
+                <h2>Share with vendors</h2>
+                <p class="hint small">A vendor's share is their price less your commission.
+                  Send the money yourself, then save it here.</p>
+                <p class="hint" id="share-about"></p>
+                <form id="share" novalidate>
+                  <div class="share-quick">
+                    <label for="share-percent">Share out this much of each vendor's share, %</label>
+                    <input id="share-percent" type="number" inputmode="decimal" min="0" max="100" step="0.1">
+                    <button type="button" id="share-fill" class="secondary">Work out amounts</button>
+                  </div>
+                  <div id="share-rows" class="stacking"></div>
+                  <div class="gst-fields">
+                    <div class="field">
+                      <label for="share-method">How you sent it</label>
+                      <select id="share-method">
+                        <option value="upi">UPI</option>
+                        <option value="bank">Bank transfer</option>
+                        <option value="cash">Cash</option>
+                        <option value="card">Card</option>
+                        <option value="cheque">Cheque</option>
+                      </select>
+                    </div>
+                    <div class="field">
+                      <label for="share-date">Date</label>
+                      <input id="share-date" type="date">
+                    </div>
+                    <div class="field">
+                      <label for="share-reference">Reference number (optional)</label>
+                      <input id="share-reference" maxlength="100" autocomplete="off">
+                    </div>
+                  </div>
+                  <p class="error" id="err-share" role="alert" hidden></p>
+                  <p class="success" id="share-done" role="status" hidden></p>
+                  <button type="submit" class="primary">Save payments to vendors</button>
+                </form>
+                <h3>Sent to vendors</h3>
+                <p class="error" id="err-payout" role="alert" hidden></p>
+                <div id="payout-entries"></div>
+              </div>
+            </div>
+          </section>
+
+          <section id="view-receipt" hidden>
+            <div class="actions no-print" id="receipt-actions">
+              <button type="button" id="receipt-print" class="primary" hidden>Print or save as PDF</button>
+              <button type="button" id="receipt-email" class="secondary" hidden>Email to vendor</button>
+              <a id="receipt-whatsapp" class="outline" target="_blank" rel="noopener noreferrer" hidden>Send on WhatsApp</a>
+              <a id="receipt-money" href="#payments">Back to this booking's money</a>
+            </div>
+            <p class="error no-print" id="err-receipt" role="alert" hidden></p>
+            <p class="success no-print" id="receipt-sent" role="status" hidden></p>
+            <article id="receipt-sheet" class="invoice-sheet"></article>
+          </section>
+
+          <section id="view-invoice" hidden>
+            <div class="panel no-print" id="gst-box" hidden>
+              <h2>GST on this invoice</h2>
+              <p class="hint small" id="gst-hint"></p>
+              <form id="gst" novalidate>
+                <div class="gst-fields">
+                  <div class="field">
+                    <label for="gst-rate">Rate, %</label>
+                    <input id="gst-rate" type="number" inputmode="decimal" min="0" max="40" step="0.01">
+                  </div>
+                  <div class="field">
+                    <label for="gst-mode">The price</label>
+                    <select id="gst-mode">
+                      <option value="extra">GST is added on top</option>
+                      <option value="included">GST is already included</option>
+                    </select>
+                  </div>
+                  <div class="field">
+                    <label for="gst-type">Type</label>
+                    <select id="gst-type">
+                      <option value="cgst_sgst">CGST + SGST (same state)</option>
+                      <option value="igst">IGST (another state)</option>
+                    </select>
+                  </div>
+                </div>
+                <p class="error" id="err-gst" role="alert" hidden></p>
+                <div class="actions">
+                  <button type="submit" class="primary" id="gst-apply">Add GST</button>
+                  <button type="button" class="secondary" id="gst-remove" hidden>Remove GST</button>
+                </div>
+              </form>
+            </div>
+            <div class="actions no-print" id="invoice-actions">
+              <button type="button" id="invoice-print" class="primary" hidden>Print or save as PDF</button>
+              <button type="button" id="invoice-email" class="secondary" hidden>Email to family</button>
+              <a id="invoice-money" href="#payments">Payments for this booking</a>
+            </div>
+            <p class="error no-print" id="err-invoice" role="alert" hidden></p>
+            <p class="success no-print" id="invoice-sent" role="status" hidden></p>
+            <article id="invoice-sheet" class="invoice-sheet"></article>
           </section>
 
           <section id="view-customers" hidden>
@@ -171,8 +491,48 @@
             <div class="panel"><div id="customers" class="stacking"></div></div>
           </section>
 
-          <section id="view-vendors" hidden>
-            <h1>Vendors</h1>
+          <section id="view-requests" hidden>
+            <h1>Customer requests</h1>
+            <p class="hint">Families may ask to see their details, correct them, withdraw
+              their agreement or have them erased, as the privacy notice tells them. Note
+              each request when it comes in, check it is really them by calling the number
+              on their booking, do what they asked, then mark it done.</p>
+            <div class="panel">
+              <h2>Note a request</h2>
+              <form id="request-form" novalidate>
+                <div class="gst-fields">
+                  <div class="field"><label for="request-name">Their name</label>
+                    <input id="request-name" maxlength="100" autocomplete="off"></div>
+                  <div class="field"><label for="request-phone">Phone</label>
+                    <input id="request-phone" type="tel" maxlength="20" autocomplete="off"></div>
+                  <div class="field"><label for="request-kind">They want to</label>
+                    <select id="request-kind">
+                      <option value="see">See their details</option>
+                      <option value="correct">Correct their details</option>
+                      <option value="withdraw">Withdraw their agreement</option>
+                      <option value="erase">Have their details erased</option>
+                    </select></div>
+                  <div class="field"><label for="request-received">Received on</label>
+                    <input id="request-received" type="date"></div>
+                </div>
+                <div class="field"><label for="request-details">What they said (optional)</label>
+                  <input id="request-details" maxlength="500"></div>
+                <p class="error" id="err-request" role="alert" hidden></p>
+                <p class="success" id="request-done" role="status" hidden></p>
+                <button type="submit" class="primary">Save request</button>
+              </form>
+            </div>
+            <div class="panel">
+              <h2>Requests</h2>
+              <p class="hint small">Open ones first. A done request is deleted a year after it
+                was answered.</p>
+              <p class="error" id="err-requests" role="alert" hidden></p>
+              <div id="request-list" class="booking-grid"></div>
+            </div>
+          </section>
+
+          <section id="view-applications" hidden>
+            <h1>Vendor applications</h1>
             <div class="panel" id="applications-panel">
               <h2>Waiting for your approval</h2>
               <p class="hint small">Vendors who registered themselves. Ring them first: families
@@ -181,9 +541,13 @@
               <p class="success" id="application-done" role="status" hidden></p>
               <div id="applications" class="booking-grid"></div>
             </div>
+          </section>
+
+          <section id="view-vendors" hidden>
+            <h1>Vendors</h1>
             <div class="vendor-layout">
               <div class="vendor-forms">
-                <div class="panel">
+                <div class="panel" data-needs="manager">
                   <h2>Add a vendor</h2>
                   <form id="add-vendor" novalidate>
                     <div class="field">
@@ -240,13 +604,29 @@
                 </div>
 
                 <div class="panel" id="manage">
-                  <h2>Change a vendor</h2>
+                  <h2 id="vendor-panel-title">Change a vendor</h2>
                   <div class="field">
                     <label for="vendor">Vendor</label>
                     <select id="vendor"></select>
                   </div>
 
-                  <form id="edit-vendor" novalidate hidden>
+                  <form id="edit-vendor" data-needs="manager" novalidate hidden>
+                    <div class="field">
+                      <label for="edit-name">Name</label>
+                      <input id="edit-name" maxlength="100">
+                    </div>
+                    <div class="field">
+                      <label for="edit-city">City they are based in</label>
+                      <select id="edit-city"></select>
+                    </div>
+                    <div class="field">
+                      <label for="edit-about">Description families see (empty to remove)</label>
+                      <textarea id="edit-about" maxlength="500" rows="3"></textarea>
+                    </div>
+                    <div class="field">
+                      <label for="edit-contact">Contact person (only you see it)</label>
+                      <input id="edit-contact" maxlength="100">
+                    </div>
                     <div class="field">
                       <label for="edit-price">Price in whole rupees</label>
                       <input id="edit-price" type="number" inputmode="numeric" min="1" step="1">
@@ -258,6 +638,10 @@
                     <div class="field">
                       <label for="edit-link">Portfolio link (empty to remove)</label>
                       <input id="edit-link" type="url" maxlength="500">
+                    </div>
+                    <div class="field">
+                      <label for="edit-drive">Google Drive link of their work (empty to remove)</label>
+                      <input id="edit-drive" type="url" maxlength="500" placeholder="https://drive.google.com/...">
                     </div>
                     <div class="field">
                       <label for="edit-phone">Phone (only you see it)</label>
@@ -274,10 +658,75 @@
                     <p class="error" id="err-edit" role="alert" hidden></p>
                     <p class="success" id="edit-saved" role="status" hidden></p>
                     <button type="submit" class="primary wide">Save changes</button>
-                    <p><button type="button" id="toggle-hidden" class="secondary"></button></p>
-                    <p class="hint small">Name, category and city cannot be changed. To replace
-                      a vendor, hide this one and add a new one.</p>
+                    <div class="actions">
+                      <button type="button" id="toggle-hidden" class="secondary"></button>
+                      <button type="button" id="delete-vendor" class="secondary">Delete vendor</button>
+                    </div>
+                    <p class="hint small">The category cannot be changed. Only a vendor nobody
+                      has booked can be deleted: hide the others.</p>
                   </form>
+
+                  <div id="work-box" data-needs="manager" hidden>
+                    <h2>Photos of their work</h2>
+                    <p class="hint small">Families see these on the vendor's page. Up to 6.</p>
+                    <ul id="work-list" class="work-thumbs"></ul>
+                    <form id="work-form" novalidate>
+                      <div class="field">
+                        <label for="work-file">Add a photo</label>
+                        <input id="work-file" type="file" accept="image/*">
+                      </div>
+                      <label class="agree"><input id="work-rights" type="checkbox">
+                        <span>The vendor sent this, it is their work, and the people in it agreed.</span></label>
+                      <p class="error" id="err-work" role="alert" hidden></p>
+                      <p class="success" id="work-done" role="status" hidden></p>
+                      <button type="submit" class="secondary">Upload photo</button>
+                    </form>
+                  </div>
+
+                  <div id="private-box" data-needs="manager" hidden>
+                    <h2>Payment details and agreement</h2>
+                    <p class="hint small">Only you and your managers see these.</p>
+                    <form id="vendor-private" novalidate>
+                      <div class="field"><label for="private-upi_id">UPI ID</label>
+                        <input id="private-upi_id" maxlength="100" autocomplete="off" spellcheck="false"></div>
+                      <div class="field"><label for="private-bank_holder">Name on the bank account</label>
+                        <input id="private-bank_holder" maxlength="100" autocomplete="off"></div>
+                      <div class="field"><label for="private-bank_account">Account number</label>
+                        <input id="private-bank_account" maxlength="30" inputmode="numeric" autocomplete="off"></div>
+                      <div class="field"><label for="private-bank_ifsc">IFSC code</label>
+                        <input id="private-bank_ifsc" maxlength="20" autocomplete="off" spellcheck="false"></div>
+                      <div class="field"><label for="private-pan">PAN</label>
+                        <input id="private-pan" maxlength="20" autocomplete="off" spellcheck="false"></div>
+                      <div class="field"><label for="private-agreement_date">Agreement signed on</label>
+                        <input id="private-agreement_date" type="date"></div>
+                      <div class="field"><label for="private-commission_percent">Their commission, % (empty for the usual rate)</label>
+                        <input id="private-commission_percent" type="number" inputmode="decimal" min="0" max="100" step="0.01"></div>
+                      <p class="error" id="err-private" role="alert" hidden></p>
+                      <p class="success" id="private-done" role="status" hidden></p>
+                      <button type="submit" class="primary wide">Save these details</button>
+                    </form>
+                    <h2>Their private page</h2>
+                    <p class="hint small" id="link-hint"></p>
+                    <div class="actions">
+                      <button type="button" id="link-make" class="secondary">Make a link</button>
+                      <button type="button" id="link-off" class="secondary" hidden>Turn the link off</button>
+                    </div>
+                    <p class="error" id="err-vendor-link" role="alert" hidden></p>
+                    <div id="vendor-link"></div>
+                  </div>
+
+                  <div id="extras-box" data-needs="manager" hidden>
+                    <h2>Extras families can add</h2>
+                    <p class="hint small">Each is charged on top of the price. Use 0 for
+                      a free choice.</p>
+                    <form id="extras" novalidate>
+                      <div id="extra-rows"></div>
+                      <p><button type="button" id="extra-add" class="secondary">Add an extra</button></p>
+                      <p class="error" id="err-extras" role="alert" hidden></p>
+                      <p class="success" id="extras-saved" role="status" hidden></p>
+                      <button type="submit" class="primary wide">Save extras</button>
+                    </form>
+                  </div>
 
                   <h2>Blocked dates</h2>
                   <p class="hint small">For the vendor chosen above.</p>
@@ -293,19 +742,254 @@
                 </div>
               </div>
 
-              <div class="panel vendor-all">
-                <h2>All vendors</h2>
-                <ul id="vendor-list" class="vendor-list"></ul>
+              <div class="vendor-all">
+                <div class="panel" id="statement-box" hidden>
+                  <h2 id="statement-title"></h2>
+                  <dl id="statement-totals" class="tiles"></dl>
+                  <div id="statement" class="stacking"></div>
+                </div>
+                <div class="panel">
+                  <h2>All vendors</h2>
+                  <div class="vendor-filter">
+                    <input id="vendor-find" type="search" maxlength="100" placeholder="Find by name or city"
+                           aria-label="Find a vendor by name or city" autocomplete="off">
+                    <select id="vendor-kind" aria-label="Show vendors of one category"></select>
+                  </div>
+                  <ul id="vendor-list" class="vendor-list"></ul>
+                </div>
               </div>
+            </div>
+          </section>
+
+          <section id="view-catalogue" hidden>
+            <h1>Packages and cities</h1>
+            <div class="panel">
+              <h2>Services</h2>
+              <p class="hint small">The services families can book, with how many vendors you
+                list for each. To offer a service in more places, add vendors for it under
+                Vendors.</p>
+              <div id="service-list" class="stacking"></div>
+            </div>
+
+            <div class="panel">
+              <h2>Packages</h2>
+              <p class="hint small">The ready-made sets families see on the home page. Saving
+                here replaces the built-in ones.</p>
+              <form id="packages-form" novalidate>
+                <div id="package-rows"></div>
+                <p class="error" id="err-packages" role="alert" hidden></p>
+                <p class="success" id="packages-done" role="status" hidden></p>
+                <div class="actions">
+                  <button type="button" id="package-add" class="secondary">Add a package</button>
+                  <button type="submit" class="primary">Save packages</button>
+                </div>
+              </form>
+            </div>
+
+            <div class="panel">
+              <h2>More cities</h2>
+              <p class="hint small">Added to Delhi NCR and Bijnor. A city appears for families
+                once a vendor there is listed.</p>
+              <ul id="city-list" class="lines"></ul>
+              <form id="city-form" class="link-row" novalidate>
+                <label for="city-new">New city</label>
+                <input id="city-new" maxlength="40">
+                <button type="submit" class="secondary">Add city</button>
+              </form>
+              <p class="error" id="err-cities" role="alert" hidden></p>
+              <p class="success" id="cities-done" role="status" hidden></p>
             </div>
           </section>
 
           <section id="view-reports" hidden>
             <h1>Reports</h1>
+            <div class="panel" id="vendor-report-panel">
+              <h2>How each vendor is doing</h2>
+              <p class="hint small">All bookings so far, by vendor. Value and commission count
+                confirmed and completed bookings only.</p>
+              <div id="vendor-report"></div>
+            </div>
             <div class="panel">
               <h2>Commission by wedding month</h2>
               <p class="hint small">Confirmed and completed bookings, by the month of the wedding.</p>
               <div id="commission"></div>
+            </div>
+            <div class="panel">
+              <h2>Money in and out by month</h2>
+              <p class="hint small">By the date each payment was made.</p>
+              <div id="report-cash" class="stacking"></div>
+            </div>
+            <div class="panel">
+              <h2>GST invoiced by month</h2>
+              <p class="hint small">Numbered invoices with GST, by invoice date. Check these
+                with your accountant before filing.</p>
+              <div id="report-gst" class="stacking"></div>
+            </div>
+            <div class="panel">
+              <h2>Spreadsheets</h2>
+              <p class="hint small">CSV files that open in Excel. They hold names and phone
+                numbers, so keep them safe and delete them when done.</p>
+              <div class="actions">
+                <button type="button" class="secondary" data-export="bookings">Bookings</button>
+                <button type="button" class="secondary" data-export="payments">Money from families</button>
+                <button type="button" class="secondary" data-export="payouts">Money to vendors</button>
+                <button type="button" class="secondary" data-export="gst">GST invoices</button>
+              </div>
+              <p class="error" id="err-export" role="alert" hidden></p>
+            </div>
+          </section>
+
+          <section id="view-settings" hidden>
+            <h1>Settings</h1>
+            <div class="panel">
+              <h2>Theme</h2>
+              <p class="hint small">Colours of the whole site, for families and for you. The
+                logo changes with them.</p>
+              <div id="themes" class="themes" role="group" aria-label="Theme"></div>
+              <p class="error" id="err-theme" role="alert" hidden></p>
+            </div>
+            <div class="panel">
+              <h2>GST details for invoices</h2>
+              <p class="hint small">Fill these in only if you are registered for GST. You then
+                choose on each invoice whether to add it. Ask your accountant to check an
+                invoice before you rely on it.</p>
+              <form id="gst-details" novalidate>
+                <div class="field">
+                  <label for="set-legal_name">Registered business name</label>
+                  <input id="set-legal_name" maxlength="120">
+                </div>
+                <div class="field">
+                  <label for="set-address">Registered address</label>
+                  <input id="set-address" maxlength="300">
+                </div>
+                <div class="gst-fields">
+                  <div class="field">
+                    <label for="set-gstin">GSTIN</label>
+                    <input id="set-gstin" maxlength="15" autocapitalize="characters" spellcheck="false">
+                  </div>
+                  <div class="field">
+                    <label for="set-sac">SAC code (optional)</label>
+                    <input id="set-sac" maxlength="8" inputmode="numeric">
+                  </div>
+                  <div class="field">
+                    <label for="set-rate">Usual rate, %</label>
+                    <input id="set-rate" type="number" inputmode="decimal" min="0" max="40" step="0.01">
+                  </div>
+                </div>
+                <div class="gst-fields">
+                  <div class="field">
+                    <label for="set-mode">Your prices usually</label>
+                    <select id="set-mode">
+                      <option value="extra">have GST added on top</option>
+                      <option value="included">already include GST</option>
+                    </select>
+                  </div>
+                  <div class="field">
+                    <label for="set-tax_type">Usual type</label>
+                    <select id="set-tax_type">
+                      <option value="cgst_sgst">CGST + SGST (same state)</option>
+                      <option value="igst">IGST (another state)</option>
+                    </select>
+                  </div>
+                </div>
+                <p class="error" id="err-details" role="alert" hidden></p>
+                <p class="success" id="details-saved" role="status" hidden></p>
+                <button type="submit" class="primary">Save details</button>
+              </form>
+            </div>
+
+            <div class="panel">
+              <h2>Usual commission</h2>
+              <p class="hint small">For new bookings and new vendor registrations. A vendor
+                can have their own rate under Vendors.</p>
+              <form id="rate-form" class="link-row" novalidate>
+                <label for="rate-usual">Percent</label>
+                <input id="rate-usual" type="number" inputmode="decimal" min="0" max="100" step="0.01">
+                <button type="submit" class="primary">Save rate</button>
+              </form>
+              <p class="error" id="err-rate" role="alert" hidden></p>
+              <p class="success" id="rate-done" role="status" hidden></p>
+            </div>
+
+            <div class="panel">
+              <h2>Website words and contact</h2>
+              <p class="hint small">Leave a box empty to keep what the page says now. The
+                phone and email appear at the foot of the home page.</p>
+              <form id="site-form" novalidate>
+                <div class="gst-fields">
+                  <div class="field"><label for="site-phone">Contact phone</label>
+                    <input id="site-phone" type="tel" maxlength="20"></div>
+                  <div class="field"><label for="site-email">Contact email</label>
+                    <input id="site-email" type="email" maxlength="254"></div>
+                </div>
+                <div class="field"><label for="site-headline">Banner headline</label>
+                  <input id="site-headline" maxlength="60"></div>
+                <div class="field"><label for="site-lead">Line under the headline</label>
+                  <input id="site-lead" maxlength="140"></div>
+                <div class="field"><label for="site-about">Line at the foot of the page</label>
+                  <input id="site-about" maxlength="160"></div>
+                <div class="field"><label for="site-offer">Offer or announcement (it does not change any price)</label>
+                  <input id="site-offer" maxlength="160"></div>
+                <div class="field"><label for="site-offer_until">Show the offer until (optional)</label>
+                  <input id="site-offer_until" type="date"></div>
+                <p class="error" id="err-site" role="alert" hidden></p>
+                <p class="success" id="site-done" role="status" hidden></p>
+                <button type="submit" class="primary">Save words</button>
+              </form>
+            </div>
+
+            <div class="panel">
+              <h2>Banner photos</h2>
+              <p class="hint small" id="photo-about"></p>
+              <ul id="photo-list" class="photo-list"></ul>
+              <form id="photo-form" novalidate>
+                <div class="field"><label for="photo-file">Add a wide, sharp photo (up to 6)</label>
+                  <input id="photo-file" type="file" accept="image/jpeg,image/png,image/webp"></div>
+                <label class="agree"><input type="checkbox" id="photo-rights">
+                  <span>I may use this photo on the website, and the people in it agree.</span></label>
+                <p class="error" id="err-photo" role="alert" hidden></p>
+                <p class="success" id="photo-done" role="status" hidden></p>
+                <button type="submit" class="primary">Upload photo</button>
+              </form>
+            </div>
+
+            <div class="panel">
+              <h2>Staff</h2>
+              <p class="hint small" id="staff-hint"></p>
+              <ul id="staff-list" class="lines"></ul>
+              <form id="staff-form" novalidate>
+                <div class="gst-fields">
+                  <div class="field"><label for="staff-name">Their name</label>
+                    <input id="staff-name" maxlength="60" autocomplete="off"></div>
+                  <div class="field"><label for="staff-username">Username</label>
+                    <input id="staff-username" maxlength="30" autocomplete="off" autocapitalize="none" spellcheck="false"></div>
+                  <div class="field"><label for="staff-password">Password, 12 or more characters</label>
+                    <input id="staff-password" type="password" maxlength="200" autocomplete="new-password"></div>
+                  <div class="field"><label for="staff-role">What they can do</label>
+                    <select id="staff-role">
+                      <option value="bookings">Bookings only</option>
+                      <option value="manager">Manager</option>
+                    </select></div>
+                </div>
+                <button type="submit" class="primary">Add staff member</button>
+              </form>
+              <p class="error" id="err-staff" role="alert" hidden></p>
+              <p class="success" id="staff-done" role="status" hidden></p>
+            </div>
+
+            <div class="panel">
+              <h2>Activity</h2>
+              <p class="hint small">The last 200 things done in this admin panel. Kept for a year.</p>
+              <div id="activity" class="stacking scroll-tall"></div>
+            </div>
+
+            <div class="panel">
+              <h2>Backup</h2>
+              <p class="hint small">A copy of the whole database. It holds names, phone numbers
+                and bank details, unencrypted: keep it private and delete it within 30 days,
+                as the privacy notice promises.</p>
+              <button type="button" id="backup" class="secondary">Download a backup</button>
+              <p class="error" id="err-backup" role="alert" hidden></p>
             </div>
           </section>
 
@@ -323,6 +1007,12 @@
 
   <script src="/static/common.js"></script>
   <script src="/static/admin-charts.js"></script>
+  <script src="/static/admin-money.js"></script>
+  <script src="/static/admin-share.js"></script>
+  <script src="/static/admin-office.js"></script>
+  <script src="/static/admin-site.js"></script>
+  <script src="/static/admin-requests.js"></script>
   <script src="/static/admin.js"></script>
+  <script src="/static/motion.js" defer></script>
 </body>
 </html>

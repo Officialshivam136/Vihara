@@ -181,12 +181,14 @@ limits them to 100 users and says they are not for real production.
 The city list is in `cities.py`: Delhi NCR (six main cities, then the other towns
 and districts of the region) plus Bijnor, which is outside the NCR and so is shown
 under "Beyond Delhi NCR". Each vendor has a base city and a list of
-cities served; a venue serves only the city it stands in.
+cities served; a venue serves only the city it stands in. The owner can add more
+cities under **Settings**; wording on the pages that names Delhi NCR and Bijnor
+does not change by itself.
 
 ### Packages
 
-The four packages on the home page (`static/packages.js`: services and budget) are
-filled from the vendors free in the chosen city on the chosen date: the cheapest
+The packages on the home page (edited under **Settings**; the five starting ones, up to Ultra Premium at 50 lakh,
+are in `content.py`) are filled from the vendors free in the chosen city on the chosen date: the cheapest
 for each service first, then better-rated ones while the budget allows. A service
 with nobody free is shown as such. **Use this package** puts the vendors in the
 bundle, where each can be changed.
@@ -222,8 +224,8 @@ confirmed and nothing is sent to it. Nothing is shown to families until you pres
 Applications nobody decides on are deleted after 90 days. Phone numbers and email
 addresses are shown only to you.
 
-Vendors have no login yet: you change their price, cities and blocked dates for
-them.
+Vendors have no password sign-in: you change their price, cities and blocked
+dates for them, and can give each a private page (see **Admin**).
 
 ### Pictures
 
@@ -242,7 +244,9 @@ License) turned into shapes, so no font is downloaded.
 
 The home banner's pictures take turns every six seconds (`static/hero.js` and
 `hero.css`), with a pause button and dots; they start paused for people who ask
-their device for less movement. To add one, put a `<picture>` in
+their device for less movement. Photos uploaded under **Settings** (up to six,
+kept in the database) replace the built-in ones. To add a built-in one, put a
+`<picture>` in
 `static/index.html` (a 2400×760 file for wide screens, 960×620 for phones) and
 credit it in `static/credits.html`. A gold light passes over the logo now and
 then (`header.css`).
@@ -266,6 +270,10 @@ API:
 - `GET /api/categories`
 - `GET /api/settings` (whether a phone check is on, and the commission rate)
 - `GET /api/cities`
+- `GET /api/site` (contact, banner words, offer, packages and banner photos)
+- `GET /api/vendors/{id}/reviews` (approved reviews; no names)
+- `GET /api/vendor/me` (a vendor's private page: `X-Vendor-Key` header)
+- `GET` and `POST /api/review` (a family's review: `X-Review-Key` header)
 - `POST /api/vendor-applications` (a vendor registering)
 - `POST /api/otp/send` and `POST /api/otp/verify` (only with a phone check)
 - `GET /api/vendors?city=&category=&max_price=&date=` (`city` means vendors who
@@ -288,6 +296,25 @@ API:
 - `GET /api/admin/vendors/{id}/blackouts` (needs the admin key)
 - `POST /api/admin/vendors/{id}/blackouts` (needs the admin key)
 - `DELETE /api/admin/vendors/{id}/blackouts/{date}` (needs the admin key)
+- `DELETE /api/admin/vendors/{id}`, only for a vendor never booked (needs the
+  admin key)
+- `POST /api/admin/bookings/{id}/payments` and `.../payments/{entry}/void` (needs
+  the admin key)
+- `POST /api/admin/bookings/{id}/payouts`, `.../payouts/{entry}/void` and
+  `.../payouts/{entry}/email` (needs the admin key)
+- `POST /api/admin/bookings/{id}/invoice`; `PUT` and `DELETE .../gst` (needs the
+  admin key)
+- `GET` and `PATCH /api/admin/settings` (needs the admin key)
+- `GET /api/admin/me` (who is signed in, and their role)
+- `POST /api/admin/bookings` and `PATCH /api/admin/bookings/{id}` add and change
+  a booking; `PUT .../schedule`, `.../follow-up`; `POST` and `DELETE .../notes`
+- `POST /api/admin/bookings/{id}/review-link`; `GET /api/admin/reviews`,
+  `PATCH /api/admin/reviews/{id}`
+- `POST` and `DELETE /api/admin/vendors/{id}/link`
+- `GET /api/admin/reports`, `/api/admin/export/{bookings|payments|payouts|gst}.csv`
+  and `/api/admin/backup`
+- `GET` and `PATCH /api/admin/content`; `POST` and `DELETE /api/admin/photos`
+- `GET`, `POST`, `PATCH`, `DELETE /api/admin/staff`; `GET /api/admin/activity`
 
 ### Try a booking (PowerShell)
 
@@ -319,6 +346,8 @@ Invoke-RestMethod "$base/bookings/$($booking.id)" | ConvertTo-Json -Depth 3
 - With email set up, `customer_email` is required: one plain address. Without, it
   is ignored.
 - `guests` is optional: a whole number from 1 to 100000.
+- An item may list `option_ids`: extras that vendor offers. Their prices are
+  added to the item's price.
 - `expected_total` is optional: the total the family saw. If prices have changed
   since, the booking is refused. The booking page always sends it.
 - `consent` must be `true`: the family agreed to the privacy notice at
@@ -355,10 +384,98 @@ hours, or until the tab closes. Without a login set up, the page asks for the
 The first screen is a dashboard: totals, a trend chart, services asked for,
 things waiting for you, recent bookings and top vendors, all worked out from your
 own data. You can also confirm, complete, cancel and reopen bookings, erase a
-family's details, look up customers, see commission by month, add, change and
-hide vendors, approve or reject vendors who registered, and block or unblock
-dates. The search box covers bookings,
+family's details, look up customers, see commission by month, add, change, hide
+and delete vendors, approve or reject vendors who registered, and block or
+unblock dates. The search box covers bookings,
 customers and vendors. The customer page does not link to admin.
+
+### Money, invoices and GST
+
+The site never moves money. You take it and send it yourself (UPI, bank, cash,
+card or cheque) and write it down under **Payments**.
+
+- Open a booking there to record what the family paid or what you refunded. A
+  mistake is struck out, not deleted. A request money has been taken for does
+  not lapse.
+- **Share with vendors** splits what has come in. A vendor's share is their price
+  less their part of your commission. **Work out amounts** fills in a percentage
+  of each share; you can change any figure. You cannot give out more than has
+  come in, or give a vendor more than their share.
+- Each payment to a vendor has a **Receipt** to print, email or send on WhatsApp.
+  It names the booking, not the family. **Vendors** shows one vendor's account
+  across all bookings.
+- **Invoice** shows a numbered invoice (a pro forma until confirmed) to print or
+  save as PDF, and to email.
+- GST is off until you save your registered name, address and GSTIN under
+  **Settings**. You then add or remove it on each invoice, on top of the price or
+  included in it. An invoice with GST is headed "Tax invoice". Have your
+  accountant check the format and your SAC code before relying on it.
+
+### Bookings by hand, changes and follow-up
+
+- **Add booking** saves one taken on the phone or in person, as pending. Ask the
+  family first and tick that they agreed. It does not lapse.
+- **Manage** on a booking changes the family's details, city, date, vendors,
+  extras and agreed prices. Only pending and confirmed bookings can be changed.
+  Money already recorded must still add up.
+- A discount comes out of your commission, so vendors' shares do not change. It
+  cannot be more than the commission.
+- **Payment plan**: up to 12 parts with due dates. It shows on the invoice;
+  overdue parts show on the dashboard with a ready WhatsApp message. Nothing is
+  sent by itself.
+- **Notes and follow-up**: private notes and a date to call back.
+
+### Vendors' details and pages, reviews
+
+- **Their work**: when registering, a vendor may add a link, a Google Drive link
+  (Google Drive or Google Photos only) and up to 6 photos, after ticking that
+  they may be shown. The browser shrinks each photo and drops its camera data.
+  Families see them on the vendor's card and page once you approve; rejected or
+  lapsed registrations have their photos deleted. Under **Vendors** you can add
+  or remove photos and change the Drive link.
+
+- Under **Vendors**, keep each one's UPI ID or bank account, PAN, agreement date
+  and own commission rate. They are stored unencrypted.
+- **Their private page** is a link showing that vendor their bookings and what
+  you have sent them, with nothing about the families. Anyone with the link can
+  open it; a new link ends the old one.
+- For a completed booking, **Make a review link** and send it to the family.
+  Reviews wait under **Reviews** until you show or hide them. Hide only abusive
+  or private text.
+
+### Reports and the website
+
+- **Bookings** can be narrowed by status, city and wedding month.
+- **Customer requests**: note a family asking to see, correct or erase their
+  details, find their bookings by phone number, and mark it done. A done request
+  is deleted a year later.
+- **Applications**: vendors who registered themselves, to approve or turn down.
+- **Packages and cities**: the services and how many vendors each has, the
+  packages on the home page, and more cities (owner only).
+- **Reports**: how each vendor is doing, commission by wedding month, money in
+  and out, GST by month, and CSV files for your accountant.
+- **Settings**: usual commission (new bookings only), contact phone and email,
+  banner words, an offer, banner photos, staff, and a backup to download. An
+  offer is only words: it changes no price.
+
+### Staff
+
+Needs the username and password sign-in. Add people under **Settings**.
+
+| Role | Can |
+| --- | --- |
+| Owner | everything |
+| Manager | everything except settings, staff, backups and the activity log |
+| Bookings only | add and change bookings (not prices), notes, status, blocked dates; sees no commission or payments |
+
+The server enforces this. Changing or removing someone signs them out. The
+activity log records who changed what and is kept for a year.
+
+### Extras and themes
+
+Under **Vendors**, give a vendor up to 12 extras with prices (0 for a free
+choice). Families tick them on the vendor page or at checkout. Under
+**Settings**, choose the accent colour of the whole site (rani pink, kesar, peacock, neelam or jamun).
 
 The key must be at least 16 characters; the server will not start with a shorter
 one. Ten wrong keys from one address lock it out for 15 minutes. To change the
@@ -398,9 +515,8 @@ Invoke-RestMethod "$base/admin/bookings/$id/status" -Headers $auth -Method Post 
 
 - `portfolio_url` is optional and must start with `http://` or `https://`. It
   shows as "View work" on the vendor's card.
-- A vendor's price, rating, cities served, phone, portfolio link and visibility
-  can be changed; name, category and base city cannot. Bookings keep the price
-  they were made at.
+- Everything about a vendor can be changed except their category. Bookings keep
+  the price they were made at.
 - A rating of 0 shows as "New on Vihara".
 - Family details can be erased only from a cancelled or completed booking, and an
   erased booking cannot be reopened or confirmed again.

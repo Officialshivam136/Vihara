@@ -48,6 +48,36 @@ async function api(path, options) {
   return body;
 }
 
+/* A photo made small enough to send: a JPEG whose longer side is at most longest
+   pixels and whose size is at most maxBytes. Drawn on a canvas, which also drops
+   what the camera stored in the file, such as where it was taken. */
+async function shrinkPicture(file, { longest = 1400, smallest = 800, maxBytes = 320 * 1024 } = {}) {
+  const picture = await createImageBitmap(file).catch(() => {
+    throw new Error("That file is not a picture this browser can read.");
+  });
+  const side = Math.max(picture.width, picture.height);
+  if (side < smallest) {
+    throw new Error(`Use a picture at least ${smallest} pixels across, so it is not blurry.`);
+  }
+  const scale = Math.min(1, longest / side);
+  const canvas = el("canvas", { width: String(Math.round(picture.width * scale)),
+    height: String(Math.round(picture.height * scale)) });
+  canvas.getContext("2d").drawImage(picture, 0, 0, canvas.width, canvas.height);
+  for (const quality of [0.85, 0.77, 0.7, 0.6, 0.5]) {
+    const data = canvas.toDataURL("image/jpeg", quality).split(",")[1];
+    if (data.length * 0.75 <= maxBytes) return { data, canvas };
+  }
+  throw new Error("That picture is too detailed to make small enough. Try another.");
+}
+
+// A small copy of a canvas, to show what was chosen.
+function thumbnail(canvas, width = 160) {
+  const small = el("canvas", { width: String(width),
+    height: String(Math.round((canvas.height * width) / canvas.width)), "aria-hidden": "true" });
+  small.getContext("2d").drawImage(canvas, 0, 0, small.width, small.height);
+  return small;
+}
+
 function showError(id, text) {
   const node = $(id);
   node.textContent = text;

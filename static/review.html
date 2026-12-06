@@ -1,0 +1,36 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex, nofollow">
+  <title>Rate your vendors | Vihara</title>
+  <script src="/static/mode.js"></script>
+  <link rel="stylesheet" href="/static/style.css">
+  <link rel="stylesheet" href="/static/portal.css">
+  <link rel="stylesheet" href="/theme.css">
+  <link rel="icon" href="/static/icons/app-192.png">
+</head>
+<body>
+  <header class="site"><a class="brand" href="/"><img src="/theme/logo.svg" alt="Vihara" width="163" height="40"></a>
+    <button type="button" id="install" class="back-home" hidden>Install</button></header>
+  <main class="reading">
+    <h1>Rate your vendors</h1>
+    <p class="hint" id="about"></p>
+    <p class="error" id="err-page" role="alert" hidden></p>
+    <p class="success" id="thanks" role="status" hidden></p>
+    <form id="review-form" novalidate hidden>
+      <div id="items"></div>
+      <label class="agree"><input type="checkbox" id="consent">
+        <span>Show my stars and words on Vihara with the city and month of the wedding,
+          never my name. <a href="/privacy">Privacy notice</a></span></label>
+      <p class="error" id="err-review" role="alert" hidden></p>
+      <button type="submit" class="primary wide">Send review</button>
+    </form>
+    <noscript><p class="banner">This page needs JavaScript.</p></noscript>
+  </main>
+  <script src="/static/common.js"></script>
+  <script src="/static/review.js"></script>
+  <script src="/static/motion.js" defer></script>
+</body>
+</html>

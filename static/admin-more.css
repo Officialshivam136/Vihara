@@ -1,0 +1,70 @@
+/* Admin: staff roles, adding and managing a booking, payment plans, reviews and
+   the website settings. */
+
+/* What a role may not use is not shown. The server refuses it as well. */
+body[data-role="bookings"] [data-needs] { display: none !important; }
+body[data-role="manager"] [data-needs="owner"] { display: none !important; }
+
+.row-actions { display: flex; flex-wrap: wrap; gap: 8px; }
+.i-sparkle { --icon: url("art/icon-sparkle.svg"); } /* the Reviews tab */
+.i-shield { --icon: url("art/icon-shield.svg"); } /* Customer requests */
+.i-bundle { --icon: url("art/icon-bundle.svg"); } /* Packages and cities */
+
+/* city and month filters above the bookings */
+.booking-filters { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 8px 16px; margin: 12px 0 4px; }
+.booking-filters .field { margin: 0; min-width: 160px; }
+.booking-filters select { width: 100%; }
+.booking-filters .link { min-height: 40px; }
+#filter-about:empty { display: none; }
+#request-list .booking input { width: 100%; margin-top: 8px; }
+
+/* choosing services */
+.picker { margin-bottom: 12px; }
+.pick-row { display: grid; grid-template-columns: minmax(0, 1fr); gap: 8px; padding: 10px 0; border-top: 1px solid var(--line); }
+.pick-row[hidden] { display: none; }
+.pick-row > label span { display: block; margin-bottom: 4px; font-weight: 600; }
+.pick-row select { width: 100%; }
+.pick-row > input { width: 100%; }
+.pick-extras { display: flex; flex-wrap: wrap; gap: 4px 16px; grid-column: 1 / -1; }
+.pick-extras:empty { display: none; }
+.pick-extras label { display: flex; align-items: center; gap: 6px; min-height: 32px; font-size: 0.9rem; }
+
+/* payment plan */
+.plan-row { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 8px; padding: 8px 0; border-top: 1px solid var(--line); }
+.plan-row input { min-width: 0; width: 100%; }
+.plan-row .plan-label { grid-column: 1 / -1; }
+.plan-row button.link { grid-column: 1 / -1; justify-self: start; }
+.overdue { color: var(--error); font-weight: 700; }
+
+.link-row { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: 8px 0; }
+.link-row label { margin: 0; }
+.link-row input { flex: 1 1 160px; min-width: 0; width: auto; }
+#rate-form input, #follow-up input { flex: 0 1 200px; }
+
+#view-manage textarea { width: 100%; }
+#view-manage .lines li button.link { grid-column: 2; justify-self: end; }
+
+/* reviews */
+.stars { color: var(--gold-light); letter-spacing: 2px; font: 1rem system-ui, sans-serif; }
+.review p { overflow-wrap: anywhere; }
+
+/* website settings */
+.pay-to { display: block; color: var(--muted); font-size: 0.82rem; overflow-wrap: anywhere; }
+.photo-list { display: flex; flex-wrap: wrap; gap: 12px; list-style: none; margin: 0 0 12px; padding: 0; }
+.photo-list img { display: block; width: 160px; height: 90px; object-fit: cover; border-radius: 8px; }
+.pack-edit { min-width: 0; margin: 0 0 16px; padding: 12px; border: 1px solid var(--line); border-radius: 12px; }
+.pack-edit legend { padding: 0 4px; font-weight: 700; }
+.pack-edit input, .pack-edit select { width: 100%; }
+.pack-edit .city-grid input { width: auto; }
+.scroll-tall { max-height: 360px; overflow: auto; }
+
+@media (min-width: 640px) {
+  .pick-row { grid-template-columns: minmax(0, 1fr) 140px 170px; align-items: end; }
+  .plan-row { grid-template-columns: minmax(0, 1fr) 160px 140px auto; align-items: center; }
+  .plan-row .plan-label, .plan-row button.link { grid-column: auto; }
+}
+
+/* Without the revenue figure there are four, not five. */
+@media (min-width: 1200px) {
+  body[data-role="bookings"] .stats { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+}

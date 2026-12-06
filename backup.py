@@ -16,6 +16,7 @@ from pathlib import Path
 from bson import json_util
 
 import db as database
+import exports
 import housekeeping
 from app import BACKUP_DAYS
 from config import data_home, load_env_file, whole_number
@@ -24,9 +25,7 @@ from config import data_home, load_env_file, whole_number
 def backup(db, folder):
     folder.mkdir(parents=True, exist_ok=True)
     path = folder / f"{db.name}-{datetime.now():%Y%m%d-%H%M%S}.json.gz"
-    data = {name: list(db[name].find()) for name in database.VALIDATORS}
-    with gzip.open(path, "wt", encoding="utf-8") as file:
-        file.write(json_util.dumps(data, json_options=json_util.CANONICAL_JSON_OPTIONS))
+    path.write_bytes(exports.dump(db))
     return path
 
 

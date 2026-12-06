@@ -1,35 +1,38 @@
 /* Wedding packages: a set of services and a budget. The vendors are picked from
    those really free on the family's date, so a package is never an empty promise.
+   Also what else can be changed from the admin page: words, contact and offer.
    Loaded before app.js, whose state and helpers are used once the page runs. */
 "use strict";
 
-const PACKAGES = [
-  {
-    key: "intimate", name: "Intimate Wedding", about: "For close family and friends",
-    budget: 400000, picture: "package-intimate",
-    services: ["photographer", "caterer", "decorator", "makeup"],
-  },
-  {
-    key: "classic", name: "Classic Wedding", about: "The full ceremony, with a venue",
-    budget: 800000, picture: "package-classic",
-    services: ["venue", "photographer", "caterer", "decorator", "makeup", "mehendi", "invites"],
-  },
-  {
-    key: "premium", name: "Premium Wedding", about: "A bigger celebration, with music",
-    budget: 1500000, picture: "package-premium",
-    services: ["venue", "photographer", "caterer", "decorator", "makeup", "mehendi", "invites",
-      "entertainment"],
-  },
-  {
-    key: "royal", name: "Royal Wedding", about: "Every service, and a honeymoon",
-    budget: 2500000, picture: "package-royal",
-    services: ["venue", "photographer", "caterer", "decorator", "makeup", "mehendi", "invites",
-      "entertainment", "honeymoon"],
-  },
-];
+const PACKAGES = []; // filled from the server by showSite
+// Asked for once; hero.js uses it too. Without it the page keeps its own words.
+const siteDetails = api("/api/site").catch(() => ({}));
+
+function showSite(site) {
+  PACKAGES.splice(0, PACKAGES.length, ...(site.packages || []));
+  $("packages").hidden = !PACKAGES.length;
+  if (site.headline) {
+    const headline = document.querySelector(".hero h1");
+    headline.textContent = site.headline;
+    headline.classList.add("own-words"); // wraps before it reaches the picture
+  }
+  if (site.lead) document.querySelector(".hero-lead").textContent = site.lead;
+  if (site.about) document.querySelector(".foot-about").textContent = site.about;
+  if (site.offer) {
+    $("offer").textContent = site.offer
+      + (site.offer_until ? ` (until ${niceDate(site.offer_until)})` : "");
+    $("offer").hidden = false;
+  }
+  const contact = [
+    ...(site.phone ? [el("a", { href: `tel:${site.phone.replace(/[^0-9+]/g, "")}` }, site.phone)] : []),
+    ...(site.email ? [el("a", { href: `mailto:${site.email}` }, site.email)] : []),
+  ];
+  $("foot-contact").replaceChildren(...contact);
+  $("foot-contact").hidden = !contact.length;
+}
 
 const packageNamed = (key) => PACKAGES.find((pack) => pack.key === key);
-const inLakh = (amount) => `₹${amount / 100000} Lakh`;
+const inLakh = (amount) => `₹${Number((amount / 100000).toFixed(2))} Lakh`;
 
 function drawPackageCards() {
   $("package-list").replaceChildren(...PACKAGES.map((pack) => el("li", {},
@@ -73,13 +76,14 @@ function fitPackage(pack) {
 
 function packageRow(category, vendor, note) {
   return el("li", { "data-service": category, class: vendor ? "" : "missing" },
-    el("img", { src: pictureFor(category), alt: "" }),
+    el("img", { src: vendor ? photoOf(category, vendor) : pictureFor(category), alt: "" }),
     el("span", { class: "what" },
       el("strong", {}, service(category).label),
       el("span", {}, vendor ? vendor.name : note)),
     el("span", { class: "amount" }, vendor ? rupees.format(vendor.price) : ""),
     vendor
-      ? el("a", { class: "edit", href: `#/vendor/${vendor.id}` }, "View")
+      ? el("a", { class: "edit", href: `#/vendor/${vendor.id}${hasWork(vendor) ? "/work" : ""}` },
+        hasWork(vendor) ? "See work" : "View")
       : el("span", { class: "edit" }));
 }
 
@@ -96,6 +100,7 @@ function drawPackage() {
   use.disabled = !count;
   use.addEventListener("click", () => {
     state.selected = { ...fit.picks };
+    state.extras = {};
     state.budget = pack.budget;
     $("budget").value = String(pack.budget);
     $("notice").hidden = true;

@@ -3,11 +3,21 @@
    who ask their device for less movement. */
 "use strict";
 
-(() => {
+(async () => {
   const SECONDS = 6;
   const hero = document.querySelector(".hero");
+  // Photos uploaded in the admin page take the place of the built-in ones.
+  const own = (await siteDetails).photos || [];
+  if (own.length) {
+    hero.classList.add("own-photos"); // how light they are is not known
+    hero.querySelector(".hero-pictures").replaceChildren(...own.map((url, index) =>
+      el("picture", { class: index ? "own" : "own on" },
+        el("img", { [index ? "data-src" : "src"]: url, alt: "" }))));
+  }
   const pictures = [...hero.querySelectorAll(".hero-pictures picture")];
   const controls = hero.querySelector(".hero-controls");
+
+  if (pictures.length < 2) return; // nothing to take turns with
 
   let current = 0;
   let wanted = 0; // the latest asked for, so a slow download cannot overtake it

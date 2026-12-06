@@ -49,12 +49,32 @@ VALIDATORS = {
                 "phone": _TEXT,
                 "email": _TEXT,
                 "price": _RUPEES,
+                # Extras a family can add, each with its own price.
+                "options": {
+                    "bsonType": "array",
+                    "items": {
+                        "bsonType": "object",
+                        "required": ["id", "name", "price"],
+                        "properties": {"id": _TEXT, "name": _TEXT, "price": _RUPEES},
+                    },
+                },
+                # Private: how to pay them, their agreement and their own rate.
+                "commission_percent": {"bsonType": ["double", "int", "long"]},
+                "upi_id": _TEXT,
+                "bank_holder": _TEXT,
+                "bank_account": _TEXT,
+                "bank_ifsc": _TEXT,
+                "pan": _TEXT,
+                "agreement_date": _DATE,
+                "portal_key": _TEXT,  # fingerprint of the key in their private link
                 "rating": {
                     "bsonType": ["double", "int", "long"],
                     "minimum": 0,
                     "maximum": 5,
                 },
                 "portfolio_url": {"bsonType": "string", "pattern": r"^https?://\S+$"},
+                "drive_url": {"bsonType": "string", "pattern": r"^https://\S+$"},
+                "work_photos": {"bsonType": "array", "maxItems": 6, "items": _TEXT},  # work.py
                 "hidden": {"bsonType": "bool"},  # no longer offered to families
                 "is_sample": {"bsonType": "bool"},
             },
@@ -75,6 +95,8 @@ VALIDATORS = {
                 "contact_name": _TEXT,
                 "phone": _TEXT,
                 "email": _TEXT,  # asked of everyone registering since 2026-12-05
+                "drive_url": {"bsonType": "string", "pattern": r"^https://\S+$"},
+                "work_photos": {"bsonType": "array", "maxItems": 6, "items": _TEXT},
                 "phone_key": _TEXT,
                 "consent_at": {"bsonType": "date"},
                 "created_at": {"bsonType": "date"},
@@ -88,6 +110,94 @@ VALIDATORS = {
             "properties": {
                 "vendor_id": {"bsonType": "objectId"},
                 "blocked_date": _DATE,
+            },
+        }
+    },
+    # One document, _id "site": what the founder set in the admin page.
+    "settings": {
+        "$jsonSchema": {
+            "bsonType": "object",
+            "properties": {
+                "theme": _TEXT,
+                "invoice": {"bsonType": "object"},
+                "site": {"bsonType": "object"},
+                "packages": {"bsonType": "array"},
+                "cities": {"bsonType": "array", "items": _TEXT},
+                "commission_percent": {"bsonType": ["double", "int", "long"]},
+            },
+        }
+    },
+    "photos": {
+        "$jsonSchema": {
+            "bsonType": "object",
+            "required": ["data", "created_at"],
+            "properties": {"data": {"bsonType": "binData"}, "created_at": {"bsonType": "date"}},
+        }
+    },
+    # Photos of a vendor's own work (work.py): an application's until approved.
+    "work_photos": {
+        "$jsonSchema": {
+            "bsonType": "object",
+            "required": ["data", "created_at"],
+            "properties": {
+                "_id": _TEXT,
+                "data": {"bsonType": "binData"},
+                "created_at": {"bsonType": "date"},
+                "application_id": {"bsonType": "objectId"},
+                "vendor_id": {"bsonType": "objectId"},
+            },
+        }
+    },
+    # A family asking to see, correct or erase their details (requests_log.py).
+    "privacy_requests": {
+        "$jsonSchema": {
+            "bsonType": "object",
+            "required": ["name", "phone", "kind", "received", "status", "created_at"],
+            "properties": {
+                "name": _TEXT,
+                "phone": _TEXT,
+                "kind": {"enum": ["see", "correct", "withdraw", "erase"]},
+                "details": _TEXT,
+                "received": _DATE,
+                "status": {"enum": ["open", "done"]},
+                "answer": _TEXT,
+                "created_at": {"bsonType": "date"},
+                "done_at": {"bsonType": "date"},
+            },
+        }
+    },
+    "staff": {
+        "$jsonSchema": {
+            "bsonType": "object",
+            "required": ["username", "name", "role", "password_hash", "active", "version"],
+            "properties": {
+                "username": _TEXT,
+                "name": _TEXT,
+                "role": {"enum": ["manager", "bookings"]},
+                "password_hash": _TEXT,
+                "active": {"bsonType": "bool"},
+                "version": {"bsonType": ["int", "long"]},
+            },
+        }
+    },
+    "activity": {
+        "$jsonSchema": {
+            "bsonType": "object",
+            "required": ["at", "who", "role", "what"],
+            "properties": {"at": {"bsonType": "date"}, "who": _TEXT, "what": _TEXT},
+        }
+    },
+    "reviews": {
+        "$jsonSchema": {
+            "bsonType": "object",
+            "required": ["booking_id", "vendor_id", "stars", "status", "created_at"],
+            "properties": {
+                "booking_id": _TEXT,
+                "vendor_id": {"bsonType": "objectId"},
+                "stars": {"bsonType": ["int", "long"], "minimum": 1, "maximum": 5},
+                "comment": _TEXT,
+                "status": {"enum": ["waiting", "shown", "hidden"]},
+                "created_at": {"bsonType": "date"},
             },
         }
     },
@@ -119,9 +229,26 @@ VALIDATORS = {
                 "event_date": _DATE,
                 "status": {"enum": list(BOOKING_STATUSES)},
                 "active": {"bsonType": "bool"},
-                "total": _RUPEES,
-                "commission": _RUPEES,
+                "total": _RUPEES,  # what the family pays, after any discount
+                "commission": _RUPEES,  # what you keep, after any discount
+                "discount": _RUPEES,
                 "created_at": {"bsonType": "date"},
+                "edited_at": {"bsonType": "date"},
+                "added_by_admin": {"bsonType": "bool"},
+                "follow_up": _DATE,
+                "notes": {
+                    "bsonType": "array",
+                    "items": {"bsonType": "object", "required": ["id", "text", "by", "at"]},
+                },
+                "schedule": {  # when the family is to pay what
+                    "bsonType": "array",
+                    "items": {
+                        "bsonType": "object",
+                        "required": ["label", "due_date", "amount"],
+                        "properties": {"label": _TEXT, "due_date": _DATE, "amount": _RUPEES},
+                    },
+                },
+                "review_key": _TEXT,
                 "phone_key": _TEXT,  # last ten digits, to limit repeat requests
                 "phone_verified": {"bsonType": "bool"},  # entered an SMS code
                 "guests": {"bsonType": ["int", "long"], "minimum": 1},
@@ -130,6 +257,63 @@ VALIDATORS = {
                 "consent_at": {"bsonType": "date"},
                 "notice_version": _TEXT,
                 "erased_at": {"bsonType": "date"},
+                # Money taken outside the site and written down by the founder.
+                "paid": _RUPEES,  # received less refunded
+                "payments": {
+                    "bsonType": "array",
+                    "items": {
+                        "bsonType": "object",
+                        "required": ["id", "kind", "amount", "method", "date", "recorded_at"],
+                        "properties": {
+                            "id": _TEXT,
+                            "kind": {"enum": ["received", "refund"]},
+                            "amount": _RUPEES,
+                            "method": {"enum": ["upi", "cash", "bank", "card", "cheque"]},
+                            "date": _DATE,
+                            "reference": _TEXT,
+                            "recorded_at": {"bsonType": "date"},
+                            "voided_at": {"bsonType": "date"},
+                        },
+                    },
+                },
+                "invoice_seq": {"bsonType": ["int", "long"], "minimum": 1},
+                "invoiced_at": {"bsonType": "date"},
+                # GST on the invoice, with the founder's details as they were then.
+                "gst": {
+                    "bsonType": "object",
+                    "required": ["rate", "mode", "tax_type", "added", "gstin",
+                                 "legal_name", "address"],
+                    "properties": {
+                        "rate": {"bsonType": ["double", "int", "long"], "minimum": 0},
+                        "mode": {"enum": ["extra", "included"]},
+                        "tax_type": {"enum": ["cgst_sgst", "igst"]},
+                        "added": _RUPEES,  # on top of the total
+                        "gstin": _TEXT,
+                        "legal_name": _TEXT,
+                        "address": _TEXT,
+                        "sac": _TEXT,
+                    },
+                },
+                "paid_out": _RUPEES,  # passed on to vendors
+                "payouts": {
+                    "bsonType": "array",
+                    "items": {
+                        "bsonType": "object",
+                        "required": ["id", "vendor_id", "amount", "method", "date",
+                                     "recorded_at"],
+                        "properties": {
+                            "id": _TEXT,
+                            "vendor_id": {"bsonType": "objectId"},
+                            "amount": _RUPEES,
+                            "method": {"enum": ["upi", "cash", "bank", "card", "cheque"]},
+                            "date": _DATE,
+                            "reference": _TEXT,
+                            "recorded_at": {"bsonType": "date"},
+                            "voided_at": {"bsonType": "date"},
+                            "emailed_at": {"bsonType": "date"},
+                        },
+                    },
+                },
                 "items": {
                     "bsonType": "array",
                     "minItems": 1,
@@ -139,7 +323,18 @@ VALIDATORS = {
                         "properties": {
                             "vendor_id": {"bsonType": "objectId"},
                             "service_date": _DATE,
-                            "price": _RUPEES,
+                            "price": _RUPEES,  # with any extras
+                            "rate": {"bsonType": ["double", "int", "long"]},  # commission %
+                            "cut": _RUPEES,  # the commission on this item
+                            "options": {  # the extras, as they were when booked
+                                "bsonType": "array",
+                                "items": {
+                                    "bsonType": "object",
+                                    "required": ["id", "name", "price"],
+                                    "properties": {"id": _TEXT, "name": _TEXT,
+                                                   "price": _RUPEES},
+                                },
+                            },
                         },
                     },
                 },
@@ -193,6 +388,13 @@ def init_db(db):
     db.bookings.create_index([("status", ASCENDING), ("expires_at", ASCENDING)])
     db.bookings.create_index("event_date")
     db.bookings.create_index("phone_key", sparse=True)
+    db.bookings.create_index("invoice_seq", unique=True, sparse=True)
+    db.bookings.create_index("review_key", sparse=True)
+    db.vendors.create_index("portal_key", sparse=True)
+    db.staff.create_index("username", unique=True)
+    db.activity.create_index("at", expireAfterSeconds=365 * 86400)
+    db.reviews.create_index([("booking_id", ASCENDING), ("vendor_id", ASCENDING)], unique=True)
+    db.reviews.create_index([("vendor_id", ASCENDING), ("status", ASCENDING)])
 
 
 def load_vendors(db, path=SEED_FILE):

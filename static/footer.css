@@ -1,13 +1,13 @@
 /* The footer on the family pages: short, with the links close together.
    Mobile first: one stack. Wide screens put it all in one row. */
 .site-foot {
-  --foot-text: #f3dfe2;
-  --foot-gold: #f0d29a;
+  --foot-text: var(--ink);
+  --foot-gold: var(--accent-strong); /* headings and hover */
   padding: 24px 0 14px;
   font-size: 0.9rem;
   color: var(--foot-text);
-  background: radial-gradient(120% 90% at 12% 0%, #4d0f27, transparent 70%), #2c0614;
-  border-top: 3px solid #d7a752;
+  background: var(--accent-soft);
+  border-top: 3px solid var(--accent);
 }
 .foot-top { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
 .foot-intro, .foot-services { grid-column: 1 / -1; }
@@ -15,6 +15,9 @@
 .foot-brand { margin: 0; }
 .foot-brand img { display: block; width: auto; height: 38px; max-width: 100%; }
 .foot-about { max-width: 30ch; margin: 8px 0 0; line-height: 1.45; opacity: 0.85; }
+.foot-contact { display: flex; flex-direction: column; align-items: flex-start; gap: 4px; margin: 8px 0 0; overflow-wrap: anywhere; }
+.foot-contact[hidden] { display: none; }
+.foot-contact a { color: inherit; }
 
 .site-foot h2 { margin: 0 0 4px; font-size: 0.98rem; color: var(--foot-gold); }
 .site-foot ul { margin: 0; padding: 0; list-style: none; }
@@ -23,7 +26,7 @@
 .site-foot a:hover { color: var(--foot-gold); text-decoration: underline; text-underline-offset: 4px; }
 .site-foot a:focus-visible { outline: 2px solid var(--foot-gold); outline-offset: 2px; }
 
-.foot-end { margin: 14px 0 0; padding-top: 10px; font-size: 0.8rem; text-align: center; opacity: 0.75; border-top: 1px solid rgb(240 210 154 / 25%); }
+.foot-end { margin: 14px 0 0; padding-top: 10px; font-size: 0.8rem; text-align: center; opacity: 0.75; border-top: 1px solid rgb(var(--shade) / 15%); }
 
 @media (min-width: 900px) {
   .site-foot { padding-top: 28px; }

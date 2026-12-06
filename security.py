@@ -266,6 +266,10 @@ class AdminLogin:
         # Checked even for a wrong name, so the time taken tells nothing.
         return check_password_hash(self.password_hash, secret.decode()) and right_name
 
+    def derived(self, purpose):
+        """A secret for another use, which changes when this one does."""
+        return hmac.new(self._secret, purpose.encode(), hashlib.sha256).digest()
+
     def _sign(self, expires):
         return hmac.new(self._secret, str(expires).encode(), hashlib.sha256).hexdigest()
 

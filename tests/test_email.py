@@ -437,3 +437,28 @@ def test_setup_can_switch_email_off(setup_run):
     set_email.main(["--env", str(env), "--off"])
     assert env.read_bytes() == b"MONGODB_DB=kept\r\nEMAIL_PROVIDER=off\r\n"
     assert len(sent) == 1
+
+
+def test_the_emailed_invoice_has_a_number_extras_and_the_balance(client, db, photo, outbox):
+    reply = client.patch(f"/api/admin/vendors/{photo}", headers=AUTH,
+                         json={"options": [{"name": "Drone filming", "price": 15000}]})
+    extra = reply.get_json()["options"][0]["id"]
+    booking = booked(client, photo, items=[{"vendor_id": photo, "option_ids": [extra]}])
+    for body in parts(outbox.messages[0]):
+        assert "VH-" not in body and "Balance due" not in body
+    set_status(client, booking["id"], "confirmed")
+    for body in parts(outbox.messages[1]):
+        assert "Invoice" in body and "VH-00001" in body
+        assert "Drone filming" in body
+        assert "₹60,000" in body and "₹15,000" in body and "₹75,000" in body
+        assert "Balance due" not in body  # nothing has been taken yet
+    paid = client.post(f"/api/admin/bookings/{booking['id']}/payments", headers=AUTH, json={
+        "amount": 25000, "method": "bank", "date": in_days(0), "reference": "NEFT 99"})
+    assert paid.status_code == 201
+    resend(client, booking["id"])
+    for body in parts(outbox.messages[2]):
+        assert "VH-00001" in body
+        assert "Bank transfer" in body and "₹25,000" in body
+        assert "Balance due" in body and "₹50,000" in body
+        assert "pay the balance" in body
+        assert "NEFT 99" not in body

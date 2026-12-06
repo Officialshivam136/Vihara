@@ -89,6 +89,7 @@ const state = {
   directory: [],    // every vendor, whatever the date
   vendors: {},      // category -> vendors free on the relevant date
   selected: {},     // category -> vendor
+  extras: {},       // vendor id -> ids of the extras ticked
   city: "",
   date: "",
   honeymoonDate: "",
@@ -125,6 +126,8 @@ function explain(message) {
     [/^code /, "code"],
     [/^phone_token/, "general", "Please check your phone number with a new code."],
     [/^(.+) is no longer taking bookings$/, "vendor"],
+    [/^(.+) no longer offers an extra you chose$/, "vendor",
+      "One of the extras you chose is no longer offered. Please check your bundle and send it again."],
     [/service_date/, "honeymoon"],
     [/^event_date/, "event_date"],
     [/^city/, "city"],
@@ -146,7 +149,7 @@ function explain(message) {
     .replace(/[a-z]+_[a-z]+/g, (word) => labels[word] || word)
     .replace(/\d{4}-\d{2}-\d{2}/g, (iso) => niceDate(iso));
   // A message that opens with a vendor's name keeps the name as typed.
-  if (!/ (is not available on|does not operate in|is no longer taking) /.test(message)) {
+  if (!/ (is not available on|does not operate in|is no longer taking|no longer offers) /.test(message)) {
     text = text.charAt(0).toUpperCase() + text.slice(1);
   }
 
@@ -220,6 +223,7 @@ async function start() {
   state.minRating = Number(document.querySelector("#min-rating input:checked").value);
   state.sort = $("sort").value;
   state.words = $("find-name").value.trim().toLowerCase();
+  showSite(await siteDetails);
   drawMenu();
   drawPackageCards();
   showPrice();
@@ -360,6 +364,37 @@ const workLink = (vendor, text) => el("a", {
   rel: "noopener noreferrer",
   "aria-label": `View work by ${vendor.name} (opens in a new tab)`,
 }, text);
+// Photos of their own work, which the vendor shared with us.
+const ownPhotos = (vendor) => vendor?.work_photos || [];
+const hasWork = (vendor) => ownPhotos(vendor).length > 0 || Boolean(vendor?.drive_url);
+const photoOf = (category, vendor) => ownPhotos(vendor)[0] || pictureFor(category, vendor?.id);
+const workWords = (vendor) => (ownPhotos(vendor).length
+  ? `See ${ownPhotos(vendor).length} ${ownPhotos(vendor).length === 1 ? "photo" : "photos"} of their work`
+  : "See their work");
+const outLink = (href, text, label) => el("a", {
+  href, class: "outline", target: "_blank", rel: "noopener noreferrer nofollow", "aria-label": label,
+}, text);
+
+function workSection(vendor) {
+  const photos = ownPhotos(vendor);
+  const links = [
+    ...(vendor.drive_url ? [outLink(vendor.drive_url, "Open their Google Drive ↗",
+      `Open the Google Drive of ${vendor.name} (opens in a new tab)`)] : []),
+    ...(webLink(vendor) ? [outLink(vendor.portfolio_url, "More of their work ↗",
+      `More work by ${vendor.name} (opens in a new tab)`)] : []),
+  ];
+  if (!photos.length && !links.length) return [];
+  return [el("section", { class: "panel work-panel", id: "their-work" },
+    el("h2", {}, "Their work"),
+    el("p", { class: "hint small" }, "Photos and links the vendor shared with us, so you can "
+      + "judge the quality you get for the price."),
+    ...(photos.length ? [el("ul", { class: "work-grid" }, ...photos.map((url, place) => el("li", {},
+      el("a", { href: url, target: "_blank", rel: "noopener" },
+        el("img", { src: url, alt: `Work by ${vendor.name}, photo ${place + 1} of ${photos.length}`,
+          loading: "lazy" })))))] : []),
+    ...(links.length ? [el("div", { class: "actions" }, ...links)] : []))];
+}
+
 // A rating of 0 means nobody has rated them yet.
 const stars = (vendor) => (vendor.rating
   ? el("span", { class: "meta" },
@@ -379,11 +414,14 @@ function vendorCard(category, vendor) {
   const page = `#/vendor/${vendor.id}`;
   return el("li", { class: "card" },
     el("a", { class: "card-photo", href: page, tabindex: "-1", "aria-hidden": "true" },
-      el("img", { src: pictureFor(category, vendor.id), alt: "", loading: "lazy" })),
+      el("img", { src: photoOf(category, vendor), alt: "", loading: "lazy" })),
     el("div", { class: "card-info" },
       el("span", { class: "name" }, vendor.name),
       el("span", { class: "meta" }, icon("pin"), basedIn(vendor)),
       stars(vendor),
+      ...(vendor.options ? [el("span", { class: "meta" },
+        `${vendor.options.length} ${vendor.options.length === 1 ? "extra" : "extras"} to add`)] : []),
+      ...(hasWork(vendor) ? [el("a", { class: "see-work", href: `${page}/work` }, workWords(vendor))] : []),
       ...(webLink(vendor) ? [workLink(vendor, "View work ↗")] : []),
     ),
     el("div", { class: "card-side" },
@@ -510,6 +548,34 @@ function syncSelection() {
   updateBar();
 }
 
+/* ---------- a vendor's extras ---------- */
+
+// The ticked extras that the vendor still offers.
+const extrasOf = (vendor) => (vendor.options || [])
+  .filter((option) => state.extras[vendor.id]?.has(option.id));
+const priceOf = (vendor) => extrasOf(vendor)
+  .reduce((all, option) => all + option.price, vendor.price);
+const extraPrice = (option) => (option.price ? `+ ${rupees.format(option.price)}` : "Free");
+
+// Tick boxes for what a vendor offers on top of their price.
+function extraChoices(vendor, changed) {
+  return el("fieldset", { class: "extra-choices" },
+    el("legend", {}, "Add extras"),
+    ...vendor.options.map((option) => {
+      const box = el("input", { type: "checkbox", value: option.id });
+      box.checked = Boolean(state.extras[vendor.id]?.has(option.id));
+      box.addEventListener("change", () => {
+        if (!state.extras[vendor.id]) state.extras[vendor.id] = new Set();
+        if (box.checked) state.extras[vendor.id].add(option.id);
+        else state.extras[vendor.id].delete(option.id);
+        updateBar();
+        changed();
+      });
+      return el("label", {}, box, el("span", {}, option.name),
+        el("span", { class: "amount" }, extraPrice(option)));
+    }));
+}
+
 /* ---------- bundle ---------- */
 
 // The chosen vendors in category order, each with its service date.
@@ -523,7 +589,7 @@ function bundle() {
     }));
 }
 
-const total = () => bundle().reduce((sum, item) => sum + item.vendor.price, 0);
+const total = () => bundle().reduce((sum, item) => sum + priceOf(item.vendor), 0);
 
 function updateBar() {
   const items = bundle();
@@ -553,8 +619,9 @@ function drawPlan(items) {
     });
     return el("li", {},
       el("span", { class: "what" }, vendor.name),
-      el("span", { class: "amount" }, rupees.format(vendor.price)),
+      el("span", { class: "amount" }, rupees.format(priceOf(vendor))),
       el("span", { class: "when" }, `${service(category).label}, ${niceDate(date)}`),
+      ...extrasOf(vendor).map((option) => el("span", { class: "extra" }, `+ ${option.name}`)),
       remove,
     );
   }));
@@ -687,25 +754,34 @@ function drawVendorPage() {
     book.disabled = !free;
   }
 
+  const price = el("strong", {}, rupees.format(priceOf(vendor)));
   page.replaceChildren(
     el("div", { class: "vendor-top" },
       el("div", {},
-        el("img", { class: "vendor-banner", src: pictureFor(category, vendor.id), alt: "" }),
-        el("p", { class: "hint small" },
-          "The picture is for illustration. It is not this vendor's own work.")),
+        el("img", { class: "vendor-banner", src: photoOf(category, vendor),
+          alt: ownPhotos(vendor).length ? `Work by ${vendor.name}` : "" }),
+        el("p", { class: "hint small" }, ownPhotos(vendor).length
+          ? "From their own work. More below."
+          : "The picture is for illustration. It is not this vendor's own work.")),
       el("div", { class: "vendor-box panel" },
         el("h1", { tabindex: "-1" }, vendor.name),
         el("p", { class: "meta" }, icon("pin"), `Based in ${vendor.city}`),
         el("p", {}, stars(vendor)),
         el("p", {}, vendor.about || `${service(category).label}. ${service(category).about}`),
         el("p", { class: "serves" }, el("strong", {}, "Works in "), (vendor.serves || [vendor.city]).join(", ")),
+        ...(vendor.options ? [extraChoices(vendor, () => {
+          price.textContent = rupees.format(priceOf(vendor));
+        })] : []),
         el("p", { class: "vendor-price" },
-          el("span", {}, "Price"), el("strong", {}, rupees.format(vendor.price))),
+          el("span", {}, "Price"), price),
         el("p", { class: "hint", role: "status" }, status),
         book,
-        ...(webLink(vendor)
-          ? [el("p", { class: "centred" }, workLink(vendor, "View their work ↗"))] : []),
+        ...(hasWork(vendor)
+          ? [el("p", { class: "centred" }, el("a", { href: `#/vendor/${vendor.id}/work`, class: "see-work" },
+            workWords(vendor)))]
+          : webLink(vendor) ? [el("p", { class: "centred" }, workLink(vendor, "View their work ↗"))] : []),
       )),
+    ...workSection(vendor),
     el("section", { class: "panel" },
       el("h2", {}, "How booking works"),
       el("ol", { class: "steps" },
@@ -713,6 +789,36 @@ function drawVendorPage() {
         el("li", {}, "We phone you and check with each vendor."),
         el("li", {}, "Once confirmed, we explain how to pay. Nothing is paid online."))),
   );
+  if (state.toWork && $("their-work")) {
+    state.toWork = false;
+    $("their-work").scrollIntoView({ block: "start" });
+  }
+}
+
+/* ---------- what families said ---------- */
+
+let reviewsFor = ""; // the vendor whose reviews were asked for last
+
+// Only reviews from finished bookings that we have read. Nothing if there are none.
+async function showReviews(id) {
+  const box = $("vendor-reviews");
+  box.hidden = true;
+  box.replaceChildren();
+  reviewsFor = id;
+  const found = await api(`/api/vendors/${id}/reviews`).catch(() => null);
+  if (!found?.count || reviewsFor !== id) return;
+  const month = (value) => new Date(`${value}-01T00:00:00`)
+    .toLocaleDateString("en-IN", { month: "long", year: "numeric" });
+  box.replaceChildren(
+    el("h2", {}, "What families said"),
+    el("p", {}, `${found.average} out of 5, from ${found.count} `
+      + `${found.count === 1 ? "review" : "reviews"} after weddings booked through us.`),
+    el("ul", { class: "family-reviews" }, ...found.reviews.map((review) => el("li", {},
+      el("span", { class: "family-stars", role: "img", "aria-label": `${review.stars} out of 5` },
+        "★".repeat(review.stars) + "☆".repeat(5 - review.stars)),
+      ...(review.comment ? [el("p", {}, review.comment)] : []),
+      el("p", { class: "hint small" }, `${review.city}, ${month(review.month)}`)))));
+  box.hidden = false;
 }
 
 /* ---------- bundle builder ---------- */
@@ -738,8 +844,9 @@ function drawBuilder() {
       el("img", { src: pictureFor(category, vendor?.id), alt: "" }),
       el("span", { class: "what" },
         el("strong", {}, label),
-        el("span", {}, vendor ? vendor.name : "Not chosen yet")),
-      el("span", { class: "amount" }, vendor ? rupees.format(vendor.price) : ""),
+        el("span", {}, vendor ? vendor.name : "Not chosen yet"),
+        ...(vendor ? extrasOf(vendor).map((option) => el("span", {}, `+ ${option.name}`)) : [])),
+      el("span", { class: "amount" }, vendor ? rupees.format(priceOf(vendor)) : ""),
       el("a", {
         href: `#/services/${category}`,
         class: "edit",
@@ -779,11 +886,16 @@ function drawCheckout() {
       if (bundle().length) drawCheckout();
       else location.hash = "#/services";
     });
+    const amount = el("span", { class: "amount" }, rupees.format(priceOf(vendor)));
     return el("li", { "data-name": vendor.name, "data-category": category },
       el("span", { class: "what" }, vendor.name),
-      el("span", { class: "amount" }, rupees.format(vendor.price)),
+      amount,
       el("span", { class: "when" }, `${service(category).label}, ${niceDate(date)}`),
       remove,
+      ...(vendor.options ? [extraChoices(vendor, () => {
+        amount.textContent = rupees.format(priceOf(vendor));
+        $("review-total").textContent = rupees.format(total());
+      })] : []),
     );
   }));
   $("review-total").textContent = rupees.format(total());
@@ -923,11 +1035,16 @@ async function submit(event) {
       city: state.city,
       event_date: state.date,
       ...($("guests").value ? { guests: Number($("guests").value) } : {}),
-      items: bundle().map(({ vendor, date }) => ({ vendor_id: vendor.id, service_date: date })),
+      items: bundle().map(({ vendor, date }) => ({
+        vendor_id: vendor.id,
+        service_date: date,
+        ...(extrasOf(vendor).length ? { option_ids: extrasOf(vendor).map((o) => o.id) } : {}),
+      })),
       expected_total: total(),
       ...(state.phoneCheck ? { phone_token: state.token } : {}),
     });
     state.selected = {};
+    state.extras = {};
     state.sentWith = { id: booking.id, email: address };
     forgetPhoneCheck();
     $("checkout").reset();
@@ -935,8 +1052,8 @@ async function submit(event) {
     location.replace(`#/booking/${encodeURIComponent(booking.id)}`);
   } catch (error) {
     if (error.message.startsWith("phone_token")) forgetPhoneCheck();
-    // Show the new prices before the family decides again.
-    if (error.message.startsWith("prices have changed")) {
+    // Show the new prices and extras before the family decides again.
+    if (/^prices have changed|no longer offers an extra/.test(error.message)) {
       await search();
       drawCheckout();
     }
@@ -1005,9 +1122,17 @@ async function drawConfirmation(id) {
         el("span", { class: "amount" }, rupees.format(item.price)),
         el("span", { class: "when" },
           `${service(item.category).label}, ${niceDate(item.service_date)}`),
+        ...(item.options || []).map((option) => el("span", { class: "extra" },
+          `Includes ${option.name} (${option.price ? rupees.format(option.price) : "free"})`)),
       ))),
+    ...(booking.discount
+      ? [el("p", {}, `Discount: ${rupees.format(booking.discount)}`)] : []),
     el("p", { class: "total-line" },
       el("span", {}, "Total"), el("strong", {}, rupees.format(booking.total))),
+    ...(booking.payable ? [
+      el("p", {}, `GST added: ${rupees.format(booking.gst_added)}. `
+        + `Total with GST: ${rupees.format(booking.payable)}.`),
+    ] : []),
     ...next,
   );
 }
@@ -1027,8 +1152,8 @@ function addressed() {
     const known = !name || name === "more" || state.categories.includes(name);
     return { view: "search", category: known ? name : "" };
   }
-  match = hash.match(/^#\/vendor\/([0-9a-f]{24})$/);
-  if (match) return { view: "vendor", id: match[1] };
+  match = hash.match(/^#\/vendor\/([0-9a-f]{24})(\/work)?$/);
+  if (match) return { view: "vendor", id: match[1], work: Boolean(match[2]) };
   match = hash.match(/^#\/package\/([a-z]+)$/);
   if (match && packageNamed(match[1])) return { view: "package", id: match[1] };
   const plain = { "#/bundle": "bundle", "#/my-booking": "lookup", "#/checkout": "checkout",
@@ -1037,14 +1162,18 @@ function addressed() {
 }
 
 function route() {
-  let { view, id = "", category = "" } = addressed();
+  let { view, id = "", category = "", work = false } = addressed();
   if (view === "checkout" && !(bundle().length && state.ready)) {
     history.replaceState(null, "", "#/bundle");
     view = "bundle";
   }
   state.view = view;
   state.category = category;
-  if (view === "vendor") state.vendor = id;
+  if (view === "vendor") {
+    state.vendor = id;
+    state.toWork = work; // #/vendor/<id>/work opens at their photos
+    showReviews(id);
+  }
   if (view === "package") {
     state.pack = id;
     const pack = packageNamed(id);

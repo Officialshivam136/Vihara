@@ -8,7 +8,7 @@
   overflow: hidden;
   padding: 200px 0 84px;
   color: #fff;
-  background: #35120f;
+  background: var(--accent-scrim);
 }
 
 .hero-pictures { position: absolute; inset: 0; z-index: -1; }
@@ -20,11 +20,11 @@
   content: "";
   position: absolute;
   inset: 0;
-  background: linear-gradient(to bottom, transparent 120px, rgb(52 14 16 / 90%) 250px, #35120f 300px);
+  background: linear-gradient(to bottom, transparent 120px, rgb(var(--shade-hero) / 90%) 250px, var(--accent-scrim) 300px);
 }
 
 /* ---------- pause button and dots ---------- */
-.hero-controls { position: absolute; right: 8px; bottom: 58px; display: flex; align-items: center; padding: 0 6px; background: rgb(28 6 10 / 55%); border-radius: 999px; }
+.hero-controls { position: absolute; right: 8px; bottom: 58px; display: flex; align-items: center; padding: 0 6px; background: rgb(var(--shade-ink) / 55%); border-radius: 999px; }
 .hero-controls[hidden] { display: none; }
 .hero-controls button {
   display: grid;
@@ -49,7 +49,10 @@
 @media (min-width: 760px) {
   .hero { padding: 74px 0 130px; }
   .hero-pictures img { height: 100%; object-position: right 20%; }
-  .hero-pictures::after { background: linear-gradient(90deg, rgb(52 14 16 / 82%) 0%, rgb(52 14 16 / 62%) 40%, transparent 62%); }
+  .hero-pictures .own img { object-position: center; }
+  .hero h1.own-words { max-width: 11em; }
+  .own-photos .hero-pictures::after { background: linear-gradient(90deg, rgb(var(--shade-hero) / 88%) 0%, rgb(var(--shade-hero) / 76%) 45%, transparent 72%); }
+  .hero-pictures::after { background: linear-gradient(90deg, rgb(var(--shade-hero) / 82%) 0%, rgb(var(--shade-hero) / 62%) 40%, transparent 62%); }
   .hero-controls { right: 20px; bottom: 68px; }
 }
 

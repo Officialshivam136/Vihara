@@ -5,14 +5,24 @@ Hello{% if name %} {{ name }}{% endif %},
 Your booking ID: {{ booking.id }}
 See your booking: {{ link }}
 
-{{ title }}
-Dated {{ dated }}
+{{ title }}{% if number %} {{ number }}{% endif %}
+Dated {{ dated }}{% if gst %}
+{{ gst.legal_name }}, {{ gst.address }}. GSTIN {{ gst.gstin }}{% if gst.sac %}, SAC {{ gst.sac }}{% endif %}{% endif %}
 Wedding in {{ booking.city }} on {{ wedding }}{% if booking.guests %}, {{ booking.guests }} guests{% endif %}
 {% for line in lines %}
-- {{ line.vendor }} ({{ line.service }}, {{ line.day }}): {{ line.price }}{% endfor %}
-
-Total: {{ total }}
-{{ payment }} This is not a tax invoice.
+- {{ line.vendor }} ({{ line.service }}, {{ line.day }}): {{ line.price }}{% for extra in line.extras %}
+    + {{ extra.name }}: {{ extra.price }}{% endfor %}{% endfor %}
+{% if discount %}
+Discount: - {{ discount }}{% endif %}
+Total: {{ total }}{% if gst %}{% if not gst.extra %}
+Of which taxable value: {{ gst.taxable }}{% endif %}{% for part in gst.parts %}
+{{ part.name }}{% if not gst.extra %} (included){% endif %}: {{ part.amount }}{% endfor %}{% if gst.extra %}
+Total with GST: {{ payable }}{% endif %}{% endif %}{% if money %}{% for entry in money %}
+{{ entry.label }}: {{ entry.amount }}{% endfor %}
+Balance due: {{ balance }}{% endif %}{% if plan %}
+Payment plan:{% for part in plan %}
+- {{ part.label }}: {{ part.amount }}{% if part.paid %} (paid){% endif %}{% endfor %}{% endif %}
+{{ payment }}{% if tax_note %} {{ tax_note }}{% endif %}
 {% if business.contact %}
 Questions: {{ business.contact }}
 {% endif %}

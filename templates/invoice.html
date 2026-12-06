@@ -8,17 +8,18 @@
 {# Mail programs ignore style sheets, so the styles sit on each element. #}
 <body style="margin:0; padding:16px; background:#faf4ee; font-family:Arial,Helvetica,sans-serif; color:#2b1b1f;">
   <div style="max-width:600px; margin:0 auto; background:#ffffff; border:1px solid #eaded4; border-radius:10px; padding:24px;">
-    <p style="margin:0 0 16px; font-family:Georgia,serif; font-size:24px; color:#6e1631;">{{ business.name }}</p>
+    <p style="margin:0 0 16px; font-family:Georgia,serif; font-size:24px; color:{{ colour }};">{{ business.name }}</p>
     <p style="margin:0 0 12px;">Hello{% if name %} {{ name }}{% endif %},</p>
     <p style="margin:0 0 16px; line-height:1.5;">{{ opening }}{% if confirm_by %} If it is not confirmed by {{ confirm_by }}, the request lapses and the dates are released.{% endif %}</p>
 
     <p style="margin:0; font-size:13px; color:#6f5a60;">Your booking ID</p>
     <p style="margin:2px 0 16px; font-family:Consolas,monospace; font-size:20px; font-weight:bold;">{{ booking.id }}</p>
 
-    <h1 style="margin:0 0 4px; font-family:Georgia,serif; font-size:20px; font-weight:normal;">{{ title }}</h1>
+    <h1 style="margin:0 0 4px; font-family:Georgia,serif; font-size:20px; font-weight:normal;">{{ title }}{% if number %} {{ number }}{% endif %}</h1>
     <p style="margin:0 0 12px; font-size:13px; color:#6f5a60; line-height:1.5;">
       Dated {{ dated }}. Wedding in {{ booking.city }} on {{ wedding }}{% if booking.guests %}, {{ booking.guests }} guests{% endif %}.
       {% if name %}Billed to {{ name }}.{% endif %}
+      {% if gst %}<br>{{ gst.legal_name }}, {{ gst.address }}. GSTIN {{ gst.gstin }}{% if gst.sac %}, SAC {{ gst.sac }}{% endif %}{% endif %}
     </p>
     <table role="presentation" style="width:100%; border-collapse:collapse; font-size:14px;">
       {% for line in lines %}
@@ -27,17 +28,72 @@
           <strong>{{ line.vendor }}</strong><br>
           <span style="color:#6f5a60;">{{ line.service }}, {{ line.day }}</span>
         </td>
-        <td style="padding:8px 0; border-top:1px solid #eaded4; text-align:right; white-space:nowrap;">{{ line.price }}</td>
+        <td style="padding:8px 0; border-top:1px solid #eaded4; text-align:right; white-space:nowrap; vertical-align:top;">{{ line.price }}</td>
+      </tr>
+      {% for extra in line.extras %}
+      <tr>
+        <td style="padding:0 8px 6px 14px; color:#6f5a60;">+ {{ extra.name }}</td>
+        <td style="padding:0 0 6px; text-align:right; white-space:nowrap;">{{ extra.price }}</td>
+      </tr>
+      {% endfor %}
+      {% endfor %}
+      {% if discount %}
+      <tr>
+        <td style="padding:8px 8px 0 0; border-top:1px solid #eaded4;">Discount</td>
+        <td style="padding:8px 0 0; border-top:1px solid #eaded4; text-align:right; white-space:nowrap;">- {{ discount }}</td>
+      </tr>
+      {% endif %}
+      <tr>
+        <td style="padding:10px 8px 10px 0; border-top:2px solid {{ colour }}; font-weight:bold;">Total</td>
+        <td style="padding:10px 0; border-top:2px solid {{ colour }}; text-align:right; font-weight:bold; white-space:nowrap;">{{ total }}</td>
+      </tr>
+      {% if gst %}
+      {% if not gst.extra %}
+      <tr>
+        <td style="padding:6px 8px 0 0; color:#6f5a60;">Of which taxable value</td>
+        <td style="padding:6px 0 0; text-align:right; white-space:nowrap;">{{ gst.taxable }}</td>
+      </tr>
+      {% endif %}
+      {% for part in gst.parts %}
+      <tr>
+        <td style="padding:4px 8px 0 0; color:#6f5a60;">{{ part.name }}{% if not gst.extra %} (included){% endif %}</td>
+        <td style="padding:4px 0 0; text-align:right; white-space:nowrap;">{{ part.amount }}</td>
+      </tr>
+      {% endfor %}
+      {% if gst.extra %}
+      <tr>
+        <td style="padding:8px 8px 8px 0; border-top:1px solid #eaded4; font-weight:bold;">Total with GST</td>
+        <td style="padding:8px 0; border-top:1px solid #eaded4; text-align:right; font-weight:bold; white-space:nowrap;">{{ payable }}</td>
+      </tr>
+      {% endif %}
+      {% endif %}
+      {% if money %}
+      {% for entry in money %}
+      <tr>
+        <td style="padding:6px 8px 6px 0; border-top:1px solid #eaded4;">{{ entry.label }}</td>
+        <td style="padding:6px 0; border-top:1px solid #eaded4; text-align:right; white-space:nowrap;">{{ entry.amount }}</td>
       </tr>
       {% endfor %}
       <tr>
-        <td style="padding:10px 8px 10px 0; border-top:2px solid #6e1631; font-weight:bold;">Total</td>
-        <td style="padding:10px 0; border-top:2px solid #6e1631; text-align:right; font-weight:bold; white-space:nowrap;">{{ total }}</td>
+        <td style="padding:8px 8px 8px 0; border-top:2px solid {{ colour }}; font-weight:bold;">Balance due</td>
+        <td style="padding:8px 0; border-top:2px solid {{ colour }}; text-align:right; font-weight:bold; white-space:nowrap;">{{ balance }}</td>
       </tr>
+      {% endif %}
     </table>
-    <p style="margin:4px 0 16px; font-size:13px; line-height:1.5;"><strong>{{ payment }}</strong> This is not a tax invoice.</p>
+    {% if plan %}
+    <p style="margin:12px 0 4px; font-weight:bold; font-size:14px;">Payment plan</p>
+    <table role="presentation" style="width:100%; border-collapse:collapse; font-size:13px; margin-bottom:12px;">
+      {% for part in plan %}
+      <tr>
+        <td style="padding:5px 8px 5px 0; border-top:1px solid #eaded4;">{{ part.label }}{% if part.paid %} (paid){% endif %}</td>
+        <td style="padding:5px 0; border-top:1px solid #eaded4; text-align:right; white-space:nowrap;">{{ part.amount }}</td>
+      </tr>
+      {% endfor %}
+    </table>
+    {% endif %}
+    <p style="margin:4px 0 16px; font-size:13px; line-height:1.5;"><strong>{{ payment }}</strong>{% if tax_note %} {{ tax_note }}{% endif %}</p>
 
-    <p style="margin:0 0 16px;"><a href="{{ link }}" style="display:inline-block; background:#6e1631; color:#ffffff; text-decoration:none; padding:11px 18px; border-radius:8px;">See my booking</a></p>
+    <p style="margin:0 0 16px;"><a href="{{ link }}" style="display:inline-block; background:{{ colour }}; color:#ffffff; text-decoration:none; padding:11px 18px; border-radius:8px;">See my booking</a></p>
     <p style="margin:0; font-size:12px; color:#6f5a60; line-height:1.5;">
       {% if business.contact %}Questions: {{ business.contact }}. {% endif %}
       Anyone with this booking ID can see what was booked, so share it with care.

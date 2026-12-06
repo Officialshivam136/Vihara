@@ -363,7 +363,8 @@ def test_hidden_vendor_cannot_be_seen_or_booked(client, vendor_id):
     "changes",
     [
         {},
-        {"name": "New name"},
+        {"name": "   "},
+        {"category": "caterer"},
         {"price": 0},
         {"rating": 9},
         {"portfolio_url": "javascript:alert(1)"},
