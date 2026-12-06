@@ -38,6 +38,12 @@ def waiting(client):
     return client.get("/api/admin/applications", headers=HEAD).get_json()["applications"]
 
 
+def check_id(client, application_id):
+    """The founder has seen their ID proof: needed before approving."""
+    path = f"/api/admin/applications/{application_id}/documents/id_proof"
+    assert client.put(path, json={"checked": True}, headers=HEAD).status_code == 200
+
+
 def listed(client, query=""):
     return client.get(f"/api/vendors{query}").get_json()["vendors"]
 
@@ -126,6 +132,7 @@ def test_approving_lists_the_vendor_without_private_details(app_client):
     apply(app_client)
     [one] = waiting(app_client)
     path = f"/api/admin/applications/{one['id']}/approve"
+    check_id(app_client, one["id"])
     reply = app_client.post(path, json={"rating": 4.5}, headers=HEAD)
     assert reply.status_code == 201
     assert reply.get_json()["phone"] == PHONE  # the founder sees it
@@ -138,6 +145,7 @@ def test_approving_lists_the_vendor_without_private_details(app_client):
 
 def test_approving_without_a_rating_means_not_rated(app_client):
     apply(app_client)
+    check_id(app_client, waiting(app_client)[0]["id"])
     path = f"/api/admin/applications/{waiting(app_client)[0]['id']}/approve"
     assert app_client.post(path, json={}, headers=HEAD).get_json()["rating"] == 0
 
@@ -176,6 +184,7 @@ def test_an_applicant_cannot_set_their_own_rating_or_hide_flags(app_client, db):
 def test_the_same_business_cannot_apply_or_be_listed_twice(app_client):
     apply(app_client)
     assert "has already applied" in error_of(apply(app_client, name="rose studio"))
+    check_id(app_client, waiting(app_client)[0]["id"])
     path = f"/api/admin/applications/{waiting(app_client)[0]['id']}/approve"
     app_client.post(path, json={}, headers=HEAD)
     assert "is already a photographer in Noida" in error_of(apply(app_client))
@@ -251,6 +260,7 @@ def test_the_vendors_email_is_only_for_the_founder(app_client):
     (application_,) = waiting(app_client)
     assert application_["email"] == "asha@example.com"
 
+    check_id(app_client, application_["id"])
     approved = app_client.post(f"/api/admin/applications/{application_['id']}/approve",
                                json={}, headers=HEAD)
 

@@ -70,7 +70,7 @@ def test_customer_page_links_to_admin_sign_in_only(client):
                                   "admin-money.js", "admin-money.css",
                                   "admin-share.js", "art/icon-settings.svg",
                                   "admin-office.js", "admin-site.js", "admin-more.css",
-                                  "admin-requests.js", "art/icon-shield.svg", "art/icon-bundle.svg",
+                                  "admin-requests.js", "admin-desk.js", "tips.js", "art/icon-shield.svg", "art/icon-bundle.svg",
                                   "vendor.html", "vendor.js", "review.html", "review.js",
                                   "portal.css"])
 def test_static_files(client, name):

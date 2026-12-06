@@ -1,13 +1,15 @@
-/* The home banner's pictures take turns. A picture is only downloaded shortly
-   before it is shown. Anyone can pause them, and they start paused for people
-   who ask their device for less movement. */
+/* The home banner's pictures take turns, each with its own line under the
+   headline. A picture is only downloaded shortly before it is shown. Anyone can
+   pause them, and they start paused for people who ask their device for less
+   movement. */
 "use strict";
 
 (async () => {
   const SECONDS = 6;
   const hero = document.querySelector(".hero");
   // Photos uploaded in the admin page take the place of the built-in ones.
-  const own = (await siteDetails).photos || [];
+  const site = await siteDetails;
+  const own = site.photos || [];
   if (own.length) {
     hero.classList.add("own-photos"); // how light they are is not known
     hero.querySelector(".hero-pictures").replaceChildren(...own.map((url, index) =>
@@ -16,6 +18,9 @@
   }
   const pictures = [...hero.querySelectorAll(".hero-pictures picture")];
   const controls = hero.querySelector(".hero-controls");
+  const lead = hero.querySelector(".hero-lead");
+  // Words set in the admin page stay put; so does the first line for own photos.
+  const lines = site.lead ? [] : pictures.map((picture) => picture.dataset.lead || lead.textContent);
 
   if (pictures.length < 2) return; // nothing to take turns with
 
@@ -76,8 +81,19 @@
       current = index;
       pictures[current].classList.add("on");
       dots[current].setAttribute("aria-current", "true");
+      showLine(lines[current]);
     }
     wait();
+  }
+
+  // Fade the old line out and the new one in. Not announced: it changes by itself.
+  function showLine(text) {
+    if (!text || lead.textContent === text) return;
+    lead.classList.add("swap");
+    setTimeout(() => {
+      lead.textContent = text;
+      lead.classList.remove("swap");
+    }, window.matchMedia("(prefers-reduced-motion: reduce)").matches ? 0 : 300);
   }
 
   function wait() {

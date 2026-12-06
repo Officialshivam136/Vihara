@@ -286,13 +286,23 @@ function loadTeam() {
   return attempt(null, "err-staff", async () => {
     const [team, log] = await Promise.all([adminApi("/staff"), adminApi("/activity")]);
     drawStaff(team);
-    $("activity").replaceChildren(log.activity.length ? table(
-      ["When", "Who", "What", "About"],
-      log.activity.map((row) => [
-        new Date(row.at).toLocaleString("en-IN", { dateStyle: "medium", timeStyle: "short" }),
-        row.who, row.what, el("span", { class: "long" }, row.ref || "-"),
-      ])) : el("p", { class: "hint" }, "Nothing yet."));
+    activityRows = log.activity;
+    drawActivity();
   });
+}
+
+let activityRows = []; // the activity log as last read
+
+function drawActivity() {
+  const find = $("activity-find").value.trim().toLowerCase();
+  const rows = activityRows.filter((row) => !find
+    || `${row.who} ${row.what} ${row.ref || ""}`.toLowerCase().includes(find));
+  $("activity").replaceChildren(rows.length ? table(
+    ["When", "Who", "What", "About"],
+    rows.map((row) => [
+      new Date(row.at).toLocaleString("en-IN", { dateStyle: "medium", timeStyle: "short" }),
+      row.who, row.what, el("span", { class: "long" }, row.ref || "-"),
+    ])) : el("p", { class: "hint" }, find ? "Nothing matches." : "Nothing yet."));
 }
 
 function addStaff(event) {
@@ -383,11 +393,11 @@ function routeSite() {
   }
   if (view === "reviews") loadReviews();
   if (view === "reports") loadReports();
-  if (view === "settings" || view === "catalogue") {
+  if (["settings", "catalogue", "pricing", "promotions"].includes(view)) {
     contentFilled = false;
     loadContent();
   }
-  if (view === "settings") loadTeam();
+  if (view === "settings" || view === "activity") loadTeam();
 }
 
 function forgetSite() {
@@ -434,6 +444,7 @@ $("package-add").addEventListener("click", () => $("package-rows").append(packag
 $("city-form").addEventListener("submit", addCity);
 $("photo-form").addEventListener("submit", uploadPhoto);
 $("staff-form").addEventListener("submit", addStaff);
+$("activity-find").addEventListener("input", drawActivity);
 $("vendor-private").addEventListener("submit", savePrivate);
 $("link-make").addEventListener("click", makeVendorLink);
 $("link-off").addEventListener("click", endVendorLink);

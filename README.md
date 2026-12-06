@@ -452,10 +452,27 @@ card or cheque) and write it down under **Payments**.
 - **Applications**: vendors who registered themselves, to approve or turn down.
 - **Packages and cities**: the services and how many vendors each has, the
   packages on the home page, and more cities (owner only).
-- **Reports**: how each vendor is doing, commission by wedding month, money in
-  and out, GST by month, and CSV files for your accountant.
-- **Settings**: usual commission (new bookings only), contact phone and email,
-  banner words, an offer, banner photos, staff, and a backup to download. An
+- **Applications** also has a checklist of documents seen (ID proof, business
+  proof, GST certificate, bank proof). No copy is kept, only who saw which one
+  and when. A vendor cannot be approved until their ID proof is ticked.
+- **Availability**: a month calendar for each vendor. Click a day to block or
+  open it; days booked through us are marked.
+- **Performance**: each vendor's bookings, cancellations, completions, days to
+  confirm, review stars and complaints.
+- **Disputes** and **Support**: tickets noted from calls and messages, given to
+  someone on the team, with notes and a decision when closed. Closed tickets are
+  deleted after a year.
+- **Pricing and commission**: the usual rate, a discount for bigger bundles and
+  the usual featured listing fee.
+- **Promotions**: discount codes (always out of our commission, never more than
+  it) and featured vendors, shown first with a "Featured" label.
+- **Content**: wedding tips, vendor spotlights and common questions. Published
+  ones show on the Wedding tips page; questions also on the home page.
+- **Activity log**: every change made in the admin panel, with a search.
+- **Reports**: commission by wedding month, money in and out, GST by month, and
+  CSV files for your accountant.
+- **Settings**: theme, GST details, contact phone and email, banner words, an
+  offer, banner photos, staff, and a backup to download. An
   offer is only words: it changes no price.
 
 ### Staff

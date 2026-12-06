@@ -95,8 +95,12 @@ def site(db):
     elif until and words.get("offer"):
         words["offer_until"] = until
     photos = db.photos.find({}, {"_id": 1}).sort("created_at", 1)
-    return {**words, "packages": settings.get("packages") or PACKAGES,
-            "photos": [photo_url(p) for p in photos]}
+    import growth  # here: growth needs nothing from this module
+    offers = growth.package_offers(db)
+    packs = [{**pack, **({"offer": offers[pack["key"]]} if pack.get("key") in offers else {})}
+             for pack in settings.get("packages") or PACKAGES]
+    return {**words, "packages": packs, "photos": [photo_url(p) for p in photos],
+            **({"bundle_rule": settings["bundle_rule"]} if settings.get("bundle_rule") else {})}
 
 
 def build_site(given):

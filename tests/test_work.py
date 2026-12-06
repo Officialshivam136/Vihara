@@ -87,6 +87,8 @@ def test_bad_photos_are_refused_and_nothing_is_kept(app_client, db, photos):
 def test_approval_shows_the_work_to_families(app_client, db):
     apply(app_client, drive_url=DRIVE, work_photos=[jpeg()], photo_rights=True)
     [shown] = waiting(app_client)
+    app_client.put(f"/api/admin/applications/{shown['id']}/documents/id_proof", headers=HEAD,
+                   json={"checked": True})
     approved = app_client.post(f"/api/admin/applications/{shown['id']}/approve", headers=HEAD, json={})
     assert approved.status_code == 201
     vendor = listed(app_client, "Rose Studio")

@@ -9,6 +9,55 @@ body[data-role="manager"] [data-needs="owner"] { display: none !important; }
 .i-sparkle { --icon: url("art/icon-sparkle.svg"); } /* the Reviews tab */
 .i-shield { --icon: url("art/icon-shield.svg"); } /* Customer requests */
 .i-bundle { --icon: url("art/icon-bundle.svg"); } /* Packages and cities */
+.i-headset { --icon: url("art/icon-headset.svg"); }
+.i-user { --icon: url("art/icon-user.svg"); }
+.i-tag { --icon: url("art/icon-tag.svg"); }
+.i-pencil { --icon: url("art/icon-pencil.svg"); }
+
+/* the menu's groups */
+.nav-group { margin: 10px 12px 2px; font-size: 0.72rem; font-weight: 600; color: var(--accent-mist); opacity: 0.7; }
+@media (max-width: 899px) {
+  .nav-group { grid-column: 1 / -1; margin: 6px 4px 0; }
+}
+@media (min-width: 900px) {
+  .admin-nav { gap: 2px; }
+  .admin-nav a { min-height: 36px; padding: 7px 12px; }
+}
+
+/* documents seen, on an application or a vendor */
+.docs { margin: 8px 0; padding: 0; list-style: none; }
+.docs li { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 2px 10px; align-items: start; padding: 6px 0; border-top: 1px solid var(--line); }
+.docs input[type="checkbox"] { width: 18px; height: 18px; min-height: 18px; margin: 3px 0 0; accent-color: var(--accent); }
+.docs .meta { grid-column: 2; font-size: 0.8rem; color: var(--muted); }
+.docs input.doc-note { grid-column: 2; width: 100%; min-height: 34px; font-size: 0.85rem; }
+.docs-title { margin: 12px 0 0; font-size: 0.95rem; }
+
+/* availability calendar */
+.cal-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin: 12px 0 8px; }
+.cal-head h3 { margin: 0; }
+.calendar { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 4px; }
+.calendar .dow { font-size: 0.75rem; text-align: center; color: var(--muted); }
+.calendar button { min-height: 52px; padding: 4px; font-size: 0.85rem; line-height: 1.2; text-align: left; vertical-align: top; color: var(--ink); background: var(--surface); border: 1px solid var(--line); border-radius: 8px; }
+.calendar button:hover:not(:disabled) { border-color: var(--accent); }
+.calendar button small { display: block; font-size: 0.68rem; color: var(--muted); }
+.calendar button.blocked { background: var(--warn-bg); border-color: var(--marigold); }
+.calendar button.booked { background: var(--accent-soft); border-color: var(--accent); }
+.calendar button:disabled { opacity: 0.45; cursor: default; }
+.calendar .blank { visibility: hidden; }
+.cal-key { display: flex; flex-wrap: wrap; gap: 4px 16px; margin-top: 10px; font-size: 0.8rem; color: var(--muted); }
+.cal-key span::before { content: ""; display: inline-block; width: 12px; height: 12px; margin-right: 6px; vertical-align: -1px; border: 1px solid var(--line); border-radius: 3px; }
+.cal-key .k-blocked::before { background: var(--warn-bg); border-color: var(--marigold); }
+.cal-key .k-booked::before { background: var(--accent-soft); border-color: var(--accent); }
+
+/* tickets, codes and articles */
+.ticket .notes { margin: 6px 0; padding-left: 16px; font-size: 0.85rem; }
+.ticket .notes li { margin: 2px 0; }
+.ticket input, .ticket select { width: 100%; margin-top: 6px; }
+.ticket-filter { margin: 12px 0; }
+.article-body { white-space: normal; }
+.article-body p { margin: 0 0 6px; }
+#activity-find { width: 100%; max-width: 360px; margin-bottom: 10px; }
+.featured-tag { display: inline-block; margin-left: 6px; padding: 0 8px; font-size: 0.72rem; font-weight: 600; color: var(--accent-strong); background: var(--accent-soft); border-radius: 999px; }
 
 /* city and month filters above the bookings */
 .booking-filters { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 8px 16px; margin: 12px 0 4px; }

@@ -24,6 +24,10 @@ import money
 import office
 import otp
 import portal
+import articles
+import checks
+import desk
+import growth
 import requests_log
 import reviews
 import site_settings
@@ -262,7 +266,9 @@ def create_app(db=None, commission_percent=None, admin_key=None):
         if day:
             busy = unavailable_vendor_ids(db, parse_date(day, "date"))
             query["_id"] = {"$nin": list(busy)}
-        vendors = db.vendors.find(query).sort(order)
+        # Featured vendors first within their service; the sort keeps the rest in order.
+        vendors = sorted(db.vendors.find(query).sort(order),
+                         key=lambda v: (v["category"], not growth.is_featured(v)))
         return jsonify(vendors=[vendor_json(vendor) for vendor in vendors])
 
     @app.post("/api/bookings")
@@ -432,6 +438,8 @@ def create_app(db=None, commission_percent=None, admin_key=None):
     portal.register(app, db, limiter, site)
     reviews.register(app, db, limiter, site)
     requests_log.register(app, db)
+    desk.register(app, db)
+    articles.register(app, db)
     office.register(app, db, office.Rules(
         build_booking=build_booking, unavailable=unavailable_vendor_ids,
         blocked_item=blocked_item, chosen_options=chosen_options, serves_of=serves_of,
@@ -728,6 +736,8 @@ def register_admin_routes(app, db, admin_key, limiter, expiry_days, admin_login,
     def admin_approve_application(application_id):
         """List the vendor. The application is then no longer kept."""
         application = application_or_404(application_id)
+        if checks.missing(application):
+            abort(400, "check their ID proof before approving: tick it under Documents")
         rating = json_object().get("rating", 0)  # 0: not rated yet
         fields = ("name", "category", "city", "serves", "price", "portfolio_url",
                   "drive_url", "about", "contact_name", "phone", "email")
@@ -736,6 +746,7 @@ def register_admin_routes(app, db, admin_key, limiter, expiry_days, admin_login,
         )
         if application.get("work_photos"):
             vendor["work_photos"] = application["work_photos"]
+        vendor["documents"] = application["documents"]
         agreed = application.get("commission_percent")
         if agreed is not None and agreed != float(content.commission_percent(db, usual_percent)):
             vendor["commission_percent"] = float(agreed)
@@ -816,6 +827,8 @@ def register_admin_routes(app, db, admin_key, limiter, expiry_days, admin_login,
         return jsonify(deleted=True)
 
     work.register(app, db, vendor_or_404)
+    growth.register(app, db, limiter, vendor_or_404)
+    checks.register(app, db)
 
     @app.get("/api/admin/vendors/<vendor_id>/blackouts")
     def admin_list_blackouts(vendor_id):
@@ -912,6 +925,9 @@ def change_status(db, booking_id, status, expiry_days):
     if booking.get("erased_at") and (reviving or working_again):
         abort(400, "cannot reopen: the family's details have been erased")
     changes = {"status": status, "active": status != "cancelled"}
+    # When it was first confirmed: how long families waited, for the reports.
+    if status == "confirmed" and "confirmed_at" not in booking:
+        changes["confirmed_at"] = datetime.now(timezone.utc)
     unset = {}
     if (status == "pending" and expiry_days and not money.paid_on(booking)
             and not booking.get("added_by_admin")):
@@ -1090,6 +1106,7 @@ def application_json(application):
         **({"drive_url": application["drive_url"]} if application.get("drive_url") else {}),
         "work_photos": work.urls(application.get("work_photos")),
         "phone_verified": application.get("phone_verified", False),
+        "documents": checks.documents_json(application),
         "created_at": application["created_at"].isoformat(),
     }
 
@@ -1481,6 +1498,11 @@ def build_booking(db, data, commission_percent, pending_per_phone, phone_check=N
     seen = data.get("expected_total")
     if seen is not None and seen != total:
         abort(400, "prices have changed: please check your bundle and send it again")
+    # A code or a bigger bundle: it comes out of our commission only.
+    discount, code, _ = growth.discount_for(db, data.get("discount_code") or "", total,
+                                            sum(cuts), len(items))
+    if code:
+        growth.use_code(db, code)
     now = datetime.now(timezone.utc)
     return {
         # Random, so nobody can guess another family's booking.
@@ -1493,8 +1515,10 @@ def build_booking(db, data, commission_percent, pending_per_phone, phone_check=N
         "event_date": event_date,
         "status": "pending",
         "active": True,
-        "total": total,
-        "commission": sum(cuts),
+        "total": total - discount,
+        "commission": sum(cuts) - discount,
+        **({"discount": discount} if discount else {}),
+        **({"promo_code": code} if code else {}),
         "created_at": now,
         "consent_at": now,
         "notice_version": NOTICE_VERSION,
@@ -1610,6 +1634,8 @@ def admin_booking_json(booking, vendors):
         **({"phone_verified": True} if booking.get("phone_verified") else {}),
         "commission": booking["commission"],
         "created_at": booking["created_at"].isoformat(),
+        **({"confirmed_at": booking["confirmed_at"].isoformat()} if "confirmed_at" in booking else {}),
+        **({"promo_code": booking["promo_code"]} if "promo_code" in booking else {}),
         **money.money_json(booking),
         **office.private_json(booking),
     })
@@ -1656,7 +1682,9 @@ def admin_vendor_json(vendor):
     if "portal_key" in vendor:
         private["has_link"] = True
     return team.vendor_for_role(
-        {**vendor_json(vendor), **private, "hidden": vendor.get("hidden", False)})
+        {**vendor_json(vendor), **private, "hidden": vendor.get("hidden", False),
+         "documents": checks.documents_json(vendor),
+         **({"featured_until": vendor["featured_until"]} if vendor.get("featured_until") else {})})
 
 
 def vendor_json(vendor):
@@ -1669,6 +1697,7 @@ def vendor_json(vendor):
         "serves": serves_of(vendor),
         "price": vendor["price"],
         "rating": vendor["rating"],
+        **({"featured": True} if growth.is_featured(vendor) else {}),
         **({"portfolio_url": link} if link else {}),
         **({"drive_url": vendor["drive_url"]} if vendor.get("drive_url") else {}),
         **({"work_photos": work.urls(vendor["work_photos"])} if vendor.get("work_photos") else {}),

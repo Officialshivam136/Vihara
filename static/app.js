@@ -111,6 +111,7 @@ const state = {
   codeFor: "",      // the phone number the code was sent to
   token: "",        // proof that a code was entered
   tokenFor: "",     // for this phone number
+  discount: null,   // { discount, code, words } from the server, before booking
 };
 
 // Turn an API error into readable text and say which field it belongs to.
@@ -123,6 +124,7 @@ function explain(message) {
     [/^customer_email/, "customer_email", "Enter an email address, like name@gmail.com"],
     [/^consent /, "consent", "Please tick the box to agree to the privacy notice."],
     [/^guests /, "guests"],
+    [/^discount_code/, "discount_code", null],
     [/^code /, "code"],
     [/^phone_token/, "general", "Please check your phone number with a new code."],
     [/^(.+) is no longer taking bookings$/, "vendor"],
@@ -144,6 +146,7 @@ function explain(message) {
     customer_phone: "phone number",
     event_date: "wedding date",
     service_date: "travel date",
+    discount_code: "discount code",
   };
   let text = message
     .replace(/[a-z]+_[a-z]+/g, (word) => labels[word] || word)
@@ -326,8 +329,10 @@ function dropUnavailable() {
 // The filters hide vendors, but never one the family has already chosen.
 function shown(category) {
   const chosen = state.selected[category]?.id;
+  // Featured vendors (labelled as such) lead the usual order, not a price order the
+  // family picked themselves.
   const order = {
-    rating: (a, b) => b.rating - a.rating,
+    rating: (a, b) => Boolean(b.featured) - Boolean(a.featured) || b.rating - a.rating,
     low: (a, b) => a.price - b.price,
     high: (a, b) => b.price - a.price,
   }[state.sort];
@@ -416,7 +421,8 @@ function vendorCard(category, vendor) {
     el("a", { class: "card-photo", href: page, tabindex: "-1", "aria-hidden": "true" },
       el("img", { src: photoOf(category, vendor), alt: "", loading: "lazy" })),
     el("div", { class: "card-info" },
-      el("span", { class: "name" }, vendor.name),
+      el("span", { class: "name" }, vendor.name,
+        ...(vendor.featured ? [el("span", { class: "featured-tag" }, "Featured")] : [])),
       el("span", { class: "meta" }, icon("pin"), basedIn(vendor)),
       stars(vendor),
       ...(vendor.options ? [el("span", { class: "meta" },
@@ -894,12 +900,48 @@ function drawCheckout() {
       remove,
       ...(vendor.options ? [extraChoices(vendor, () => {
         amount.textContent = rupees.format(priceOf(vendor));
-        $("review-total").textContent = rupees.format(total());
+        checkDiscount(false);
       })] : []),
     );
   }));
-  $("review-total").textContent = rupees.format(total());
+  checkDiscount(false);
   showPhoneStep();
+}
+
+/* ---------- discount: a code, or money off a bigger bundle ---------- */
+
+// Ask what comes off. Only when there may be something, as each ask is counted.
+async function checkDiscount(asked = true) {
+  const code = $("discount_code").value.trim();
+  const bigEnough = bundleRule && bundle().length >= bundleRule.min_services;
+  if (asked) showError("err-discount_code", "");
+  if (!code && !bigEnough) {
+    state.discount = null;
+    drawDiscount();
+    return;
+  }
+  if (!asked && code && !state.discount?.code) {
+    drawDiscount(); // a code typed but not applied yet
+    return;
+  }
+  try {
+    const reply = await post("/api/discount", { code, total: total(), services: bundle().length });
+    state.discount = reply.discount ? reply : null;
+  } catch (error) {
+    state.discount = null;
+    showError("err-discount_code", explain(error.message).text);
+  }
+  drawDiscount();
+}
+
+function drawDiscount() {
+  const found = state.discount;
+  $("discount-note").hidden = !found;
+  if (found) {
+    $("discount-note").textContent = `${found.words}: ${rupees.format(found.discount)} off. `
+      + "Your booking shows the final amount.";
+  }
+  $("review-total").textContent = rupees.format(total() - (found?.discount || 0));
 }
 
 /* ---------- phone check ---------- */
@@ -988,7 +1030,7 @@ function forgetPhoneCheck() {
 
 function clearCheckoutErrors() {
   for (const field of ["city", "event_date", "items", "general", "customer_name", "customer_phone",
-    "customer_email", "consent", "code", "guests"]) {
+    "customer_email", "consent", "code", "guests", "discount_code"]) {
     showError(`err-${field}`, "");
   }
   for (const node of document.querySelectorAll("#review .error")) node.remove();
@@ -1041,11 +1083,13 @@ async function submit(event) {
         ...(extrasOf(vendor).length ? { option_ids: extrasOf(vendor).map((o) => o.id) } : {}),
       })),
       expected_total: total(),
+      ...($("discount_code").value.trim() ? { discount_code: $("discount_code").value.trim() } : {}),
       ...(state.phoneCheck ? { phone_token: state.token } : {}),
     });
     state.selected = {};
     state.extras = {};
     state.sentWith = { id: booking.id, email: address };
+    state.discount = null;
     forgetPhoneCheck();
     $("checkout").reset();
     $("guest-count").value = "";
@@ -1140,7 +1184,7 @@ async function drawConfirmation(id) {
 /* ---------- views ---------- */
 
 const VIEWS = ["home", "search", "vendor", "bundle", "package", "join", "lookup", "checkout",
-  "confirmation"];
+  "confirmation", "tips"];
 
 function addressed() {
   const { hash } = location;
@@ -1157,7 +1201,7 @@ function addressed() {
   match = hash.match(/^#\/package\/([a-z]+)$/);
   if (match && packageNamed(match[1])) return { view: "package", id: match[1] };
   const plain = { "#/bundle": "bundle", "#/my-booking": "lookup", "#/checkout": "checkout",
-    "#/join": "join" };
+    "#/join": "join", "#/tips": "tips" };
   return { view: plain[hash] || "home" };
 }
 
@@ -1195,6 +1239,7 @@ function route() {
   window.scrollTo(0, 0);
 
   if (view === "join") drawJoin();
+  if (view === "tips") drawTips();
   if (["home", "search", "vendor", "bundle", "package"].includes(view)) {
     if (view === "search") drawLists(); // what we have, at once
     refresh();
@@ -1323,6 +1368,17 @@ $("lookup").addEventListener("submit", (event) => {
   if (fine) location.hash = `#/booking/${id}`;
 });
 $("checkout").addEventListener("submit", submit);
+$("discount-apply").addEventListener("click", () => checkDiscount(true));
+$("discount_code").addEventListener("input", () => {
+  if (!state.discount?.code) return;
+  state.discount = null; // the code shown no longer matches what is typed
+  drawDiscount();
+});
+$("discount_code").addEventListener("keydown", (event) => {
+  if (event.key !== "Enter") return;
+  event.preventDefault(); // not the whole booking: just this code
+  checkDiscount(true);
+});
 // A message about a field goes as soon as the family changes it.
 $("checkout").addEventListener("input", (event) => {
   if ($(`err-${event.target.id}`)) showError(`err-${event.target.id}`, "");

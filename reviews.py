@@ -132,6 +132,7 @@ def register(app, db, limiter, site):
         vendors = names_of(r["vendor_id"] for r in rows)
         return jsonify(reviews=[
             {"id": str(r["_id"]), "booking_id": r["booking_id"], "stars": r["stars"],
+             "vendor_id": str(r["vendor_id"]),
              "vendor_name": vendors.get(r["vendor_id"], {}).get("name", "Deleted vendor"),
              "city": r["city"], "month": r["month"], "status": r["status"],
              **({"comment": r["comment"]} if r.get("comment") else {})}

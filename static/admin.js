@@ -5,13 +5,15 @@
 
 const STORED_KEY = "adminKey"; // sessionStorage: gone when the tab closes
 const STORED_NAME = "adminName";
-const VIEWS = ["dashboard", "bookings", "payments", "customers", "requests", "applications",
-  "vendors", "reviews", "catalogue", "reports", "settings", "newbooking"];
+const VIEWS = ["dashboard", "bookings", "payments", "customers", "applications", "vendors",
+  "availability", "performance", "reviews", "disputes", "support", "requests", "pricing",
+  "promotions", "catalogue", "content", "reports", "activity", "settings", "newbooking"];
 const SUB_VIEWS = ["invoice", "receipt", "manage"]; // pages about one booking, with no tab
 // What someone who only handles bookings may not open.
-const MONEY_VIEWS = ["payments", "requests", "applications", "reviews", "catalogue", "reports",
+const MONEY_VIEWS = ["payments", "requests", "applications", "performance", "reviews",
+  "disputes", "support", "pricing", "promotions", "catalogue", "content", "reports", "activity",
   "settings", "invoice", "receipt"];
-const OWNER_VIEWS = ["catalogue", "settings"];
+const OWNER_VIEWS = ["pricing", "promotions", "catalogue", "activity", "settings"];
 
 // Buttons offered for a booking in each status: [label, new status].
 const ACTIONS = {
@@ -38,6 +40,7 @@ let emailOn = false; // the server can email invoices
 let emailTrouble = ""; // a booking whose email did not go
 let myRole = "owner"; // "owner", "manager" or "bookings"
 let waitingReviews = 0;
+let allReviews = []; // for each vendor's stars
 
 const canMoney = () => myRole !== "bookings";
 
@@ -181,9 +184,11 @@ function signOut(reason = "") {
     "vendor-report", "service-list", "request-list", "filter-about"]) {
     $(id).replaceChildren();
   }
+  $("applications").dataset.shows = "";
   for (const id of ["filter-city", "filter-month"]) $(id).replaceChildren(el("option", { value: "" }));
   $("filter-clear").hidden = true;
   forgetRequests();
+  forgetDesk();
   for (const id of ["greeting", "who-name", "who-initial", "top-initial", "customers-about",
     "search-about", "badge-pending", "badge-applications", "vendor-added", "edit-saved",
     "application-done"]) {
@@ -213,7 +218,7 @@ function signOut(reason = "") {
 async function load() {
   const request = ++dataRequest;
   try {
-    const [booked, listed, waiting, kinds, places, reviewed, asked] = await Promise.all([
+    const [booked, listed, waiting, kinds, places, reviewed, asked, desk] = await Promise.all([
       adminApi("/bookings"),
       adminApi("/vendors"), // includes hidden ones
       canMoney() ? adminApi("/applications") : { applications: [] },
@@ -221,9 +226,13 @@ async function load() {
       api("/api/cities"),
       canMoney() ? adminApi("/reviews") : { reviews: [] },
       canMoney() ? adminApi("/requests") : { requests: [] },
+      canMoney() ? adminApi("/tickets") : { tickets: [], team: [] },
     ]);
     if (request !== dataRequest) return;
     privacyRequests = asked.requests;
+    allReviews = reviewed.reviews;
+    tickets = desk.tickets;
+    teamNames = desk.team;
     waitingReviews = reviewed.reviews.filter((r) => r.status === "waiting").length;
     showError("app-error", "");
     records = { bookings: booked.bookings, months: booked.commission_by_month };
@@ -251,8 +260,10 @@ function draw() {
   if (canMoney()) {
     drawVendorReport();
     drawRequests();
+    drawTickets();
   }
-  drawServices();
+  drawAvailabilityChoices();
+  drawServiceCounts();
   drawNewBooking();
   drawManage();
   if (!$("view-search").hidden) drawSearch();
@@ -673,8 +684,11 @@ function drawVendorReport() {
     const value = sum(booking.items, "price");
     for (const item of booking.items) {
       const row = rows.get(item.vendor_id) || { name: item.vendor_name, category: item.category,
-        asked: 0, kept: 0, done: 0, cancelled: 0, value: 0, commission: 0 };
+        asked: 0, kept: 0, done: 0, cancelled: 0, value: 0, commission: 0, waits: [] };
       row.asked += 1;
+      if (booking.confirmed_at) {
+        row.waits.push((Date.parse(booking.confirmed_at) - Date.parse(booking.created_at)) / 86400000);
+      }
       if (booking.status === "cancelled") row.cancelled += 1;
       if (booking.status === "completed") row.done += 1;
       if (earns(booking)) {
@@ -691,21 +705,27 @@ function drawVendorReport() {
     $("vendor-report").replaceChildren(el("p", { class: "hint" }, "No bookings yet."));
     return;
   }
+  const percent = (part, whole) => (whole ? `${Math.round((part * 100) / whole)}%` : "-");
   $("vendor-report").replaceChildren(table(
-    ["Vendor", "Service", "Asked for", "Went ahead", "Completed", "Cancelled", "Value",
-      "Commission", "Rating"],
+    ["Vendor", "Service", "Asked for", "Cancelled", "Completed", "Days to confirm", "Stars",
+      "Complaints", "Value", "Commission"],
     ranked.map(([id, row]) => {
-      const rating = allVendors.find((v) => v.id === id)?.rating;
+      const stars = allReviews.filter((r) => r.vendor_id === id).map((r) => r.stars);
+      const complaints = tickets.filter((t) => t.kind === "vendor_complaint" && t.vendor_id === id);
+      const wait = row.waits.length
+        ? (row.waits.reduce((a, b) => a + b, 0) / row.waits.length).toFixed(1) : "-";
       return [el("span", { class: "long clamp", title: row.name }, row.name), capital(row.category),
-        String(row.asked), String(row.kept), String(row.done), String(row.cancelled),
+        String(row.asked), `${row.cancelled} (${percent(row.cancelled, row.asked)})`,
+        `${row.done} (${percent(row.done, row.asked)})`, wait,
+        stars.length ? `★ ${(stars.reduce((a, b) => a + b, 0) / stars.length).toFixed(1)} (${stars.length})` : "None yet",
+        String(complaints.length),
         el("span", { class: "amount" }, rupees.format(row.value)),
-        el("span", { class: "amount" }, rupees.format(row.commission)),
-        rating ? `★ ${rating.toFixed(1)}` : "Not rated"];
+        el("span", { class: "amount" }, rupees.format(row.commission))];
     })));
 }
 
 // The services families can book, and how many vendors each has.
-function drawServices() {
+function drawServiceCounts() {
   $("service-list").replaceChildren(table(["Service", "Vendors families see", "Hidden"],
     categories.map((category) => {
       const of = allVendors.filter((v) => v.category === category);
@@ -1044,6 +1064,7 @@ function drawEditor() {
   drawStatement(canMoney() ? vendor : undefined);
   drawPrivate(vendor);
   drawWork(vendor);
+  drawVendorDocs(vendor);
   // Fresh data with nothing new must not wipe what is being typed.
   const shows = vendor ? JSON.stringify(vendor) : "";
   if (shows === editorShows) return;
@@ -1241,6 +1262,7 @@ function applicationCard(application) {
     placeholder: "Not rated",
   });
   const approve = el("button", { type: "button", class: "primary" }, "Approve and list");
+  approve.disabled = !idChecked(application.documents);
   const reject = el("button", { type: "button", class: "secondary" }, "Reject");
   approve.addEventListener("click", () => decide(application, [approve, reject], () =>
     adminApi(`/applications/${application.id}/approve`, {
@@ -1284,12 +1306,24 @@ function applicationCard(application) {
         application.email))] : []),
     el("p", { class: "small" }, `Applied ${applied}, agreed to `
       + `${application.commission_percent}% commission`),
+    el("h4", { class: "docs-title" }, "Documents seen"),
+    documentList(application.documents, `/applications/${application.id}`, "err-application",
+      (documents) => {
+        application.documents = documents;
+        approve.disabled = !idChecked(documents);
+      }),
+    el("p", { class: "hint small" }, "Tick each one you have seen on WhatsApp, by email or in "
+      + "person. No copy is kept. The ID proof must be ticked before you approve."),
     el("label", { class: "rate" }, "Your rating, 0 to 5 (optional)", rating),
     el("div", { class: "actions" }, approve, reject),
   );
 }
 
 function drawApplications() {
+  // Fresh data with nothing new must not wipe a note being typed.
+  const shows = JSON.stringify(applications);
+  if ($("applications").dataset.shows === shows) return;
+  $("applications").dataset.shows = shows;
   $("applications").replaceChildren(...(applications.length
     ? applications.map(applicationCard)
     : [el("p", { class: "hint" }, "No applications waiting.")]));
@@ -1466,6 +1500,7 @@ function route(found = "") {
   routeOffice();
   routeSite();
   routeRequests();
+  routeDesk();
   if (records) draw(); // what we have, at once; fresh figures follow
   document.querySelector(".booking.found")?.scrollIntoView({ block: "center" });
   load();

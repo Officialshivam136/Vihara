@@ -216,7 +216,7 @@ def test_backup_and_restore_keep_types(db, pilot, tmp_path):
     db.client.drop_database(db.name)
     counts = backup.restore(db, path)
     assert counts == {"vendors": 6, "vendor_applications": 0, "vendor_blackouts": 0, "bookings": 5,
-                      "settings": 0, "photos": 0, "work_photos": 0, "privacy_requests": 0,
+                      "settings": 0, "photos": 0, "work_photos": 0, "privacy_requests": 0, "promo_codes": 0, "tickets": 0, "articles": 0,
                       "staff": 0, "activity": 0,
                       "reviews": 0}
     after = {n: list(db[n].find()) for n in before}

@@ -47,19 +47,34 @@
         <p class="side-pill">Admin Panel</p>
         <nav class="admin-nav" aria-label="Admin sections">
           <a href="#dashboard" id="tab-dashboard"><span class="ico i-dashboard"></span>Dashboard</a>
+          <p class="nav-group">Bookings</p>
           <a href="#bookings" id="tab-bookings"><span class="ico i-bookings"></span>Bookings
             <span class="badge" id="badge-pending" title="Waiting for you" hidden></span></a>
-          <a href="#payments" id="tab-payments" data-needs="manager"><span class="ico i-rupee"></span>Payments</a>
+          <a href="#payments" id="tab-payments" data-needs="manager"><span class="ico i-rupee"></span>Invoices and payments</a>
           <a href="#customers" id="tab-customers"><span class="ico i-customers"></span>Customers</a>
-          <a href="#requests" id="tab-requests" data-needs="manager"><span class="ico i-shield"></span>Customer requests
-            <span class="badge" id="badge-requests" title="Requests to answer" hidden></span></a>
+          <p class="nav-group">Vendors</p>
           <a href="#applications" id="tab-applications" data-needs="manager"><span class="ico i-inbox"></span>Applications
             <span class="badge" id="badge-applications" title="Applications to review" hidden></span></a>
           <a href="#vendors" id="tab-vendors"><span class="ico i-vendors"></span>Vendors</a>
+          <a href="#availability" id="tab-availability"><span class="ico i-calendar"></span>Availability</a>
+          <a href="#performance" id="tab-performance" data-needs="manager"><span class="ico i-check"></span>Performance</a>
           <a href="#reviews" id="tab-reviews" data-needs="manager"><span class="ico i-sparkle"></span>Reviews
             <span class="badge" id="badge-reviews" title="Reviews to read" hidden></span></a>
+          <p class="nav-group" data-needs="manager">Help desk</p>
+          <a href="#disputes" id="tab-disputes" data-needs="manager"><span class="ico i-shield"></span>Disputes
+            <span class="badge" id="badge-disputes" title="Disputes not closed" hidden></span></a>
+          <a href="#support" id="tab-support" data-needs="manager"><span class="ico i-headset"></span>Support
+            <span class="badge" id="badge-support" title="Support tickets not closed" hidden></span></a>
+          <a href="#requests" id="tab-requests" data-needs="manager"><span class="ico i-user"></span>Customer requests
+            <span class="badge" id="badge-requests" title="Requests to answer" hidden></span></a>
+          <p class="nav-group" data-needs="manager">Business</p>
+          <a href="#pricing" id="tab-pricing" data-needs="owner"><span class="ico i-percent"></span>Pricing and commission</a>
+          <a href="#promotions" id="tab-promotions" data-needs="owner"><span class="ico i-tag"></span>Promotions</a>
           <a href="#catalogue" id="tab-catalogue" data-needs="owner"><span class="ico i-bundle"></span>Packages and cities</a>
+          <a href="#content" id="tab-content" data-needs="manager"><span class="ico i-pencil"></span>Content</a>
           <a href="#reports" id="tab-reports" data-needs="manager"><span class="ico i-reports"></span>Reports</a>
+          <p class="nav-group" data-needs="owner">Admin</p>
+          <a href="#activity" id="tab-activity" data-needs="owner"><span class="ico i-clock"></span>Activity log</a>
           <a href="#settings" id="tab-settings" data-needs="owner"><span class="ico i-settings"></span>Settings</a>
         </nav>
         <div class="who">
@@ -683,6 +698,12 @@
                     </form>
                   </div>
 
+                  <div id="vendor-docs-box" data-needs="manager" hidden>
+                    <h2>Documents seen</h2>
+                    <p class="hint small">Tick what you have seen. No copy is kept here.</p>
+                    <div id="vendor-docs"></div>
+                    <p class="error" id="err-vendor-docs" role="alert" hidden></p>
+                  </div>
                   <div id="private-box" data-needs="manager" hidden>
                     <h2>Payment details and agreement</h2>
                     <p class="hint small">Only you and your managers see these.</p>
@@ -803,12 +824,6 @@
 
           <section id="view-reports" hidden>
             <h1>Reports</h1>
-            <div class="panel" id="vendor-report-panel">
-              <h2>How each vendor is doing</h2>
-              <p class="hint small">All bookings so far, by vendor. Value and commission count
-                confirmed and completed bookings only.</p>
-              <div id="vendor-report"></div>
-            </div>
             <div class="panel">
               <h2>Commission by wedding month</h2>
               <p class="hint small">Confirmed and completed bookings, by the month of the wedding.</p>
@@ -899,19 +914,6 @@
             </div>
 
             <div class="panel">
-              <h2>Usual commission</h2>
-              <p class="hint small">For new bookings and new vendor registrations. A vendor
-                can have their own rate under Vendors.</p>
-              <form id="rate-form" class="link-row" novalidate>
-                <label for="rate-usual">Percent</label>
-                <input id="rate-usual" type="number" inputmode="decimal" min="0" max="100" step="0.01">
-                <button type="submit" class="primary">Save rate</button>
-              </form>
-              <p class="error" id="err-rate" role="alert" hidden></p>
-              <p class="success" id="rate-done" role="status" hidden></p>
-            </div>
-
-            <div class="panel">
               <h2>Website words and contact</h2>
               <p class="hint small">Leave a box empty to keep what the page says now. The
                 phone and email appear at the foot of the home page.</p>
@@ -978,12 +980,6 @@
             </div>
 
             <div class="panel">
-              <h2>Activity</h2>
-              <p class="hint small">The last 200 things done in this admin panel. Kept for a year.</p>
-              <div id="activity" class="stacking scroll-tall"></div>
-            </div>
-
-            <div class="panel">
               <h2>Backup</h2>
               <p class="hint small">A copy of the whole database. It holds names, phone numbers
                 and bank details, unencrypted: keep it private and delete it within 30 days,
@@ -991,6 +987,213 @@
               <button type="button" id="backup" class="secondary">Download a backup</button>
               <p class="error" id="err-backup" role="alert" hidden></p>
             </div>
+          </section>
+
+          <section id="view-availability" hidden>
+            <h1>Availability</h1>
+            <p class="hint">Click a free day to block it, or a blocked day to open it again.
+              Families only see a vendor on dates they are free, so block days the vendor
+              is busy with work from elsewhere.</p>
+            <div class="panel">
+              <div class="field"><label for="avail-vendor">Vendor</label>
+                <select id="avail-vendor"></select></div>
+              <div class="cal-head">
+                <button type="button" id="avail-prev" class="secondary">Earlier month</button>
+                <h3 id="avail-month" aria-live="polite"></h3>
+                <button type="button" id="avail-next" class="secondary">Later month</button>
+              </div>
+              <div id="avail-calendar" class="calendar" role="group" aria-label="Days of the month"></div>
+              <p class="cal-key"><span class="k-free">Free</span><span class="k-booked">Booked through us</span><span class="k-blocked">Blocked</span></p>
+              <p class="error" id="err-avail" role="alert" hidden></p>
+            </div>
+          </section>
+
+          <section id="view-performance" hidden>
+            <h1>Vendor performance</h1>
+            <div class="panel" id="vendor-report-panel">
+              <h2>How each vendor is doing</h2>
+              <p class="hint small">All bookings so far. Value counts confirmed and completed
+                bookings. Days to confirm is from a family's request to its confirmation, for
+                bookings confirmed since this was first measured. Stars are from reviews
+                families wrote; complaints are disputes noted under Disputes.</p>
+              <div id="vendor-report"></div>
+            </div>
+          </section>
+
+          <section id="view-disputes" hidden>
+            <h1>Disputes</h1>
+            <p class="hint">Complaints from families about vendors (a no-show, a cancellation,
+              poor work) and from vendors about families. Note each one when it comes in,
+              give it to someone, add notes as you go and close it with what was decided.
+              A closed one is deleted a year later.</p>
+            <div id="disputes-box"></div>
+          </section>
+
+          <section id="view-support" hidden>
+            <h1>Support</h1>
+            <p class="hint">Questions and requests for help from families and vendors, from
+              any phone call, WhatsApp or email. A closed ticket is deleted a year later.</p>
+            <div id="support-box"></div>
+          </section>
+
+          <section id="view-pricing" hidden>
+            <h1>Pricing and commission</h1>
+            <div class="panel">
+              <h2>Usual commission</h2>
+              <p class="hint small">For new bookings and new vendor registrations. A vendor
+                can have their own rate under Vendors.</p>
+              <form id="rate-form" class="link-row" novalidate>
+                <label for="rate-usual">Percent</label>
+                <input id="rate-usual" type="number" inputmode="decimal" min="0" max="100" step="0.01">
+                <button type="submit" class="primary">Save rate</button>
+              </form>
+              <p class="error" id="err-rate" role="alert" hidden></p>
+              <p class="success" id="rate-done" role="status" hidden></p>
+            </div>
+
+            <div class="panel">
+              <h2>Discount for bigger bundles</h2>
+              <p class="hint small">Families who book this many services or more get this much
+                off, taken from your commission. If they also have a discount code, the bigger
+                of the two is used, and a discount is never more than your commission.</p>
+              <form id="bundle-form" class="gst-fields" novalidate>
+                <div class="field"><label for="bundle-count">Services, at least</label>
+                  <input id="bundle-count" type="number" min="2" max="9" step="1" inputmode="numeric"></div>
+                <div class="field"><label for="bundle-percent">Percent off</label>
+                  <input id="bundle-percent" type="number" min="0.01" max="50" step="0.01" inputmode="decimal"></div>
+                <div class="actions">
+                  <button type="submit" class="primary">Save rule</button>
+                  <button type="button" id="bundle-off" class="secondary">No bundle discount</button>
+                </div>
+              </form>
+              <p class="error" id="err-bundle" role="alert" hidden></p>
+              <p class="success" id="bundle-done" role="status" hidden></p>
+            </div>
+            <div class="panel">
+              <h2>Featured listing fee</h2>
+              <p class="hint small">What you usually charge a vendor to be featured for a month.
+                It fills in the fee when you feature someone under Promotions.</p>
+              <form id="fee-form" class="link-row" novalidate>
+                <label for="fee-usual">Rupees a month</label>
+                <input id="fee-usual" type="number" min="0" step="100" inputmode="numeric">
+                <button type="submit" class="primary">Save fee</button>
+              </form>
+              <p class="error" id="err-fee" role="alert" hidden></p>
+              <p class="success" id="fee-done" role="status" hidden></p>
+            </div>
+            <div class="panel">
+              <h2>Vendors with their own rate</h2>
+              <p class="hint small">Change a vendor's rate under Vendors, in their payment details.</p>
+              <div id="vendor-rates"></div>
+            </div>
+          </section>
+
+          <section id="view-promotions" hidden>
+            <h1>Promotions</h1>
+            <div class="panel">
+              <h2>Make a discount code</h2>
+              <p class="hint small">Families type it when they book. The money comes off your
+                commission, never off a vendor's price. A code tied to a package shows on that
+                package's card.</p>
+              <form id="code-form" novalidate>
+                <div class="gst-fields">
+                  <div class="field"><label for="code-name">Code</label>
+                    <input id="code-name" maxlength="20" autocapitalize="characters" spellcheck="false" autocomplete="off"></div>
+                  <div class="field"><label for="code-kind">Takes off</label>
+                    <select id="code-kind"><option value="percent">A percentage</option><option value="flat">A fixed amount</option></select></div>
+                  <div class="field"><label for="code-value">Percent or rupees</label>
+                    <input id="code-value" type="number" min="1" step="1" inputmode="numeric"></div>
+                  <div class="field"><label for="code-until">Last day (optional)</label>
+                    <input id="code-until" type="date"></div>
+                  <div class="field"><label for="code-uses">Times it can be used (optional)</label>
+                    <input id="code-uses" type="number" min="1" step="1" inputmode="numeric"></div>
+                  <div class="field"><label for="code-min">Smallest bundle, ₹ (optional)</label>
+                    <input id="code-min" type="number" min="1" step="1000" inputmode="numeric"></div>
+                  <div class="field"><label for="code-package">Show on a package (optional)</label>
+                    <select id="code-package"><option value="">No package</option></select></div>
+                  <div class="field"><label for="code-note">Note for you (optional)</label>
+                    <input id="code-note" maxlength="120"></div>
+                </div>
+                <p class="error" id="err-code" role="alert" hidden></p>
+                <p class="success" id="code-done" role="status" hidden></p>
+                <button type="submit" class="primary">Make code</button>
+              </form>
+            </div>
+            <div class="panel">
+              <h2>Discount codes</h2>
+              <div id="code-list"></div>
+            </div>
+            <div class="panel">
+              <h2>Featured vendors</h2>
+              <p class="hint small">Shown first in their service, with a "Featured" label so
+                families know it is a paid place.</p>
+              <form id="feature-form" novalidate>
+                <div class="gst-fields">
+                  <div class="field"><label for="feature-vendor">Vendor</label>
+                    <select id="feature-vendor"></select></div>
+                  <div class="field"><label for="feature-until">Featured until</label>
+                    <input id="feature-until" type="date"></div>
+                  <div class="field"><label for="feature-fee">Fee they paid, ₹</label>
+                    <input id="feature-fee" type="number" min="0" step="100" inputmode="numeric"></div>
+                </div>
+                <p class="error" id="err-feature" role="alert" hidden></p>
+                <p class="success" id="feature-done" role="status" hidden></p>
+                <button type="submit" class="primary">Feature vendor</button>
+              </form>
+              <h3>Featured now</h3>
+              <ul id="featured-now" class="lines"></ul>
+              <h3>Fees received</h3>
+              <div id="featured-fees"></div>
+            </div>
+          </section>
+
+          <section id="view-content" hidden>
+            <h1>Content</h1>
+            <p class="hint">Wedding tips, vendor spotlights and common questions for families.
+              Published ones appear on the site's Wedding tips page, and questions also on the
+              home page. Write only what is true: a spotlight must be about a real vendor you list.</p>
+            <div class="panel">
+              <h2 id="article-head">Write something</h2>
+              <form id="article-form" novalidate>
+                <div class="gst-fields">
+                  <div class="field"><label for="article-kind">Kind</label>
+                    <select id="article-kind">
+                      <option value="tip">Wedding tip</option>
+                      <option value="spotlight">Vendor spotlight</option>
+                      <option value="faq">Common question</option>
+                    </select></div>
+                  <div class="field" id="article-vendor-box" hidden><label for="article-vendor">Vendor</label>
+                    <select id="article-vendor"></select></div>
+                </div>
+                <div class="field"><label for="article-title" id="article-title-label">Title</label>
+                  <input id="article-title" maxlength="120"></div>
+                <div class="field"><label for="article-body" id="article-body-label">Text (leave an empty line between paragraphs)</label>
+                  <textarea id="article-body" rows="8" maxlength="20000"></textarea></div>
+                <label class="agree"><input type="checkbox" id="article-published"> <span>Show it to families</span></label>
+                <p class="error" id="err-article" role="alert" hidden></p>
+                <p class="success" id="article-done" role="status" hidden></p>
+                <div class="actions">
+                  <button type="submit" class="primary" id="article-save">Save</button>
+                  <button type="button" class="secondary" id="article-new" hidden>Write a new one instead</button>
+                </div>
+              </form>
+            </div>
+            <div class="panel">
+              <h2>Written so far</h2>
+              <p class="error" id="err-articles" role="alert" hidden></p>
+              <div id="article-list" class="booking-grid"></div>
+            </div>
+          </section>
+
+          <section id="view-activity" hidden>
+            <h1>Activity log</h1>
+            <div class="panel">
+              <h2>Everything done in this admin panel</h2>
+              <p class="hint small">The last 200 things done in this admin panel. Kept for a year.</p>
+              <input id="activity-find" type="search" placeholder="Find a person or action" aria-label="Find a person or action">
+              <div id="activity" class="stacking scroll-tall"></div>
+            </div>
+
           </section>
 
           <section id="view-search" hidden>
@@ -1012,6 +1215,7 @@
   <script src="/static/admin-office.js"></script>
   <script src="/static/admin-site.js"></script>
   <script src="/static/admin-requests.js"></script>
+  <script src="/static/admin-desk.js"></script>
   <script src="/static/admin.js"></script>
   <script src="/static/motion.js" defer></script>
 </body>

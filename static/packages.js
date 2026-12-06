@@ -5,11 +5,13 @@
 "use strict";
 
 const PACKAGES = []; // filled from the server by showSite
+let bundleRule = null; // { min_services, percent }: money off bigger bundles
 // Asked for once; hero.js uses it too. Without it the page keeps its own words.
 const siteDetails = api("/api/site").catch(() => ({}));
 
 function showSite(site) {
   PACKAGES.splice(0, PACKAGES.length, ...(site.packages || []));
+  bundleRule = site.bundle_rule || null;
   $("packages").hidden = !PACKAGES.length;
   if (site.headline) {
     const headline = document.querySelector(".hero h1");
@@ -41,6 +43,7 @@ function drawPackageCards() {
       el("h3", {}, pack.name),
       el("p", {}, pack.about),
       el("strong", {}, `Up to ${inLakh(pack.budget)}`),
+      ...(pack.offer ? [el("p", { class: "pack-offer" }, pack.offer)] : []),
       el("ul", { class: "chips", "aria-label": "Services included" },
         ...pack.services.map((category) => el("li", {}, service(category).short))),
       el("a", { class: "outline", href: `#/package/${pack.key}` },

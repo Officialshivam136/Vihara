@@ -17,6 +17,10 @@
 !/portal.py
 !/reviews.py
 !/requests_log.py
+!/growth.py
+!/checks.py
+!/desk.py
+!/articles.py
 !/team.py
 !/work.py
 !/otp.py

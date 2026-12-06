@@ -148,6 +148,63 @@ VALIDATORS = {
             },
         }
     },
+    "promo_codes": {  # growth.py
+        "$jsonSchema": {
+            "bsonType": "object",
+            "required": ["kind", "value", "used", "active", "created_at"],
+            "properties": {
+                "_id": {"bsonType": "string", "pattern": "^[A-Z0-9]{3,20}$"},
+                "kind": {"enum": ["percent", "flat"]},
+                "value": {"bsonType": ["int", "long"], "minimum": 1},
+                "used": {"bsonType": ["int", "long"], "minimum": 0},
+                "max_uses": {"bsonType": ["int", "long"], "minimum": 1},
+                "min_total": {"bsonType": ["int", "long"], "minimum": 1},
+                "until": _DATE,
+                "active": {"bsonType": "bool"},
+                "package_key": _TEXT,
+                "note": _TEXT,
+                "created_at": {"bsonType": "date"},
+            },
+        }
+    },
+    "tickets": {  # desk.py
+        "$jsonSchema": {
+            "bsonType": "object",
+            "required": ["kind", "from", "name", "phone", "subject", "status", "created_at"],
+            "properties": {
+                "kind": {"enum": ["vendor_complaint", "customer_complaint", "support"]},
+                "from": {"enum": ["family", "vendor"]},
+                "name": _TEXT,
+                "phone": _TEXT,
+                "subject": _TEXT,
+                "issue": {"enum": ["no_show", "cancellation", "quality", "payment",
+                                   "behaviour", "other"]},
+                "details": _TEXT,
+                "booking_id": _TEXT,
+                "vendor_id": {"bsonType": "objectId"},
+                "status": {"enum": ["open", "working", "closed"]},
+                "assigned_to": _TEXT,
+                "resolution": _TEXT,
+                "notes": {"bsonType": "array", "maxItems": 50},
+                "created_at": {"bsonType": "date"},
+                "closed_at": {"bsonType": "date"},
+            },
+        }
+    },
+    "articles": {  # articles.py
+        "$jsonSchema": {
+            "bsonType": "object",
+            "required": ["kind", "title", "body", "published", "updated_at"],
+            "properties": {
+                "kind": {"enum": ["tip", "spotlight", "faq"]},
+                "title": _TEXT,
+                "body": {"bsonType": "array", "minItems": 1, "items": _TEXT},
+                "vendor_id": {"bsonType": "objectId"},
+                "published": {"bsonType": "bool"},
+                "updated_at": {"bsonType": "date"},
+            },
+        }
+    },
     # A family asking to see, correct or erase their details (requests_log.py).
     "privacy_requests": {
         "$jsonSchema": {
@@ -232,6 +289,8 @@ VALIDATORS = {
                 "total": _RUPEES,  # what the family pays, after any discount
                 "commission": _RUPEES,  # what you keep, after any discount
                 "discount": _RUPEES,
+                "promo_code": _TEXT,  # growth.py
+                "confirmed_at": {"bsonType": "date"},
                 "created_at": {"bsonType": "date"},
                 "edited_at": {"bsonType": "date"},
                 "added_by_admin": {"bsonType": "bool"},

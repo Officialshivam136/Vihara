@@ -21,7 +21,9 @@
 
 /* ---------- hero ---------- */
 .hero h1 { margin: 0 0 12px; font-size: clamp(2.2rem, 6.4vw, 4.4rem); font-family: var(--display); font-weight: 700; letter-spacing: -0.02em; line-height: 1.1; color: #fff; text-shadow: 0 2px 14px rgb(var(--shade-warm) / 55%); }
-.hero-lead { max-width: 30ch; margin: 0; font-size: 1.1rem; text-shadow: 0 1px 8px rgb(var(--shade-warm) / 70%); }
+.hero-lead { max-width: 30ch; min-height: 2lh; margin: 0; font-size: 1.1rem; text-shadow: 0 1px 8px rgb(var(--shade-warm) / 70%); transition: opacity 0.3s ease; }
+.hero-lead.swap { opacity: 0; animation: none; }
+@media (prefers-reduced-motion: reduce) { .hero-lead { transition: none; } }
 .flourish { display: block; width: 62px; height: 9px; margin-top: 22px; background: linear-gradient(var(--gold), var(--gold)) center / 100% 1px no-repeat; position: relative; }
 .flourish::after { content: ""; position: absolute; left: 19px; top: 1px; width: 7px; height: 7px; background: var(--accent-scrim); border: 1px solid var(--gold); transform: rotate(45deg); }
 
@@ -344,3 +346,17 @@ a.outline { margin-top: auto; padding: 6px 12px; text-decoration: none; }
 .family-reviews li { padding: 12px 0; border-top: 1px solid var(--line); }
 .family-reviews p { margin: 4px 0 0; overflow-wrap: anywhere; }
 .family-stars { color: var(--gold-light); letter-spacing: 2px; }
+
+/* ---------- discount code, featured vendors, tips and questions ---------- */
+.code-row { display: flex; gap: 8px; }
+.code-row input { flex: 1; min-width: 0; text-transform: uppercase; }
+.featured-tag { display: inline-block; margin-left: 6px; padding: 0 8px; font-size: 0.72rem; font-weight: 600; vertical-align: 2px; color: var(--accent-strong); background: var(--accent-soft); border-radius: 999px; }
+.pack-offer { margin: 0; font-size: 0.85rem; font-weight: 600; color: var(--accent-strong); }
+.discount-line { display: flex; justify-content: space-between; margin: 6px 0 0; color: var(--ok); }
+.faq-list details { padding: 12px 0; border-top: 1px solid var(--line); }
+.faq-list summary { font-weight: 600; cursor: pointer; }
+.faq-list details p { margin: 8px 0 0; }
+.tips-list article { padding: 20px 0; border-top: 1px solid var(--line); }
+.tips-list h2 { margin: 4px 0 8px; }
+.tips-list .kind { font-size: 0.8rem; font-weight: 600; color: var(--accent-strong); }
+.tips-list p { line-height: 1.6; }

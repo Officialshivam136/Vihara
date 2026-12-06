@@ -6,6 +6,7 @@ All run before every API request and at startup, so no scheduler is needed.
 from calendar import monthrange
 from datetime import date, datetime, timedelta, timezone
 
+import desk
 import requests_log
 from config import today
 
@@ -19,6 +20,7 @@ def run(db, retention_months):
     erase_old_details(db, retention_months)
     drop_old_applications(db)
     requests_log.drop_old(db)
+    desk.drop_old(db)
 
 
 def drop_old_applications(db):
