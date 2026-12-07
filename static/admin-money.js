@@ -25,9 +25,24 @@ function moneyLine(booking) {
   return `Received ${rupees.format(booking.paid)}, balance ${rupees.format(booking.balance)}`;
 }
 
-// The extras chosen with one vendor of a booking.
-const extraLines = (item) => (item.options || []).map((extra) => el("span", { class: "extra" },
-  `+ ${extra.name}, ${extra.price ? rupees.format(extra.price) : "free"}`));
+// The package and extras chosen with one vendor of a booking.
+const extraLines = (item) => [
+  ...(item.package ? [el("span", { class: "extra" }, `${item.package.name} package`)] : []),
+  ...(item.options || []).map((extra) => el("span", { class: "extra" },
+    `+ ${extra.name}, ${extra.price ? rupees.format(extra.price) : "free"}`)),
+];
+
+// What a vendor said to a request from their own page.
+function answerLine(item, status) {
+  if (item.answer === "accepted") {
+    return [el("span", { class: "answer accepted" }, "Vendor accepted")];
+  }
+  if (item.answer === "declined") {
+    return [el("span", { class: "answer declined" },
+      `Vendor declined${item.answer_note ? `: ${item.answer_note}` : ""}`)];
+  }
+  return status === "pending" ? [el("span", { class: "answer" }, "Vendor has not answered")] : [];
+}
 
 // The buttons a booking's card has for its money and invoice.
 function moneyLinks(booking) {
@@ -278,8 +293,9 @@ function drawInvoice(reply) {
     return [
       row(el("div", {},
         el("strong", {}, item.vendor_name),
-        el("span", {}, `${reply.services[item.category] || capital(item.category)}, `
-          + niceDate(item.service_date))), money(own)),
+        el("span", {}, `${reply.services[item.category] || capital(item.category)}`
+          + (item.package ? `, ${item.package.name} package` : "")
+          + `, ${niceDate(item.service_date)}`)), money(own)),
       ...extras.map((extra) => row(`+ ${extra.name}`, money(extra.price), "extra")),
     ];
   });

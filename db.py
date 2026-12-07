@@ -77,6 +77,19 @@ VALIDATORS = {
                 "work_photos": {"bsonType": "array", "maxItems": 6, "items": _TEXT},  # work.py
                 # Sent by the vendor from their private link, until the founder looks.
                 "waiting_photos": {"bsonType": "array", "maxItems": 6, "items": _TEXT},
+                "packages": {  # offers.py
+                    "bsonType": "array",
+                    "maxItems": 6,
+                    "items": {
+                        "bsonType": "object",
+                        "required": ["id", "name", "price", "includes"],
+                        "properties": {"id": _TEXT, "name": _TEXT, "price": _RUPEES,
+                                       "includes": {"bsonType": "array", "items": _TEXT}},
+                    },
+                },
+                # Changes the vendor asked for from their own page, until the founder
+                # looks: {set: {...}, unset: [...], sent_at}.
+                "proposal": {"bsonType": "object", "required": ["sent_at"]},
                 "hidden": {"bsonType": "bool"},  # no longer offered to families
                 "is_sample": {"bsonType": "bool"},
             },
@@ -122,6 +135,7 @@ VALIDATORS = {
             "properties": {
                 "theme": _TEXT,
                 "invoice": {"bsonType": "object"},
+                "alerts_email": {"bsonType": "string"},
                 "site": {"bsonType": "object"},
                 "packages": {"bsonType": "array"},
                 "cities": {"bsonType": "array", "items": _TEXT},
@@ -233,6 +247,7 @@ VALIDATORS = {
                 "username": _TEXT,
                 "name": _TEXT,
                 "role": {"enum": ["manager", "bookings"]},
+                "email": _TEXT,  # for the morning email, if they want it
                 "password_hash": _TEXT,
                 "active": {"bsonType": "bool"},
                 "version": {"bsonType": ["int", "long"]},
@@ -413,6 +428,17 @@ VALIDATORS = {
                                                    "price": _RUPEES},
                                 },
                             },
+                            "package": {  # offers.py: as it was when booked
+                                "bsonType": "object",
+                                "required": ["id", "name", "price", "includes"],
+                                "properties": {"id": _TEXT, "name": _TEXT, "price": _RUPEES,
+                                               "includes": {"bsonType": "array",
+                                                            "items": _TEXT}},
+                            },
+                            # From the vendor's own page, while the request waits.
+                            "answer": {"enum": ["accepted", "declined"]},
+                            "answered_at": {"bsonType": "date"},
+                            "answer_note": _TEXT,
                         },
                     },
                 },
@@ -462,6 +488,8 @@ def init_db(db):
     # Availability checks look up everything taken on one date.
     db.vendor_blackouts.create_index("blocked_date")
     db.bookings.create_index("items.service_date")
+    # A note of each morning email sent, so none goes twice; kept two months.
+    db.alerts_sent.create_index("at", expireAfterSeconds=60 * 86400)
     # Housekeeping and repeat-request checks.
     db.bookings.create_index([("status", ASCENDING), ("expires_at", ASCENDING)])
     db.bookings.create_index("event_date")

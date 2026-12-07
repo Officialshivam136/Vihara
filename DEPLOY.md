@@ -99,7 +99,7 @@ vercel env add SMTP_PASSWORD production    # its app password
 vercel env add SITE_URL production         # https://vihara-in.vercel.app
 vercel env add CLERK_PUBLISHABLE_KEY production   # optional: customer sign-in
 vercel env add CLERK_SECRET_KEY production        # optional: both or neither
-vercel env add CRON_SECRET production      # optional: reminders sent every morning
+vercel env add CRON_SECRET production      # optional: reminders and the team's morning email
 vercel env add WHATSAPP_PROVIDER production       # optional: twilio (README first)
 ```
 

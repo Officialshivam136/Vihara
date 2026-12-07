@@ -1,0 +1,11 @@
+Good morning {{ name }},
+
+What needs doing today, {{ day }}:
+{% for section in sections %}
+{{ section.heading }} ({{ section.count }})
+{% for line in section.lines %}- {{ line }}
+{% endfor %}{% if section.more %}- and {{ section.more }} more
+{% endif %}{% endfor %}
+Open the admin page for the details.
+
+{{ business.name }}

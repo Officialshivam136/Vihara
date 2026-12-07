@@ -38,6 +38,7 @@ def test_schema_creates_on_empty_database_and_can_rerun(db):
         "articles",
         "staff",
         "activity",
+        "alerts_sent",
         "reviews",
     }
 

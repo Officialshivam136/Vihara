@@ -46,7 +46,8 @@ def get(db):
     saved = db.settings.find_one({"_id": "site"}) or {}
     theme = saved.get("theme")
     return {"theme": theme if theme in THEMES else DEFAULT_THEME,
-            "invoice": saved.get("invoice", {})}
+            "invoice": saved.get("invoice", {}),
+            "alerts_email": saved.get("alerts_email", "")}
 
 
 def _channels(colour):

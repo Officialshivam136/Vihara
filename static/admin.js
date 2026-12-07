@@ -5,12 +5,12 @@
 
 const STORED_KEY = "adminKey"; // sessionStorage: gone when the tab closes
 const STORED_NAME = "adminName";
-const VIEWS = ["dashboard", "mywork", "bookings", "calendar", "payments", "customers", "applications", "vendors",
+const VIEWS = ["dashboard", "mywork", "bookings", "calendar", "payments", "payouts", "customers", "applications", "vendors",
   "availability", "performance", "reviews", "disputes", "support", "reminders", "requests", "pricing",
   "promotions", "catalogue", "content", "reports", "activity", "settings", "newbooking"];
 const SUB_VIEWS = ["invoice", "receipt", "manage"]; // pages about one booking, with no tab
 // What someone who only handles bookings may not open.
-const MONEY_VIEWS = ["payments", "reminders", "requests", "applications", "performance", "reviews",
+const MONEY_VIEWS = ["payments", "payouts", "reminders", "requests", "applications", "performance", "reviews",
   "disputes", "support", "pricing", "promotions", "catalogue", "content", "reports", "activity",
   "settings", "invoice", "receipt"];
 const OWNER_VIEWS = ["pricing", "promotions", "catalogue", "activity", "settings"];
@@ -193,6 +193,8 @@ function signOut(reason = "") {
   forgetDesk();
   forgetCalendar();
   forgetTeam();
+  forgetOffers();
+  forgetPayouts();
   for (const id of ["greeting", "who-name", "who-initial", "top-initial", "customers-about",
     "search-about", "badge-pending", "badge-applications", "vendor-added", "edit-saved",
     "application-done"]) {
@@ -256,7 +258,10 @@ function draw() {
   drawWaiting();
   drawDashboard();
   drawBookings();
-  if (canMoney()) drawPayments();
+  if (canMoney()) {
+    drawPayments();
+    drawPayouts();
+  }
   drawCustomers();
   drawVendors();
   drawApplications();
@@ -501,6 +506,11 @@ function drawActions() {
     ["vendors", "Vendor applications to approve", applications.length, () => go("applications")],
     ["vendors", "Vendor photos to check",
       allVendors.filter((v) => v.waiting_photos?.length).length, openWaitingPhotos],
+    ["vendors", "Vendor changes to check",
+      allVendors.filter((v) => v.proposal).length, openProposal],
+    ["inbox", "Requests a vendor declined",
+      waiting.filter((b) => b.items.some((i) => i.answer === "declined")).length,
+      () => openBookings("pending")],
     ["calendar", "Follow-ups due",
       records.bookings.filter((b) => b.follow_up && b.follow_up <= today()).length,
       openFollowUp],
@@ -516,7 +526,7 @@ function drawActions() {
     ] : []),
   ].filter(([picture, label]) => canMoney()
     || !["Vendor applications to approve", "Vendors hidden from families",
-      "Vendor photos to check"].includes(label));
+      "Vendor photos to check", "Vendor changes to check"].includes(label));
   $("actions").replaceChildren(...actions.map(([picture, label, count, open]) => {
     const button = el("button", { type: "button", class: count ? "" : "none" },
       icon(picture),
@@ -536,6 +546,16 @@ function openWaitingPhotos() {
   $("vendor").value = vendor.id;
   $("vendor").dispatchEvent(new Event("change"));
   $("waiting-box").scrollIntoView({ block: "center" });
+}
+
+// The first vendor who asked for changes, opened where they are shown.
+function openProposal() {
+  const vendor = allVendors.find((v) => v.proposal);
+  if (!vendor) return;
+  go("vendors");
+  $("vendor").value = vendor.id;
+  $("vendor").dispatchEvent(new Event("change"));
+  $("proposal-box").scrollIntoView({ block: "center" });
 }
 
 // The booking whose call is most overdue.
@@ -875,6 +895,7 @@ function bookingCard(booking) {
       el("span", { class: "amount" }, rupees.format(item.price)),
       el("span", { class: "when" }, `${item.category}, ${niceDate(item.service_date)}`),
       ...extraLines(item),
+      ...answerLine(item, booking.status),
       ...(item.vendor_phone
         ? [el("span", { class: "vendor-phone" }, "Vendor: ", phoneLink(item.vendor_phone))] : []),
     ))),
@@ -1091,6 +1112,7 @@ function drawEditor() {
   drawPrivate(vendor);
   drawWork(vendor);
   drawVendorDocs(vendor);
+  drawOffers(vendor);
   // Fresh data with nothing new must not wipe what is being typed.
   const shows = vendor ? JSON.stringify(vendor) : "";
   if (shows === editorShows) return;
@@ -1103,6 +1125,8 @@ function drawEditor() {
   $("edit-about").value = vendor.about || "";
   $("edit-contact").value = vendor.contact_name || "";
   $("edit-price").value = vendor.price;
+  // With packages, the price is the cheapest of them.
+  $("edit-price").disabled = Boolean(vendor.packages);
   $("edit-rating").value = vendor.rating;
   $("edit-link").value = vendor.portfolio_url || "";
   $("edit-drive").value = vendor.drive_url || "";
@@ -1645,7 +1669,7 @@ $("edit-vendor").addEventListener("submit", (event) => {
     city: $("edit-city").value,
     about: $("edit-about").value,
     contact_name: $("edit-contact").value,
-    price: number("edit-price"),
+    ...($("edit-price").disabled ? {} : { price: number("edit-price") }),
     rating: number("edit-rating"),
     portfolio_url: $("edit-link").value,
     drive_url: $("edit-drive").value,

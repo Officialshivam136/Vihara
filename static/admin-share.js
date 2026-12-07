@@ -387,6 +387,7 @@ function drawSettings() {
   }));
   if (settingsFilled) return;
   settingsFilled = true;
+  $("set-alerts_email").value = savedSettings.alerts_email || "";
   for (const name of DETAIL_FIELDS) {
     const field = $(`set-${name}`);
     field.value = savedSettings.invoice[name] ?? (field.tagName === "SELECT"

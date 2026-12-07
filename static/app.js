@@ -90,6 +90,7 @@ const state = {
   vendors: {},      // category -> vendors free on the relevant date
   selected: {},     // category -> vendor
   extras: {},       // vendor id -> ids of the extras ticked
+  packages: {},     // vendor id -> id of the package chosen; the cheapest until then
   city: "",
   date: "",
   honeymoonDate: "",
@@ -425,13 +426,15 @@ function vendorCard(category, vendor) {
         ...(vendor.featured ? [el("span", { class: "featured-tag" }, "Featured")] : [])),
       el("span", { class: "meta" }, icon("pin"), basedIn(vendor)),
       stars(vendor),
+      ...(vendor.packages ? [el("span", { class: "meta" },
+        `${vendor.packages.length} ${vendor.packages.length === 1 ? "package" : "packages"}`)] : []),
       ...(vendor.options ? [el("span", { class: "meta" },
         `${vendor.options.length} ${vendor.options.length === 1 ? "extra" : "extras"} to add`)] : []),
       ...(hasWork(vendor) ? [el("a", { class: "see-work", href: `${page}/work` }, workWords(vendor))] : []),
       ...(webLink(vendor) ? [workLink(vendor, "View work ↗")] : []),
     ),
     el("div", { class: "card-side" },
-      el("span", { class: "price-label" }, "Price"),
+      el("span", { class: "price-label" }, vendor.packages ? "From" : "Price"),
       el("span", { class: "price" }, rupees.format(vendor.price)),
       el("label", { class: "pick" }, box,
         el("span", { class: "pick-text", "aria-hidden": "true" }),
@@ -559,8 +562,11 @@ function syncSelection() {
 // The ticked extras that the vendor still offers.
 const extrasOf = (vendor) => (vendor.options || [])
   .filter((option) => state.extras[vendor.id]?.has(option.id));
+// The package chosen with a vendor, or their cheapest. None if they have none.
+const packageOf = (vendor) => (vendor.packages || [])
+  .find((p) => p.id === state.packages[vendor.id]) || vendor.packages?.[0];
 const priceOf = (vendor) => extrasOf(vendor)
-  .reduce((all, option) => all + option.price, vendor.price);
+  .reduce((all, option) => all + option.price, packageOf(vendor)?.price ?? vendor.price);
 const extraPrice = (option) => (option.price ? `+ ${rupees.format(option.price)}` : "Free");
 
 // Tick boxes for what a vendor offers on top of their price.
@@ -581,6 +587,28 @@ function extraChoices(vendor, changed) {
         el("span", { class: "amount" }, extraPrice(option)));
     }));
 }
+
+// One choice between a vendor's packages, each with what it includes.
+function packageChoices(vendor, changed) {
+  const group = `package-${vendor.id}-${Math.random().toString(36).slice(2, 7)}`;
+  return el("fieldset", { class: "package-choices" },
+    el("legend", {}, "Choose a package"),
+    ...vendor.packages.map((choice) => {
+      const radio = el("input", { type: "radio", name: group, value: choice.id });
+      radio.checked = packageOf(vendor).id === choice.id;
+      radio.addEventListener("change", () => {
+        state.packages[vendor.id] = choice.id;
+        updateBar();
+        changed();
+      });
+      return el("label", {}, radio,
+        el("span", { class: "package-name" }, choice.name),
+        el("span", { class: "amount" }, rupees.format(choice.price)),
+        el("ul", { class: "includes" }, ...choice.includes.map((text) => el("li", {}, text))));
+    }));
+}
+
+const packageWords = (vendor) => (packageOf(vendor) ? [`${packageOf(vendor).name} package`] : []);
 
 /* ---------- bundle ---------- */
 
@@ -627,6 +655,7 @@ function drawPlan(items) {
       el("span", { class: "what" }, vendor.name),
       el("span", { class: "amount" }, rupees.format(priceOf(vendor))),
       el("span", { class: "when" }, `${service(category).label}, ${niceDate(date)}`),
+      ...packageWords(vendor).map((words) => el("span", { class: "extra" }, words)),
       ...extrasOf(vendor).map((option) => el("span", { class: "extra" }, `+ ${option.name}`)),
       remove,
     );
@@ -775,6 +804,9 @@ function drawVendorPage() {
         el("p", {}, stars(vendor)),
         el("p", {}, vendor.about || `${service(category).label}. ${service(category).about}`),
         el("p", { class: "serves" }, el("strong", {}, "Works in "), (vendor.serves || [vendor.city]).join(", ")),
+        ...(vendor.packages ? [packageChoices(vendor, () => {
+          price.textContent = rupees.format(priceOf(vendor));
+        })] : []),
         ...(vendor.options ? [extraChoices(vendor, () => {
           price.textContent = rupees.format(priceOf(vendor));
         })] : []),
@@ -851,6 +883,7 @@ function drawBuilder() {
       el("span", { class: "what" },
         el("strong", {}, label),
         el("span", {}, vendor ? vendor.name : "Not chosen yet"),
+        ...(vendor ? packageWords(vendor).map((words) => el("span", {}, words)) : []),
         ...(vendor ? extrasOf(vendor).map((option) => el("span", {}, `+ ${option.name}`)) : [])),
       el("span", { class: "amount" }, vendor ? rupees.format(priceOf(vendor)) : ""),
       el("a", {
@@ -898,6 +931,10 @@ function drawCheckout() {
       amount,
       el("span", { class: "when" }, `${service(category).label}, ${niceDate(date)}`),
       remove,
+      ...(vendor.packages ? [packageChoices(vendor, () => {
+        amount.textContent = rupees.format(priceOf(vendor));
+        checkDiscount(false);
+      })] : []),
       ...(vendor.options ? [extraChoices(vendor, () => {
         amount.textContent = rupees.format(priceOf(vendor));
         checkDiscount(false);
@@ -1080,6 +1117,7 @@ async function submit(event) {
       items: bundle().map(({ vendor, date }) => ({
         vendor_id: vendor.id,
         service_date: date,
+        ...(packageOf(vendor) ? { package_id: packageOf(vendor).id } : {}),
         ...(extrasOf(vendor).length ? { option_ids: extrasOf(vendor).map((o) => o.id) } : {}),
       })),
       expected_total: total(),
@@ -1088,6 +1126,7 @@ async function submit(event) {
     });
     state.selected = {};
     state.extras = {};
+    state.packages = {};
     state.sentWith = { id: booking.id, email: address };
     state.discount = null;
     forgetPhoneCheck();
@@ -1166,6 +1205,8 @@ async function drawConfirmation(id) {
         el("span", { class: "amount" }, rupees.format(item.price)),
         el("span", { class: "when" },
           `${service(item.category).label}, ${niceDate(item.service_date)}`),
+        ...(item.package ? [el("span", { class: "extra" },
+          `${item.package.name} package: ${item.package.includes.join(", ")}`)] : []),
         ...(item.options || []).map((option) => el("span", { class: "extra" },
           `Includes ${option.name} (${option.price ? rupees.format(option.price) : "free"})`)),
       ))),

@@ -16,6 +16,8 @@
 !/office.py
 !/portal.py
 !/reminders.py
+!/alerts.py
+!/offers.py
 !/whatsapp.py
 !/reviews.py
 !/requests_log.py

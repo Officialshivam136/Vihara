@@ -25,6 +25,7 @@ function servicePicker(box, { city, booked = [], priced, onChange }) {
       ...offered.map((v) => el("option", { value: v.id }, `${v.name} (${rupees.format(v.price)})`)));
     select.value = had?.vendor_id || "";
     const extras = el("div", { class: "pick-extras" });
+    const plan = el("select", { class: "pick-package", "aria-label": `Package for ${category}` });
     const price = el("input", {
       type: "number", inputmode: "numeric", min: "1", step: "1", class: "pick-price",
       "aria-label": `Agreed price for ${category}, without extras`,
@@ -44,17 +45,35 @@ function servicePicker(box, { city, booked = [], priced, onChange }) {
         return el("label", {}, tick, ` ${optionText(option)}`);
       }));
       extras.dataset.prices = JSON.stringify(Object.fromEntries([...all].map(([id, o]) => [id, o.price])));
+      // The vendor's packages, and the one this booking has even if no longer offered.
+      const keptPackage = had && vendor?.id === had.vendor_id && had.package_id
+        ? { id: had.package_id, name: had.package.name } : null;
+      const packages = [...(vendor?.packages || [])];
+      if (keptPackage && !packages.some((p) => p.id === keptPackage.id)) {
+        packages.unshift({ ...keptPackage, price: ownPrice(had), old: true });
+      }
+      plan.replaceChildren(...packages.map((p) => el("option", { value: p.id, "data-price": p.price },
+        `${p.name} (${rupees.format(p.price)})${p.old ? ", no longer offered" : ""}`)));
+      plan.value = keptPackage?.id || packages[0]?.id || "";
+      plan.hidden = !packages.length;
       price.value = vendor && had && vendor.id === had.vendor_id ? String(ownPrice(had)) : "";
-      price.placeholder = vendor ? String(vendor.price) : "";
+      price.placeholder = packages.length ? plan.selectedOptions[0].dataset.price
+        : vendor ? String(vendor.price) : "";
       price.hidden = !priced || !vendor;
       travel.hidden = category !== "honeymoon" || !vendor;
     }
 
     select.addEventListener("change", () => { fill(); onChange(); });
+    // Another package brings its own price, unless one is typed.
+    plan.addEventListener("change", () => {
+      price.value = "";
+      price.placeholder = plan.selectedOptions[0]?.dataset.price || "";
+      onChange();
+    });
     price.addEventListener("input", onChange);
     fill();
     const row = el("div", { class: "pick-row" },
-      el("label", {}, el("span", {}, capital(category)), select), price, travel, extras);
+      el("label", {}, el("span", {}, capital(category)), select), price, travel, plan, extras);
     row.hidden = !offered.length;
 
     return {
@@ -64,6 +83,7 @@ function servicePicker(box, { city, booked = [], priced, onChange }) {
         return {
           vendor_id: select.value,
           option_ids: ticked,
+          ...(plan.value ? { package_id: plan.value } : {}),
           ...(priced && price.value !== "" ? { price: Number(price.value) } : {}),
           ...(category === "honeymoon" && travel.value ? { service_date: travel.value } : {}),
         };

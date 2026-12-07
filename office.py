@@ -13,6 +13,7 @@ from pymongo.errors import DuplicateKeyError
 
 import db as database
 import money
+import offers
 import reminders
 import team
 from config import today
@@ -39,6 +40,7 @@ class Rules:
     serves_of: Callable
     admin_json: Callable
     percent: Callable  # the usual commission rate now
+    notify: Callable = lambda booking: None  # tells the vendors of a new request
 
 
 def private_json(booking):
@@ -136,8 +138,13 @@ def new_items(db, rules, booking, data, city, event_date):
             extras = [offered[w] for w in wanted]
         else:
             extras = kept
+        had = before.get("package") if before else None
+        package = offers.chosen_package(entry, vendor, kept=had)
+        new_package = bool(package) and package["id"] != (had or {}).get("id")
         if entry.get("price") is not None:
             own = check_amount(entry["price"], f"price of {vendor['name']}")
+        elif new_package:
+            own = package["price"]
         elif before:
             own = before["price"] - sum(o["price"] for o in kept)
         else:
@@ -161,10 +168,16 @@ def new_items(db, rules, booking, data, city, event_date):
             rate = before.get("rate", usual_here)
         else:
             rate = vendor.get("commission_percent", rules.percent())
+        # What the vendor said stands while their part is unchanged.
+        said = {}
+        if before and before.get("answer") and before["service_date"] == day and not new_package:
+            said = {key: before[key] for key in ("answer", "answered_at", "answer_note")
+                    if key in before}
         items.append({"vendor_id": vendor_id, "service_date": day,
                       "price": own + sum(o["price"] for o in extras),
                       "rate": round(float(rate), 6),
-                      **({"options": extras} if extras else {})})
+                      **({"package": package} if package else {}),
+                      **({"options": extras} if extras else {}), **said})
     cuts = money.commission_cuts([i["price"] for i in items], [i["rate"] for i in items])
     for item, cut in zip(items, cuts):
         item["cut"] = cut
@@ -348,6 +361,7 @@ def register(app, db, rules):
         if blocked:
             db.bookings.delete_one({"_id": booking["_id"]})
             abort(400, "a vendor has just blocked that date: reload and try again")
+        rules.notify(booking)
         return reply(booking["_id"], 201)
 
     @app.patch("/api/admin/bookings/<booking_id>")

@@ -40,6 +40,7 @@ function card(row) {
     el("h3", {}, el("span", {}, niceDate(row.date)),
       el("span", { class: `status ${row.status}` }, status)),
     el("p", {}, `${row.city}${row.guests ? `, ${row.guests} guests` : ""}. Booking ${row.booking_id}.`),
+    ...(row.package ? [packageLine(row.package)] : []),
     ...(row.extras.length ? [el("p", { class: "small" }, `With: ${row.extras.join(", ")}`)] : []),
     el("dl", { class: "sums" },
       line("Price to the family", money(row.price)),
@@ -54,15 +55,75 @@ function card(row) {
       : []));
 }
 
+function packageLine(chosen) {
+  return el("p", { class: "small" }, `Package: ${chosen.name} (${chosen.includes.join(", ")})`);
+}
+
+/* ---------- requests waiting for an answer ---------- */
+
+const ANSWER_WORDS = { accepted: "You accepted", declined: "You declined" };
+
+function requestCard(row) {
+  const note = el("textarea", { rows: "2", maxlength: "200",
+    "aria-label": "Why you cannot do it (for us, not the family)",
+    placeholder: "If you decline: why, for us (optional)" });
+  const accept = el("button", { type: "button", class: "primary" },
+    row.answer === "accepted" ? "Accepted" : "Accept");
+  const decline = el("button", { type: "button", class: "secondary" },
+    row.answer === "declined" ? "Declined" : "Decline");
+  accept.disabled = row.answer === "accepted";
+  accept.addEventListener("click", () => answer(row, "accepted", "", [accept, decline]));
+  decline.addEventListener("click", () => answer(row, "declined", note.value.trim(),
+    [accept, decline]));
+  return el("article", { class: "booking request", "data-id": row.booking_id },
+    el("h3", {}, el("span", {}, niceDate(row.date)),
+      el("span", { class: `status ${row.answer || "pending"}` },
+        ANSWER_WORDS[row.answer] || "Waiting for you")),
+    el("p", {}, `${row.city}${row.guests ? `, ${row.guests} guests` : ""}. Booking ${row.booking_id}.`),
+    ...(row.package ? [packageLine(row.package)] : []),
+    ...(row.extras.length ? [el("p", { class: "small" }, `With: ${row.extras.join(", ")}`)] : []),
+    el("dl", { class: "sums" },
+      line("Price to the family", rupees.format(row.price)),
+      line("Your share", rupees.format(row.share))),
+    ...(row.confirm_by && !row.answer
+      ? [el("p", { class: "hint small" }, `Please answer by ${niceDate(row.confirm_by)}.`)] : []),
+    ...(row.answer === "accepted"
+      ? [el("p", { class: "hint small" }, "We are waiting for the other vendors in this booking.")]
+      : []),
+    note,
+    el("div", { class: "answer-row" }, accept, decline));
+}
+
+async function answer(row, choice, note, buttons) {
+  if (choice === "declined" && !window.confirm("Decline this request? We will tell the family.")) {
+    return;
+  }
+  showError("err-answer", "");
+  buttons.forEach((button) => { button.disabled = true; });
+  try {
+    me = await vendorApi(`/api/vendor/bookings/${row.booking_id}/answer`,
+      { method: "POST", body: { answer: choice, ...(note ? { note } : {}) } });
+    drawBookings();
+    drawCalendar();
+  } catch (error) {
+    buttons.forEach((button) => { button.disabled = false; });
+    showError("err-answer", capitalise(error.message));
+  }
+}
+
 function drawBookings() {
-  const sum = (field) => me.bookings.reduce((all, row) => all + row[field], 0);
-  const upcoming = me.bookings.filter((r) => r.status === "confirmed" && r.date >= today());
+  const waiting = me.bookings.filter((r) => r.status === "pending");
+  $("requests-part").hidden = !waiting.length;
+  $("requests").replaceChildren(...waiting.map(requestCard));
+  const settled = me.bookings.filter((r) => r.status !== "pending");
+  const sum = (field) => settled.reduce((all, row) => all + row[field], 0);
+  const upcoming = settled.filter((r) => r.status === "confirmed" && r.date >= today());
   $("totals").replaceChildren(
     line("Upcoming bookings", String(upcoming.length)),
     line("Sent to you", rupees.format(sum("paid"))),
     line("Still due to you", rupees.format(sum("due"))));
   // what is coming first, then what is past, newest first
-  const ordered = [...upcoming, ...me.bookings.filter((r) => !upcoming.includes(r)).reverse()];
+  const ordered = [...upcoming, ...settled.filter((r) => !upcoming.includes(r)).reverse()];
   $("bookings").replaceChildren(...(ordered.length ? ordered.map(card)
     : [el("p", { class: "hint" }, "No confirmed bookings yet.")]));
 }
@@ -169,14 +230,126 @@ async function sendPhoto(event) {
   }
 }
 
+/* ---------- what they offer ---------- */
+
+function packageRow(entry = {}) {
+  const row = el("fieldset", { class: "offer-row package-row" },
+    el("legend", {}, "Package"),
+    el("div", { class: "offer-pair" },
+      el("label", {}, "Name", el("input", { class: "p-name", maxlength: "40", value: entry.name || "" })),
+      el("label", {}, "Price (₹)", el("input", { class: "p-price", type: "number", min: "1",
+        step: "1", inputmode: "numeric", value: entry.price ?? "" }))),
+    el("label", {}, "What it includes, one thing to a line",
+      el("textarea", { class: "p-includes", rows: "4" }, (entry.includes || []).join("\n"))));
+  if (entry.id) row.dataset.id = entry.id;
+  row.append(removeButton(row, "Remove package"));
+  return row;
+}
+
+function extraRow(entry = {}) {
+  const row = el("div", { class: "offer-row offer-pair extra-row" },
+    el("label", {}, "Extra", el("input", { class: "x-name", maxlength: "60", value: entry.name || "" })),
+    el("label", {}, "Price (₹)", el("input", { class: "x-price", type: "number", min: "0",
+      step: "1", inputmode: "numeric", value: entry.price ?? "" })));
+  if (entry.id) row.dataset.id = entry.id;
+  row.append(removeButton(row, "Remove extra"));
+  return row;
+}
+
+function removeButton(row, words) {
+  const button = el("button", { type: "button", class: "link" }, words);
+  button.addEventListener("click", () => { row.remove(); showPriceField(); });
+  return button;
+}
+
+function showPriceField() {
+  $("price-field").hidden = $("package-rows").children.length > 0;
+  $("add-package").hidden = $("package-rows").children.length >= 6;
+  $("add-extra").hidden = $("extra-rows").children.length >= 12;
+}
+
+function drawOffer() {
+  const shown = me.proposed || me.profile;
+  $("package-rows").replaceChildren(...shown.packages.map(packageRow));
+  $("extra-rows").replaceChildren(...shown.options.map(extraRow));
+  $("offer-price").value = shown.price;
+  $("offer-about").value = shown.about;
+  $("offer-drive").value = shown.drive_url;
+  $("offer-site").value = shown.portfolio_url;
+  $("offer-waiting").hidden = !me.proposed;
+  if (me.proposed) {
+    $("offer-waiting-text").textContent = "Your changes sent on "
+      + `${niceDate(me.proposed.sent_at.slice(0, 10))} are waiting for us to look. `
+      + "Families still see what you offered before. You can change them below.";
+  }
+  showPriceField();
+}
+
+const wholeRupees = (value) => (value.trim() === "" ? null : Number(value));
+
+function offerBody() {
+  const packages = [...$("package-rows").children].map((row) => ({
+    ...(row.dataset.id ? { id: row.dataset.id } : {}),
+    name: row.querySelector(".p-name").value.trim(),
+    price: wholeRupees(row.querySelector(".p-price").value),
+    includes: row.querySelector(".p-includes").value.split("\n").map((t) => t.trim()).filter(Boolean),
+  }));
+  const options = [...$("extra-rows").children].map((row) => ({
+    ...(row.dataset.id ? { id: row.dataset.id } : {}),
+    name: row.querySelector(".x-name").value.trim(),
+    price: wholeRupees(row.querySelector(".x-price").value),
+  }));
+  return {
+    packages, options,
+    ...(packages.length ? {} : { price: wholeRupees($("offer-price").value) }),
+    about: $("offer-about").value.trim(),
+    drive_url: $("offer-drive").value.trim(),
+    portfolio_url: $("offer-site").value.trim(),
+  };
+}
+
+async function sendOffer(event) {
+  event.preventDefault();
+  showError("err-offer", "");
+  $("offer-done").hidden = true;
+  const button = event.submitter;
+  button.disabled = true;
+  try {
+    me = await vendorApi("/api/vendor/profile", { method: "PUT", body: offerBody() });
+    drawOffer();
+    $("offer-done").textContent = me.proposed
+      ? "Sent. Families see your changes once we have looked at them."
+      : "Nothing has changed from what families see now.";
+    $("offer-done").hidden = false;
+  } catch (error) {
+    showError("err-offer", capitalise(error.message));
+  } finally {
+    button.disabled = false;
+  }
+}
+
+async function withdrawOffer() {
+  if (!window.confirm("Withdraw your changes? Families keep seeing what they see now.")) return;
+  showError("err-offer", "");
+  try {
+    me = await vendorApi("/api/vendor/profile", { method: "DELETE" });
+    drawOffer();
+  } catch (error) {
+    showError("err-offer", capitalise(error.message));
+  }
+}
+
 /* ---------- the page ---------- */
 
 const capitalise = (text) => text.charAt(0).toUpperCase() + text.slice(1);
 
+const PARTS = ["totals", "bookings-part", "dates-part", "offer-part", "photos-part"];
+
 async function show() {
   const asked = key();
   showError("err-page", "");
-  for (const id of ["totals", "bookings-part", "dates-part", "photos-part"]) $(id).hidden = true;
+  for (const id of PARTS) $(id).hidden = true;
+  $("requests-part").hidden = true;
   $("bookings").replaceChildren();
   me = null;
   month = "";
@@ -188,7 +361,8 @@ async function show() {
     drawBookings();
     drawCalendar();
     drawPhotos();
-    for (const id of ["totals", "bookings-part", "dates-part", "photos-part"]) $(id).hidden = false;
+    drawOffer();
+    for (const id of PARTS) $(id).hidden = false;
   } catch (error) {
     $("who").textContent = "Your page";
     showError("err-page", capitalise(error.message));
@@ -198,5 +372,17 @@ async function show() {
 $("cal-prev").addEventListener("click", () => { month = shiftMonth(month, -1); drawCalendar(); });
 $("cal-next").addEventListener("click", () => { month = shiftMonth(month, 1); drawCalendar(); });
 $("photo-form").addEventListener("submit", sendPhoto);
+$("offer-form").addEventListener("submit", sendOffer);
+$("offer-withdraw").addEventListener("click", withdrawOffer);
+$("add-package").addEventListener("click", () => {
+  $("package-rows").append(packageRow());
+  showPriceField();
+  $("package-rows").lastElementChild.querySelector("input").focus();
+});
+$("add-extra").addEventListener("click", () => {
+  $("extra-rows").append(extraRow());
+  showPriceField();
+  $("extra-rows").lastElementChild.querySelector("input").focus();
+});
 window.addEventListener("hashchange", show);
 show();

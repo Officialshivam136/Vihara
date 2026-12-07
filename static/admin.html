@@ -54,6 +54,7 @@
             <span class="badge" id="badge-pending" title="Waiting for you" hidden></span></a>
           <a href="#calendar" id="tab-calendar"><span class="ico i-calendar"></span>Wedding calendar</a>
           <a href="#payments" id="tab-payments" data-needs="manager"><span class="ico i-rupee"></span>Invoices and payments</a>
+          <a href="#payouts" id="tab-payouts" data-needs="manager"><span class="ico i-rupee"></span>Vendors to pay</a>
           <a href="#customers" id="tab-customers"><span class="ico i-customers"></span>Customers</a>
           <p class="nav-group">Vendors</p>
           <a href="#applications" id="tab-applications" data-needs="manager"><span class="ico i-inbox"></span>Applications
@@ -779,6 +780,32 @@
                     <div id="vendor-link"></div>
                   </div>
 
+                  <div id="proposal-box" data-needs="manager" hidden>
+                    <h2>Changes the vendor asked for</h2>
+                    <p class="hint small" id="proposal-when"></p>
+                    <div id="proposal-list"></div>
+                    <p class="error" id="err-proposal" role="alert" hidden></p>
+                    <p class="success" id="proposal-done" role="status" hidden></p>
+                    <div class="actions">
+                      <button type="button" id="proposal-yes" class="primary">Approve: families see it</button>
+                      <button type="button" id="proposal-no" class="secondary">Turn down</button>
+                    </div>
+                  </div>
+
+                  <div id="packages-box" data-needs="manager" hidden>
+                    <h2>Packages</h2>
+                    <p class="hint small">Families choose one when they book, such as Silver,
+                      Gold and Platinum. The vendor's price becomes the cheapest. One thing it
+                      includes on each line.</p>
+                    <form id="offer-packages" novalidate>
+                      <div id="offer-package-rows"></div>
+                      <p><button type="button" id="offer-package-add" class="secondary">Add a package</button></p>
+                      <p class="error" id="err-offer-packages" role="alert" hidden></p>
+                      <p class="success" id="offer-packages-saved" role="status" hidden></p>
+                      <button type="submit" class="primary wide">Save packages</button>
+                    </form>
+                  </div>
+
                   <div id="extras-box" data-needs="manager" hidden>
                     <h2>Extras families can add</h2>
                     <p class="hint small">Each is charged on top of the price. Use 0 for
@@ -999,6 +1026,19 @@
             </div>
 
             <div class="panel">
+              <h2>Morning email</h2>
+              <p class="hint small">Where your own list of what needs doing goes each morning.
+                Leave it empty to get none. Staff give their own address below.</p>
+              <form id="alerts-form" novalidate>
+                <div class="field"><label for="set-alerts_email">Your email address</label>
+                  <input id="set-alerts_email" type="email" maxlength="254" autocomplete="email"></div>
+                <p class="error" id="err-alerts-email" role="alert" hidden></p>
+                <p class="success" id="alerts-email-saved" role="status" hidden></p>
+                <button type="submit" class="primary">Save address</button>
+              </form>
+            </div>
+
+            <div class="panel">
               <h2>Staff</h2>
               <p class="hint small" id="staff-hint"></p>
               <ul id="staff-list" class="lines"></ul>
@@ -1010,6 +1050,8 @@
                     <input id="staff-username" maxlength="30" autocomplete="off" autocapitalize="none" spellcheck="false"></div>
                   <div class="field"><label for="staff-password">Password, 12 or more characters</label>
                     <input id="staff-password" type="password" maxlength="200" autocomplete="new-password"></div>
+                  <div class="field"><label for="staff-email">Email for the morning list (optional)</label>
+                    <input id="staff-email" type="email" maxlength="254" autocomplete="off"></div>
                   <div class="field"><label for="staff-role">What they can do</label>
                     <select id="staff-role">
                       <option value="bookings">Bookings only</option>
@@ -1103,6 +1145,18 @@
             <div id="disputes-box"></div>
           </section>
 
+          <section id="view-payouts" hidden>
+            <h1>Vendors to pay</h1>
+            <p class="hint">Each vendor's share of confirmed and completed bookings, less what
+              you have sent them. Pay once the work is done and the family's money is in.</p>
+            <dl id="payout-totals" class="tiles"></dl>
+            <div id="payout-filter" class="chips" role="group" aria-label="Show">
+              <button type="button" data-payouts="done" aria-pressed="true">Work done</button>
+              <button type="button" data-payouts="" aria-pressed="false">All still due</button>
+            </div>
+            <div class="panel"><div id="payout-list" class="stacking"></div></div>
+          </section>
+
           <section id="view-reminders" hidden>
             <h1>Reminders to families</h1>
             <p class="hint">Each part of a family's payment plan gets one reminder, two days before
@@ -1113,6 +1167,19 @@
               <button type="button" id="remind-run" class="secondary">Send what is due today now</button>
               <p class="success" id="remind-done" role="status" hidden></p>
               <p class="error" id="err-remind" role="alert" hidden></p>
+            </div>
+            <div class="panel">
+              <h2>Morning email to the team</h2>
+              <p class="hint small">Each morning, with the reminders, the owner and every staff
+                member with an email address get a list of what needs doing: requests waiting
+                for vendors, declines, calls, overdue payments and vendors to pay. Someone who
+                takes bookings only sees the bookings given to them. Set the addresses in Settings.</p>
+              <p class="small" id="alerts-who"></p>
+              <h3>Yours for today</h3>
+              <div id="alerts-preview" class="stacking"></div>
+              <button type="button" id="alerts-run" class="secondary">Send today's email now</button>
+              <p class="success" id="alerts-done" role="status" hidden></p>
+              <p class="error" id="err-alerts" role="alert" hidden></p>
             </div>
             <div class="panel">
               <h2>Coming in the next two weeks</h2>
@@ -1313,6 +1380,8 @@
   <script src="/static/admin-desk.js"></script>
   <script src="/static/admin-calendar.js"></script>
   <script src="/static/admin-team.js"></script>
+  <script src="/static/admin-offers.js"></script>
+  <script src="/static/admin-payouts.js"></script>
   <script src="/static/admin.js"></script>
   <script src="/static/motion.js" defer></script>
 </body>

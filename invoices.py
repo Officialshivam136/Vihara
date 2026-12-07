@@ -111,6 +111,28 @@ def payout_email(booking, entry, vendor, business):
             render_template("payout.html", **context))
 
 
+def request_email(booking, vendor, business):
+    """A vendor is told of a new booking request. Returns (subject, text, html).
+
+    Nothing about who the family is: they answer from their private link.
+    """
+    items = [i for i in booking["items"] if i["vendor_id"] == vendor["_id"]]
+    rows = [("Booking ID", booking["_id"])]
+    for item in items:
+        rows.append(("Date of work", f"{nice_day(item['service_date'])}, {booking['city']}"))
+        if item.get("package"):
+            rows.append(("Package", item["package"]["name"]))
+        rows.append(("Your price", rupees(item["price"])))
+    context = {
+        "business": business,
+        "vendor": printable_name(vendor.get("contact_name") or vendor["name"]),
+        "rows": rows,
+    }
+    subject = f"{business['name']}: new booking request for {nice_day(items[0]['service_date'])}"
+    return (subject, render_template("request.txt", **context),
+            render_template("request.html", **context))
+
+
 def invoice_email(kind, booking, customer_name, business, site, number=None, dated=None,
                   money=None, colour="#6e1631"):
     """`booking` is the public view of it. Returns (subject, text, html)."""
@@ -160,7 +182,8 @@ def invoice_email(kind, booking, customer_name, business, site, number=None, dat
         "lines": [
             {
                 "vendor": item["vendor_name"],
-                "service": SERVICE_NAMES.get(item["category"], item["category"]),
+                "service": SERVICE_NAMES.get(item["category"], item["category"])
+                + (f", {item['package']['name']} package" if item.get("package") else ""),
                 "day": nice_day(item["service_date"]),
                 # the vendor's own price: the extras are listed under it
                 "price": rupees(item["price"]

@@ -5,25 +5,34 @@ There is no password. The founder gives each vendor a private link holding a lon
 random key, and can replace it or turn it off. Only a fingerprint of the key is
 kept. The page shows nothing about who the families are.
 
-Dates a vendor blocks take effect at once. Photos they send wait until the
-founder has looked at them, so nothing blurred or unsuitable reaches families.
+Dates a vendor blocks take effect at once. Photos they send, and changes to what
+they offer (packages, extras, their words and links), wait until the founder has
+looked at them, so nothing blurred, wrong or unsuitable reaches families.
+
+A new request shows here too, for the vendor to accept or decline. Once every
+vendor in a request has accepted, it is confirmed.
 """
 
 import hashlib
 import secrets
+from datetime import datetime, timezone
 
 from bson import ObjectId
 from flask import abort, jsonify, request, send_from_directory
 
 import money
+import offers
 import work
-from config import ROOT, today
-from forms import json_object, parse_date
+from config import IST, ROOT, today
+from forms import json_object, optional_text, parse_date
 from security import client_key
 
 WRONG_LINKS = 20  # an hour, from one address
 LOOKS = 120
 CHANGES = 60  # an hour, by one vendor
+# What a vendor may change about themselves, after the founder agrees.
+PROFILE_FIELDS = ("about", "drive_url", "portfolio_url", "price", "packages", "options")
+MAX_NOTE = 200
 
 
 def fingerprint(key):
@@ -34,11 +43,32 @@ def new_key():
     return secrets.token_urlsafe(24)
 
 
+def profile(vendor):
+    """What families see of what they offer."""
+    return {"price": vendor["price"], "about": vendor.get("about", ""),
+            "drive_url": vendor.get("drive_url", ""),
+            "portfolio_url": vendor.get("portfolio_url", ""),
+            "packages": vendor.get("packages", []), "options": vendor.get("options", [])}
+
+
+def proposed(vendor):
+    """Their profile as it will be once the founder agrees, or None."""
+    proposal = vendor.get("proposal")
+    if not proposal:
+        return None
+    shown = profile(vendor)
+    for field in proposal.get("unset", []):
+        shown[field] = [] if field in ("packages", "options") else ""
+    shown.update(proposal.get("set", {}))
+    return {**shown, "sent_at": proposal["sent_at"].isoformat()}
+
+
 def vendor_view(db, vendor):
-    """Their confirmed and completed bookings, and any they were sent money for."""
+    """Requests waiting for them, their confirmed and completed bookings, and any
+    they were sent money for."""
     vendor_id = vendor["_id"]
     query = {"items.vendor_id": vendor_id,
-             "$or": [{"status": {"$in": ["confirmed", "completed"]}},
+             "$or": [{"status": {"$in": ["pending", "confirmed", "completed"]}},
                      {"payouts.vendor_id": vendor_id}]}
     rows = []
     for booking in db.bookings.find(query):
@@ -53,6 +83,10 @@ def vendor_view(db, vendor):
             "city": booking["city"],
             **({"guests": booking["guests"]} if "guests" in booking else {}),
             "price": item["price"],
+            **({"package": offers.package_json(item["package"])} if item.get("package") else {}),
+            **({"answer": item["answer"]} if item.get("answer") else {}),
+            **({"confirm_by": booking["expires_at"].astimezone(IST).date().isoformat()}
+               if booking["status"] == "pending" and "expires_at" in booking else {}),
             "extras": [o["name"] for o in item.get("options", [])],
             "commission": item["price"] - share,
             "share": share,
@@ -78,10 +112,14 @@ def vendor_view(db, vendor):
             "booked_dates": taken, "blocked_dates": blocked,
             "work_photos": work.urls(vendor.get("work_photos")),
             "waiting_photos": work.urls(vendor.get("waiting_photos")),
-            "max_photos": work.MAX_WORK_PHOTOS}
+            "max_photos": work.MAX_WORK_PHOTOS,
+            "profile": profile(vendor), "proposed": proposed(vendor)}
 
 
-def register(app, db, limiter, site, block_dates, parse_blackout_dates):
+def register(app, db, limiter, site, block_dates, parse_blackout_dates, vendor_changes,
+             confirm):
+    """`vendor_changes` checks a change to a vendor as the admin page does;
+    `confirm(booking_id)` confirms a booking and tells the family."""
     @app.get("/vendor")
     def vendor_page():
         return send_from_directory(ROOT / "static", "vendor.html")
@@ -124,6 +162,59 @@ def register(app, db, limiter, site, block_dates, parse_blackout_dates):
         blackout = {"vendor_id": vendor["_id"], "blocked_date": parse_date(day, "date")}
         if db.vendor_blackouts.delete_one(blackout).deleted_count == 0:
             abort(404, f"{day} is not blocked")
+        return fresh(vendor)
+
+    @app.post("/api/vendor/bookings/<booking_id>/answer")
+    def vendor_answer(booking_id):
+        """Accept or decline a request. Once all its vendors accept, it is confirmed."""
+        vendor = the_vendor()
+        data = json_object()
+        answer = data.get("answer")
+        if answer not in ("accepted", "declined"):
+            abort(400, "answer must be accepted or declined")
+        note = optional_text(data, "note", MAX_NOTE)
+        said = {"items.$[mine].answer": answer,
+                "items.$[mine].answered_at": datetime.now(timezone.utc)}
+        update = {"$set": {**said, **({"items.$[mine].answer_note": note} if note else {})}}
+        if not note:
+            update["$unset"] = {"items.$[mine].answer_note": ""}
+        found = db.bookings.update_one(
+            {"_id": booking_id, "status": "pending", "items.vendor_id": vendor["_id"]}, update,
+            array_filters=[{"mine.vendor_id": vendor["_id"]}]).matched_count
+        if not found:
+            abort(400, "this request is no longer waiting for an answer")
+        booking = db.bookings.find_one({"_id": booking_id})
+        if answer == "accepted" and all(i.get("answer") == "accepted" for i in booking["items"]):
+            try:
+                confirm(booking_id)
+            except Exception as error:  # a date clash: the founder sorts it out
+                app.logger.warning("an accepted request was not confirmed: %s",
+                                   getattr(error, "description", type(error).__name__))
+        return fresh(vendor)
+
+    @app.put("/api/vendor/profile")
+    def vendor_propose():
+        """Ask for changes to what families see. They wait for the founder."""
+        vendor = the_vendor()
+        data = json_object()
+        wanted = {field: data[field] for field in PROFILE_FIELDS if field in data}
+        if not wanted:
+            abort(400, "give at least one of: " + ", ".join(PROFILE_FIELDS))
+        # Each change is checked as if made now, and kept only where it differs.
+        update = vendor_changes(wanted, vendor)
+        changes = {k: v for k, v in update.get("$set", {}).items() if vendor.get(k) != v}
+        removed = [k for k in update.get("$unset", {}) if k in vendor]
+        if not changes and not removed:
+            db.vendors.update_one({"_id": vendor["_id"]}, {"$unset": {"proposal": ""}})
+            return fresh(vendor)
+        db.vendors.update_one({"_id": vendor["_id"]}, {"$set": {"proposal": {
+            "set": changes, "unset": removed, "sent_at": datetime.now(timezone.utc)}}})
+        return fresh(vendor)
+
+    @app.delete("/api/vendor/profile")
+    def vendor_withdraw():
+        vendor = the_vendor()
+        db.vendors.update_one({"_id": vendor["_id"]}, {"$unset": {"proposal": ""}})
         return fresh(vendor)
 
     @app.post("/api/vendor/photos")
@@ -179,6 +270,29 @@ def register(app, db, limiter, site, block_dates, parse_blackout_dates):
         vendor = vendor_or_404(vendor_id)
         db.vendors.update_one({"_id": vendor["_id"]}, {"$unset": {"portal_key": ""}})
         return jsonify(ended=True)
+
+    @app.post("/api/admin/vendors/<vendor_id>/proposal")
+    def admin_accept_proposal(vendor_id):
+        """Families see the vendor's changes from now on."""
+        vendor = vendor_or_404(vendor_id)
+        proposal = vendor.get("proposal")
+        if not proposal:
+            abort(404, "nothing is waiting")
+        # Checked again against the vendor as they are now.
+        asked = {**proposal.get("set", {}), **{field: None for field in proposal.get("unset", [])}}
+        update = vendor_changes(asked, vendor)
+        update.setdefault("$unset", {})["proposal"] = ""
+        db.vendors.update_one({"_id": vendor["_id"], "proposal.sent_at": proposal["sent_at"]},
+                              update)
+        return jsonify(ok=True)
+
+    @app.delete("/api/admin/vendors/<vendor_id>/proposal")
+    def admin_turn_down_proposal(vendor_id):
+        vendor = vendor_or_404(vendor_id)
+        if not vendor.get("proposal"):
+            abort(404, "nothing is waiting")
+        db.vendors.update_one({"_id": vendor["_id"]}, {"$unset": {"proposal": ""}})
+        return jsonify(ok=True)
 
     def waiting(vendor, name):
         if name not in (vendor.get("waiting_photos") or []):

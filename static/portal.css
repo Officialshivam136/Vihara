@@ -42,3 +42,27 @@ button.back-home { cursor: pointer; }
 .cal-key .k-booked::before { background: var(--accent-soft); border-color: var(--accent); }
 #waiting-photos img { opacity: 0.75; }
 #photo-form { margin-top: 12px; }
+
+/* requests waiting for the vendor's answer */
+#requests-part { margin-top: 24px; }
+.request textarea { width: 100%; margin-top: 12px; }
+.answer-row { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 8px; }
+.status.accepted { color: #1c5c30; background: #e3f2e6; border-color: #6aa67b; }
+.status.declined { color: var(--ink); background: var(--warn-bg); border-color: var(--marigold); }
+
+/* what the vendor offers */
+#offer-form h3 { margin: 24px 0 4px; }
+#offer-waiting { display: grid; gap: 8px; margin: 12px 0; }
+#offer-waiting p { margin: 0; }
+.offer-row { position: relative; margin: 12px 0; padding: 12px 16px; border: 1px solid var(--line); border-radius: 12px; background: var(--surface); }
+.offer-row legend { padding: 0 4px; font-weight: 600; }
+.offer-row label { display: grid; gap: 4px; font-size: 0.88rem; color: var(--muted); }
+.offer-row textarea, .offer-row input { width: 100%; color: var(--ink); }
+.offer-pair { display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 1fr); gap: 12px; margin-bottom: 8px; }
+.extra-row { align-items: end; grid-template-columns: minmax(0, 2fr) minmax(0, 1fr) auto; }
+.offer-row > .link { margin-top: 8px; }
+.extra-row > .link { margin: 0 0 8px; }
+@media (max-width: 520px) {
+  .offer-pair, .extra-row { grid-template-columns: 1fr; }
+}
+[data-mode="dark"] .status.accepted { color: #7be0b3; background: #0f3a2b; border-color: #1f6b50; }

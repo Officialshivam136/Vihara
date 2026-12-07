@@ -274,7 +274,14 @@ function drawStaff({ staff, possible }) {
     return el("li", {},
       el("span", { class: "what" }, `${member.name} (${member.username})`),
       el("span", { class: "when" },
-        `${ROLE_NAMES[member.role]}${member.active ? "" : ", turned off"}`),
+        `${ROLE_NAMES[member.role]}${member.active ? "" : ", turned off"}. `
+        + (member.email ? `Morning list to ${member.email}` : "No morning list")),
+      change(member.email ? "Change email" : "Add email", async () => {
+        const address = window.prompt(`Email for ${member.name}'s morning list. `
+          + "Leave it empty for none.", member.email || "");
+        if (address === null) return;
+        await adminApi(path, { method: "PATCH", body: { email: address.trim() } });
+      }),
       change(member.active ? "Turn off" : "Turn on",
         () => adminApi(path, { method: "PATCH", body: { active: !member.active } })),
       change("Remove", () => adminApi(path, { method: "DELETE" }),
@@ -314,6 +321,7 @@ function addStaff(event) {
       body: {
         name: $("staff-name").value, username: $("staff-username").value,
         password: $("staff-password").value, role: $("staff-role").value,
+        ...($("staff-email").value.trim() ? { email: $("staff-email").value.trim() } : {}),
       },
     });
     $("staff-form").reset();

@@ -1,0 +1,23 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Today at {{ business.name }}</title>
+</head>
+{# Mail programs ignore style sheets, so the styles sit on each element. #}
+<body style="margin:0; padding:16px; background:#faf4ee; font-family:Arial,Helvetica,sans-serif; color:#2b1b1f;">
+  <div style="max-width:600px; margin:0 auto; background:#ffffff; border:1px solid #eaded4; border-radius:10px; padding:24px;">
+    <p style="margin:0 0 16px; font-family:Georgia,serif; font-size:24px; color:#6e1631;">{{ business.name }}</p>
+    <p style="margin:0 0 16px;">Good morning {{ name }}, here is what needs doing today, {{ day }}.</p>
+    {% for section in sections %}
+    <p style="margin:16px 0 6px; font-weight:bold;">{{ section.heading }} ({{ section.count }})</p>
+    <ul style="margin:0; padding-left:20px; font-size:14px;">
+      {% for line in section.lines %}<li style="margin:4px 0;">{{ line }}</li>{% endfor %}
+      {% if section.more %}<li style="margin:4px 0; color:#6f5a60;">and {{ section.more }} more</li>{% endif %}
+    </ul>
+    {% endfor %}
+    <p style="margin:20px 0 0; font-size:12px; color:#6f5a60;">Open the admin page for the details.</p>
+  </div>
+</body>
+</html>

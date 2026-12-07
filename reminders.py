@@ -203,7 +203,8 @@ def key_about(key):
     return f"{label}, due {nice_day(due)}"
 
 
-def register(app, db, send_email, whatsapp, business):
+def register(app, db, send_email, whatsapp, business, also=None):
+    """`also()` is more work for the daily cron: the team's morning email."""
     secret = os.environ.get("CRON_SECRET", "").strip()
 
     def ways(booking):
@@ -223,7 +224,13 @@ def register(app, db, send_email, whatsapp, business):
         given = request.headers.get("Authorization", "")
         if not secret or not hmac.compare_digest(given.encode(), f"Bearer {secret}".encode()):
             abort(404, "not found")
-        return jsonify(go())
+        done = go()
+        if also:
+            try:
+                done["alerts"] = also()
+            except Exception as error:
+                app.logger.error("the morning email failed: %s", type(error).__name__)
+        return jsonify(done)
 
     @app.get("/api/admin/reminders")
     def admin_reminders():

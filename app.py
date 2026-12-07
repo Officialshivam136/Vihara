@@ -14,12 +14,14 @@ from pymongo.uri_parser import parse_uri
 from werkzeug.exceptions import HTTPException
 
 import accounts
+import alerts
 import content
 import work
 import db as database
 import exports
 import housekeeping
 import mailer as mail
+import offers
 import reminders
 import whatsapp
 import money
@@ -39,7 +41,7 @@ from config import IST, ROOT, load_env_file, today, whole_number
 from forms import (check_email, check_percent, check_phone, check_storable, days_after,
                    json_object, optional_text, parse_date, required_text)
 from invoices import (KIND_FOR_STATUS, SERVICE_NAMES, invoice_email, invoice_wording,
-                      payout_email)
+                      payout_email, request_email)
 from security import (RateLimiter, SharedRateLimiter, admin_login_from_env, client_key,
                       init_security)
 
@@ -47,7 +49,7 @@ from security import (RateLimiter, SharedRateLimiter, admin_login_from_env, clie
 mimetypes.add_type("application/manifest+json", ".webmanifest")
 
 # Change this date whenever templates/privacy.html changes in substance.
-NOTICE_VERSION = "2026-12-06-1"
+NOTICE_VERSION = "2026-12-07-1"
 BACKUP_DAYS = 30
 STATIC = ROOT / "static"
 
@@ -357,8 +359,28 @@ def create_app(db=None, commission_percent=None, admin_key=None):
         )
         return True
 
-    def email_reminder(address, message):
-        """A reminder to a family. True if it went. Never raises."""
+    def email_requests(booking):
+        """Tell each vendor in a new booking request about it. Never raises."""
+        if mailer is None:
+            return
+        ids = {item["vendor_id"] for item in booking["items"]}
+        for vendor in db.vendors.find({"_id": {"$in": list(ids)}}):
+            if vendor.get("email"):
+                try:
+                    message = request_email(booking, vendor, business)
+                except Exception as error:
+                    app.logger.error("a request email was not made: %s", type(error).__name__)
+                    continue
+                email_reminder(vendor["email"], message, "a request email")
+
+    def confirm_answered(booking_id):
+        """Every vendor accepted: the booking is confirmed and the family told."""
+        booking = change_status(db, booking_id, "confirmed", expiry_days)
+        if booking.get("customer_email"):
+            email_invoice(booking)
+
+    def email_reminder(address, message, what="a reminder email"):
+        """An email made by another part of the app. True if it went. Never raises."""
         counted = [("mail", mail.inbox_of(address)), ("mail-all",)]
         if not limiter.take(counted[0], EMAILS_PER_ADDRESSEE, 86400):
             return False
@@ -372,7 +394,7 @@ def create_app(db=None, commission_percent=None, admin_key=None):
             for key in counted:
                 limiter.give_back(key)
             reason = error if isinstance(error, mail.MailError) else type(error).__name__
-            app.logger.error("a reminder email was not sent: %s", reason)
+            app.logger.error("%s was not sent: %s", what, reason)
             return False
         return True
 
@@ -404,6 +426,7 @@ def create_app(db=None, commission_percent=None, admin_key=None):
             vendor = db.vendors.find_one({"_id": blocked["vendor_id"]})
             abort_unavailable(vendor, blocked["service_date"])
         email_invoice(booking)
+        email_requests(booking)
         return jsonify(booking_json(booking, vendors_for(db, [booking]))), 201
 
     @app.post("/api/vendor-applications")
@@ -458,8 +481,11 @@ def create_app(db=None, commission_percent=None, admin_key=None):
                           email_payout if mailer else None, percent)
     content.register(app, db, percent)
     exports.register(app, db)
-    portal.register(app, db, limiter, site, block_dates, parse_blackout_dates)
-    reminders.register(app, db, email_reminder if mailer else None, whatsapp_sender, business)
+    portal.register(app, db, limiter, site, block_dates, parse_blackout_dates,
+                    vendor_changes, confirm_answered)
+    morning = alerts.register(app, db, email_reminder if mailer else None, business)
+    reminders.register(app, db, email_reminder if mailer else None, whatsapp_sender, business,
+                       also=morning)
     reviews.register(app, db, limiter, site)
     requests_log.register(app, db)
     desk.register(app, db)
@@ -468,7 +494,8 @@ def create_app(db=None, commission_percent=None, admin_key=None):
         build_booking=build_booking, unavailable=unavailable_vendor_ids,
         blocked_item=blocked_item, chosen_options=chosen_options, serves_of=serves_of,
         admin_json=lambda booking: admin_booking_json(booking, vendors_for(db, [booking])),
-        percent=lambda: content.commission_percent(db, percent)))
+        percent=lambda: content.commission_percent(db, percent),
+        notify=email_requests))
     return app
 
 
@@ -1042,6 +1069,11 @@ def build_vendor(data):
         vendor["phone"] = check_phone(phone, "phone")
     if optional_text(data, "email", 254):
         vendor["email"] = check_email(data, "email")
+    packages = offers.build_packages(data.get("packages"), [])
+    if packages:
+        # Listed from the price of the cheapest.
+        vendor["packages"] = packages
+        vendor["price"] = packages[0]["price"]
     return vendor
 
 
@@ -1220,13 +1252,27 @@ def vendor_changes(data, vendor):
             changes["options"] = options
         else:
             unset["options"] = ""
+    # With packages, the vendor is listed from the price of the cheapest.
+    packages = vendor.get("packages", [])
+    if "packages" in data:
+        packages = offers.build_packages(data["packages"], packages)
+        if packages:
+            changes["packages"] = packages
+        else:
+            unset["packages"] = ""
+    if packages:
+        cheapest = min(p["price"] for p in packages)
+        if "price" in data and changes["price"] != cheapest:
+            abort(400, "price comes from the cheapest package: change the packages instead")
+        if vendor.get("price") != cheapest or "packages" in data:
+            changes["price"] = cheapest
     if "hidden" in data:
         if type(data["hidden"]) is not bool:
             abort(400, "hidden must be true or false")
         changes["hidden"] = data["hidden"]
     if not changes and not unset:
         abort(400, "give at least one of name, city, price, rating, portfolio_url, drive_url, "
-                   "hidden, serves, about, contact_name, phone, email, options, "
+                   "hidden, serves, about, contact_name, phone, email, options, packages, "
                    "commission_percent, agreement_date, " + ", ".join(PRIVATE_VENDOR_FIELDS))
     update = {"$set": changes} if changes else {}
     if unset:
@@ -1364,8 +1410,12 @@ def build_settings(data):
                     abort(400, f"{name} must be one of: " + ", ".join(allowed))
                 kept[name] = given[name]
         changes["invoice"] = kept
+    if "alerts_email" in data:
+        given = data["alerts_email"]
+        changes["alerts_email"] = (check_email(data, "alerts_email")
+                                   if isinstance(given, str) and given.strip() else "")
     if not changes:
-        abort(400, "give theme, invoice or both")
+        abort(400, "give at least one of theme, invoice, alerts_email")
     return changes
 
 
@@ -1499,12 +1549,15 @@ def build_booking(db, data, commission_percent, pending_per_phone, phone_check=N
     items = []
     for requested, vendor in chosen:
         extras = chosen_options(requested, vendor)
+        package = offers.chosen_package(requested, vendor)
+        base = package["price"] if package else vendor["price"]
         items.append(
             {
                 "vendor_id": vendor["_id"],
                 "service_date": service_date(requested, vendor, event_date),
-                "price": vendor["price"] + sum(extra["price"] for extra in extras),
+                "price": base + sum(extra["price"] for extra in extras),
                 "rate": float(vendor.get("commission_percent", commission_percent)),
+                **({"package": package} if package else {}),
                 **({"options": extras} if extras else {}),
             }
         )
@@ -1647,6 +1700,13 @@ def admin_booking_json(booking, vendors):
     for row, item in zip(shared["items"], booking["items"]):
         if "cut" in item:
             row["cut"], row["rate"] = item["cut"], item["rate"]
+        if item.get("package"):
+            row["package_id"] = item["package"]["id"]
+        if item.get("answer"):  # what the vendor said from their own page
+            row["answer"] = item["answer"]
+            row["answered_at"] = item["answered_at"].isoformat()
+            if item.get("answer_note"):
+                row["answer_note"] = item["answer_note"]
     return team.booking_for_role({
         **shared,
         "customer_name": booking["customer_name"],
@@ -1691,6 +1751,7 @@ def booking_json(booking, vendors):
                 "category": vendors[item["vendor_id"]]["category"],
                 "service_date": item["service_date"],
                 "price": item["price"],
+                **({"package": offers.package_json(item["package"])} if item.get("package") else {}),
                 **({"options": [{"name": o["name"], "price": o["price"]}
                                 for o in item["options"]]} if item.get("options") else {}),
             }
@@ -1710,7 +1771,15 @@ def admin_vendor_json(vendor):
          "documents": checks.documents_json(vendor),
          **({"waiting_photos": work.urls(vendor["waiting_photos"])}
             if vendor.get("waiting_photos") else {}),
+         **({"proposal": proposal_json(vendor)} if vendor.get("proposal") else {}),
          **({"featured_until": vendor["featured_until"]} if vendor.get("featured_until") else {})})
+
+
+def proposal_json(vendor):
+    """What the vendor asked to change from their own page, beside what is shown now."""
+    proposal = vendor["proposal"]
+    return {"changes": proposal.get("set", {}), "removed": proposal.get("unset", []),
+            "sent_at": proposal["sent_at"].isoformat()}
 
 
 def vendor_json(vendor):
@@ -1729,6 +1798,7 @@ def vendor_json(vendor):
         **({"work_photos": work.urls(vendor["work_photos"])} if vendor.get("work_photos") else {}),
         **({"about": vendor["about"]} if vendor.get("about") else {}),
         **({"options": vendor["options"]} if vendor.get("options") else {}),
+        **({"packages": vendor["packages"]} if vendor.get("packages") else {}),
     }
 
 

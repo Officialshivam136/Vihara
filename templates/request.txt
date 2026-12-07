@@ -1,0 +1,9 @@
+Hello {{ vendor }},
+
+A family has asked to book you.
+{% for label, value in rows %}
+{{ label }}: {{ value }}{% endfor %}
+
+Open your private vendor link to accept or decline it. The booking is confirmed once every vendor in it has accepted.
+
+{{ business.name }}

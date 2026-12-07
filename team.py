@@ -20,7 +20,7 @@ from flask import abort, g, jsonify, request
 from pymongo.errors import DuplicateKeyError
 from werkzeug.security import check_password_hash
 
-from forms import json_object, required_text
+from forms import check_email, json_object, required_text
 from security import MIN_PASSWORD_LENGTH, SESSION_SECONDS, client_key, hash_password
 
 STAFF_ROLES = ("manager", "bookings")
@@ -69,6 +69,8 @@ ROUTES = {
     ("POST", f"{VENDOR}/link"): ("manager", "made a vendor's private link"),
     ("POST", f"{VENDOR}/waiting-photos/<name>"): ("manager", "approved a vendor's photo"),
     ("DELETE", f"{VENDOR}/waiting-photos/<name>"): ("manager", "turned down a vendor's photo"),
+    ("POST", f"{VENDOR}/proposal"): ("manager", "approved a vendor's changes"),
+    ("DELETE", f"{VENDOR}/proposal"): ("manager", "turned down a vendor's changes"),
     ("DELETE", f"{VENDOR}/link"): ("manager", "turned off a vendor's private link"),
     ("GET", "/api/admin/reviews"): ("manager", None),
     ("PATCH", "/api/admin/reviews/<review_id>"): ("manager", "decided on a review"),
@@ -92,6 +94,8 @@ ROUTES = {
     ("GET", "/api/admin/reports"): ("manager", None),
     ("GET", "/api/admin/reminders"): ("manager", None),
     ("POST", "/api/admin/reminders/run"): ("manager", "sent the reminders due today"),
+    ("GET", "/api/admin/alerts"): ("bookings", None),
+    ("POST", "/api/admin/alerts/run"): ("manager", "sent the team's morning email"),
     ("GET", "/api/admin/export/<kind>.csv"): ("manager", None),
     ("GET", "/api/admin/settings"): ("manager", None),
     ("GET", "/api/admin/content"): ("manager", None),
@@ -115,7 +119,8 @@ ROUTES = {
 MONEY_KEYS = ("commission", "payable", "paid", "balance", "payments", "paid_out", "held",
               "vendor_money", "payouts", "gst", "invoice_number", "schedule", "overdue", "plan")
 VENDOR_MONEY_KEYS = ("commission_percent", "upi_id", "bank_holder", "bank_account",
-                     "bank_ifsc", "pan", "agreement_date", "has_link", "waiting_photos")
+                     "bank_ifsc", "pan", "agreement_date", "has_link", "waiting_photos",
+                     "proposal")
 
 ACTIVITY_DAYS = 365
 ACTIVITY_SHOWN = 200
@@ -235,7 +240,8 @@ def require(staff, admin_key, limiter, wrong):
 
 def staff_json(member):
     return {"id": str(member["_id"]), "username": member["username"], "name": member["name"],
-            "role": member["role"], "active": member["active"]}
+            "role": member["role"], "active": member["active"],
+            "email": member.get("email", "")}
 
 
 def check_password_choice(data):
@@ -344,6 +350,7 @@ def register(app, db, staff, limiter, wrong):
             abort(400, "username is already yours: choose another")
         member = {"username": username, "name": required_text(data, "name", 60),
                   "role": check_role(data.get("role")),
+                  **({"email": check_email(data, "email")} if data.get("email") else {}),
                   "password_hash": hash_password(check_password_choice(data)),
                   "active": True, "version": 1, "created_at": datetime.now(timezone.utc)}
         try:
@@ -372,12 +379,20 @@ def register(app, db, staff, limiter, wrong):
             if type(data["active"]) is not bool:
                 abort(400, "active must be true or false")
             changes["active"] = data["active"]
+        unset = {}
+        if "email" in data:
+            if isinstance(data["email"], str) and data["email"].strip():
+                changes["email"] = check_email(data, "email")
+            else:
+                unset["email"] = ""
         if "password" in data:
             changes["password_hash"] = hash_password(check_password_choice(data))
-        if not changes:
-            abort(400, "give at least one of name, role, active, password")
-        update = {"$set": changes}
-        if set(changes) - {"name"}:
+        if not changes and not unset:
+            abort(400, "give at least one of name, role, active, password, email")
+        update = {"$set": changes} if changes else {}
+        if unset:
+            update["$unset"] = unset
+        if set(changes) - {"name", "email"}:
             update["$inc"] = {"version": 1}  # ends the sessions they have open
         db.staff.update_one({"_id": member["_id"]}, update)
         g.activity_ref = member["username"]

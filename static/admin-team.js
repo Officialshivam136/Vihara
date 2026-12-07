@@ -114,8 +114,10 @@ async function loadReminders() {
   const request = ++remindRequest;
   showError("err-remind", "");
   try {
-    const data = await adminApi("/reminders");
-    if (request === remindRequest) drawReminders(data);
+    const [data, morning] = await Promise.all([adminApi("/reminders"), adminApi("/alerts")]);
+    if (request !== remindRequest) return;
+    drawReminders(data);
+    drawAlerts(morning);
   } catch (error) {
     if (request === remindRequest) showError("err-remind", message(error.message));
   }
@@ -170,6 +172,66 @@ async function runReminders(event) {
   }
 }
 
+/* ---------- the team's morning email ---------- */
+
+function drawAlerts(data) {
+  const names = data.people.map((p) => p.name);
+  const sentNote = data.sent_today ? ` ${plural(data.sent_today, "email")} sent today.` : "";
+  $("alerts-who").textContent = !data.email
+    ? "Email is not set up, so no morning email goes (see set_email.py)."
+    : names.length ? `Goes to: ${names.join(", ")}.${sentNote}`
+      : "Nobody gets it yet: add your address in Settings, or staff addresses there.";
+  $("alerts-run").disabled = !data.email || !names.length;
+  $("alerts-preview").replaceChildren(...(data.sections.length
+    ? data.sections.map((section) => el("div", { class: "alert-section" },
+      el("h4", {}, `${section.heading} (${section.count})`),
+      el("ul", {}, ...section.lines.map((text) => el("li", {}, text)),
+        ...(section.more ? [el("li", { class: "hint" }, `and ${section.more} more`)] : []))))
+    : [el("p", { class: "hint" }, "Nothing needs doing today.")]));
+}
+
+async function runAlerts(event) {
+  const button = event.currentTarget;
+  button.disabled = true;
+  $("alerts-done").hidden = true;
+  showError("err-alerts", "");
+  try {
+    const sent = await adminApi("/alerts/run", { method: "POST" });
+    $("alerts-done").textContent = `Sent ${plural(sent.sent, "email")}.`
+      + (sent.already ? ` ${sent.already} already had today's.` : "")
+      + (sent.nothing ? ` ${sent.nothing} had nothing to do.` : "")
+      + (sent.failed ? ` ${sent.failed} did not go.` : "");
+    $("alerts-done").hidden = false;
+    await loadReminders();
+  } catch (error) {
+    showError("err-alerts", message(error.message));
+  } finally {
+    button.disabled = false;
+  }
+}
+
+async function saveAlertsEmail(event) {
+  event.preventDefault();
+  showError("err-alerts-email", "");
+  $("alerts-email-saved").hidden = true;
+  const button = event.submitter;
+  button.disabled = true;
+  try {
+    savedSettings = await adminApi("/settings", { method: "PATCH",
+      body: { alerts_email: $("set-alerts_email").value.trim() } });
+    $("alerts-email-saved").textContent = savedSettings.alerts_email
+      ? `Saved. Your list goes to ${savedSettings.alerts_email} each morning.`
+      : "Saved. You get no morning email.";
+    $("alerts-email-saved").hidden = false;
+  } catch (error) {
+    showError("err-alerts-email", message(error.message));
+  } finally {
+    button.disabled = false;
+  }
+}
+
+$("alerts-run").addEventListener("click", runAlerts);
+$("alerts-form").addEventListener("submit", saveAlertsEmail);
 $("remind-run").addEventListener("click", runReminders);
 $("filter-who").addEventListener("change", () => drawBookings());
 
@@ -185,13 +247,16 @@ function forgetTeam() {
   teamPeople = [];
   remindRequest += 1;
   for (const id of ["my-calls", "my-bookings", "nobody-list", "remind-ways", "remind-coming",
-    "remind-recent"]) {
+    "remind-recent", "alerts-preview"]) {
     $(id).replaceChildren();
   }
   for (const id of ["my-calls-about", "my-bookings-about", "nobody-about", "badge-mywork"]) {
     $(id).textContent = "";
   }
   $("badge-mywork").hidden = true;
+  $("alerts-done").hidden = true;
+  $("alerts-who").textContent = "";
+  showError("err-alerts", "");
   $("remind-done").hidden = true;
   showError("err-remind", "");
   $("filter-who").replaceChildren(el("option", { value: "" }, "Anyone"));

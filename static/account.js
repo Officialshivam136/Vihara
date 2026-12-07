@@ -21,6 +21,7 @@ function bookingCard(booking) {
       el("span", { class: `status ${booking.status}` }, booking.status)),
     ...booking.items.map((item) =>
       el("p", {}, `${item.vendor_name}: ${rupees.format(item.price)}`
+        + (item.package ? `, ${item.package.name} package` : "")
         + (item.options ? `, including ${item.options.map((o) => o.name).join(", ")}` : ""))),
     el("p", {}, el("strong", {}, `Total ${rupees.format(booking.total)}`),
       booking.discount ? `, after ${rupees.format(booking.discount)} discount` : "",

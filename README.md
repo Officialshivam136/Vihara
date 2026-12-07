@@ -475,6 +475,40 @@ computer, press **Send what is due today now** on that page. A reminder that doe
 not go is tried again on the next run, while it is still timely (until the day
 after it is due).
 
+### The team's morning email
+
+With the reminders, the owner and every staff member who has an email address get
+one email a morning listing what needs doing: requests waiting for vendors,
+requests about to lapse, vendors who declined, calls due, overdue payments and,
+for the owner and managers, vendor changes and photos to check, applications and
+vendors to pay. Someone who takes bookings only sees the bookings given to them.
+Nobody gets it twice in a day, and nobody gets an empty one. The owner's address
+is under **Settings > Morning email**; staff addresses are under **Settings >
+Staff**. **Reminders to families** shows your own list for today and has a
+button to send it now.
+
+### Vendors' packages, answers and payouts
+
+- **Packages**: any vendor (photographer, caterer, mehendi and so on) can have up
+  to 6 packages, each with a name, a price and what it includes, such as "Gold:
+  two days, one album, a film". Families choose one when they book; its price is
+  the vendor's price in the booking, and extras go on top. A vendor with packages
+  is listed "From" the cheapest. A booking keeps its package as it was, even if
+  the vendor changes it later. Edit them under **Vendors > Packages**, or choose
+  one for a booking by hand in the booking form.
+- **From their private link** vendors can send changes to their packages,
+  extras, price, words, Google Drive folder and website. These wait under
+  **Vendors** ("Changes the vendor asked for", and on the dashboard) until you
+  approve them or turn them down.
+- **Accept or decline**: a vendor sees each new request on their page, and gets
+  an email about it if they have an address (with nothing about the family).
+  Once every vendor in a request has accepted, it is confirmed and the family is
+  emailed. A decline, with the vendor's reason, shows on the booking, on the
+  dashboard and in the morning email, for you to find another vendor.
+- **Vendors to pay** lists each vendor's share of confirmed and completed
+  bookings less what you have sent them, with their UPI ID, and opens the
+  booking's payments to record what you send.
+
 ### Vendors' details and pages, reviews
 
 - **Their work**: when registering, a vendor may add a link, a Google Drive link

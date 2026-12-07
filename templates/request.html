@@ -1,0 +1,25 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>New booking request</title>
+</head>
+{# Mail programs ignore style sheets, so the styles sit on each element. #}
+<body style="margin:0; padding:16px; background:#faf4ee; font-family:Arial,Helvetica,sans-serif; color:#2b1b1f;">
+  <div style="max-width:600px; margin:0 auto; background:#ffffff; border:1px solid #eaded4; border-radius:10px; padding:24px;">
+    <p style="margin:0 0 16px; font-family:Georgia,serif; font-size:24px; color:#6e1631;">{{ business.name }}</p>
+    <p style="margin:0 0 12px;">Hello {{ vendor }},</p>
+    <p style="margin:0 0 16px;">A family has asked to book you.</p>
+    <table role="presentation" style="width:100%; border-collapse:collapse; font-size:14px;">
+      {% for label, value in rows %}
+      <tr>
+        <td style="padding:7px 8px 7px 0; border-top:1px solid #eaded4; color:#6f5a60;">{{ label }}</td>
+        <td style="padding:7px 0; border-top:1px solid #eaded4; text-align:right;">{{ value }}</td>
+      </tr>
+      {% endfor %}
+    </table>
+    <p style="margin:16px 0 0;">Open your private vendor link to accept or decline it. The booking is confirmed once every vendor in it has accepted.</p>
+  </div>
+</body>
+</html>

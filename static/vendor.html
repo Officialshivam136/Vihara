@@ -19,6 +19,15 @@
     <p class="hint" id="about">This page is private to you. Please do not share its link.</p>
     <p class="error" id="err-page" role="alert" hidden></p>
     <dl class="totals" id="totals" hidden></dl>
+    <section id="requests-part" hidden>
+      <h2>Requests waiting for your answer</h2>
+      <p class="hint">Accept a request if you can do the work on that day. Once every vendor
+        in it has accepted, the booking is confirmed. If you decline, tell us why and we will
+        talk to the family.</p>
+      <p class="error" id="err-answer" role="alert" hidden></p>
+      <div id="requests" class="booking-grid" aria-live="polite"></div>
+    </section>
+
     <section id="bookings-part" hidden>
       <h2>Your bookings</h2>
       <div id="bookings" class="booking-grid" aria-live="polite"></div>
@@ -36,6 +45,49 @@
       <div id="calendar" class="calendar" role="group" aria-label="Days of the month"></div>
       <p class="cal-key"><span class="k-blocked">Blocked by you</span><span class="k-booked">Booked through us</span></p>
       <p class="error" id="err-dates" role="alert" hidden></p>
+    </section>
+
+    <section id="offer-part" class="part" hidden>
+      <h2>What you offer</h2>
+      <p class="hint">Families choose one of your packages when they book you, and can add
+        extras. We look at each change before families see it.</p>
+      <div id="offer-waiting" class="banner" hidden>
+        <p id="offer-waiting-text"></p>
+        <button type="button" id="offer-withdraw" class="secondary">Withdraw these changes</button>
+      </div>
+      <form id="offer-form" novalidate>
+        <h3>Packages</h3>
+        <p class="hint small">Up to 6, such as Silver, Gold and Platinum. Write one thing it
+          includes on each line. Your starting price is the cheapest package.</p>
+        <div id="package-rows"></div>
+        <button type="button" id="add-package" class="secondary">Add a package</button>
+        <div class="field" id="price-field">
+          <label for="offer-price">Your price without packages (₹)</label>
+          <input id="offer-price" type="number" min="1" step="1" inputmode="numeric">
+        </div>
+        <h3>Extras</h3>
+        <p class="hint small">Things a family can add, such as a drone or a same-day edit.
+          Use 0 for something free.</p>
+        <div id="extra-rows"></div>
+        <button type="button" id="add-extra" class="secondary">Add an extra</button>
+        <h3>About you and your work</h3>
+        <div class="field">
+          <label for="offer-about">A few lines for families</label>
+          <textarea id="offer-about" rows="4" maxlength="500"></textarea>
+        </div>
+        <div class="field">
+          <label for="offer-drive">Google Drive or Google Photos folder of your work</label>
+          <input id="offer-drive" type="url" placeholder="https://drive.google.com/...">
+          <p class="hint small">Share the folder so anyone with the link can view it.</p>
+        </div>
+        <div class="field">
+          <label for="offer-site">Website or Instagram</label>
+          <input id="offer-site" type="url" placeholder="https://">
+        </div>
+        <p class="error" id="err-offer" role="alert" hidden></p>
+        <p class="success" id="offer-done" role="status" hidden></p>
+        <button type="submit" class="primary">Send changes to us</button>
+      </form>
     </section>
 
     <section id="photos-part" class="part" hidden>

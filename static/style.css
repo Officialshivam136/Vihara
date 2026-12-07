@@ -225,6 +225,14 @@ button.secondary:disabled { opacity: 0.5; cursor: wait; }
 .extra-choices label { display: flex; align-items: center; gap: 8px; min-height: 34px; margin: 0; font-size: 0.92rem; font-weight: normal; }
 .extra-choices input { flex: none; width: 18px; height: 18px; min-height: 18px; margin: 0; accent-color: var(--accent); }
 .extra-choices .amount { margin-left: auto; white-space: nowrap; }
+.package-choices { grid-column: 1 / -1; display: grid; gap: 8px; min-width: 0; margin: 8px 0; padding: 0; border: 0; }
+.package-choices legend { padding: 0; margin-bottom: 4px; font-size: 0.9rem; font-weight: 600; }
+.package-choices label { display: grid; grid-template-columns: 18px minmax(0, 1fr) auto; align-items: center; gap: 4px 10px; margin: 0; padding: 10px 12px; font-weight: normal; border: 1px solid var(--line); border-radius: 10px; cursor: pointer; }
+.package-choices label:has(input:checked) { border-color: var(--accent); background: var(--accent-soft); }
+.package-choices input { width: 18px; height: 18px; min-height: 18px; margin: 0; accent-color: var(--accent); }
+.package-choices .package-name { font-weight: 600; }
+.package-choices .amount { white-space: nowrap; font-variant-numeric: tabular-nums; }
+.package-choices .includes { grid-column: 2 / -1; margin: 0; padding-left: 18px; font-size: 0.85rem; color: var(--muted); }
 .total-line { display: flex; justify-content: space-between; align-items: baseline; font-size: 1.2rem; }
 .total-line strong { font-size: 1.4rem; color: var(--accent); }
 
