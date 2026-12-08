@@ -10,6 +10,7 @@ from datetime import datetime, timezone
 
 from flask import abort, jsonify
 
+import refunds
 from config import today
 from forms import json_object, optional_text, parse_date
 from security import client_key
@@ -26,7 +27,9 @@ def is_featured(vendor):
 
 def pricing(db):
     saved = db.settings.find_one({"_id": "site"}) or {}
-    return {"bundle_rule": saved.get("bundle_rule"), "featured_fee": saved.get("featured_fee", 0)}
+    tiers = refunds.rule(db)
+    return {"bundle_rule": saved.get("bundle_rule"), "featured_fee": saved.get("featured_fee", 0),
+            "refund_rule": tiers, "refund_words": refunds.words(tiers)}
 
 
 def bundle_discount(db, total, count):
@@ -138,6 +141,11 @@ def build_pricing(data):
         if type(fee) is not int or not 0 <= fee <= MAX_FLAT:
             abort(400, "featured_fee must be a whole number of rupees")
         changes["featured_fee"] = fee
+    if "refund_rule" in data:
+        if data["refund_rule"] is None:  # back to the usual rule
+            unset["refund_rule"] = ""
+        else:
+            changes["refund_rule"] = refunds.build_rule(data["refund_rule"])
     if "bundle_rule" in data:
         rule = data["bundle_rule"]
         if rule is None:
@@ -160,8 +168,8 @@ def build_pricing(data):
 def register(app, db, limiter, vendor_or_404):
     @app.get("/api/pricing")
     def public_pricing():
-        rule = pricing(db)["bundle_rule"]
-        return jsonify(bundle_rule=rule)
+        found = pricing(db)
+        return jsonify(bundle_rule=found["bundle_rule"], refund_words=found["refund_words"])
 
     @app.post("/api/discount")
     def check_discount():

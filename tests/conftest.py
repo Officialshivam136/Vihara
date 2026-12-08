@@ -28,7 +28,7 @@ def clean_settings(monkeypatch):
                  "EMAIL_PROVIDER", "EMAIL_DAILY_LIMIT", "SMTP_HOST", "SMTP_PORT",
                  "SMTP_USERNAME", "SMTP_PASSWORD", "MAIL_FROM", "SITE_URL",
                  "CRON_SECRET", "WHATSAPP_PROVIDER", "TWILIO_WHATSAPP_FROM",
-                 "TWILIO_TEMPLATE_PAYMENT", "TWILIO_TEMPLATE_WEDDING"):
+                 "TWILIO_TEMPLATE_PAYMENT", "TWILIO_TEMPLATE_WEDDING", "ADMIN_PHONE"):
         monkeypatch.delenv(name, raising=False)
     # No phone check unless a test asks for one (tests/test_otp.py).
     monkeypatch.setenv("OTP_PROVIDER", "off")

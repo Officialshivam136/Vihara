@@ -5,10 +5,10 @@
 
 const STORED_KEY = "adminKey"; // sessionStorage: gone when the tab closes
 const STORED_NAME = "adminName";
-const VIEWS = ["dashboard", "mywork", "bookings", "calendar", "payments", "payouts", "customers", "applications", "vendors",
+const VIEWS = ["dashboard", "mywork", "bookings", "enquiries", "calendar", "payments", "payouts", "customers", "applications", "vendors",
   "availability", "performance", "reviews", "disputes", "support", "reminders", "requests", "pricing",
   "promotions", "catalogue", "content", "reports", "activity", "settings", "newbooking"];
-const SUB_VIEWS = ["invoice", "receipt", "manage"]; // pages about one booking, with no tab
+const SUB_VIEWS = ["invoice", "receipt", "manage", "daysheet"]; // pages about one booking, with no tab
 // What someone who only handles bookings may not open.
 const MONEY_VIEWS = ["payments", "payouts", "reminders", "requests", "applications", "performance", "reviews",
   "disputes", "support", "pricing", "promotions", "catalogue", "content", "reports", "activity",
@@ -140,6 +140,10 @@ async function signIn(key, name) {
   route();
 }
 
+// A device that typed a sign-in code keeps a signed note, for 30 days.
+const deviceNote = (username) => localStorage.getItem(`adminDevice:${username.toLowerCase()}`) || "";
+let codeFor = null; // { pending, username } while a code is awaited
+
 // Swap a username and password for a session, then sign in with that.
 async function signInByPassword(username, password) {
   if (!username || !password) {
@@ -148,14 +152,68 @@ async function signInByPassword(username, password) {
   }
   showError("err-key", "");
   try {
-    const { session } = await api("/api/login", {
+    const reply = await api("/api/login", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ username, password }),
+      body: JSON.stringify({ username, password, device: deviceNote(username) }),
     });
-    await signIn(session, username);
+    if (reply.needs_code) {
+      askForCode(reply, username);
+      return;
+    }
+    await signIn(reply.session, username);
   } catch (error) {
     showError("err-key", message(error.message));
+  }
+}
+
+// The second step: a code sent to the phone on file.
+function askForCode(reply, username) {
+  codeFor = { pending: reply.pending, username };
+  $("login").hidden = true;
+  $("login-code").hidden = false;
+  $("code-sent").textContent = `We sent a code to the phone ending ${reply.phone_end}.`;
+  showError("err-sign-in-code", "");
+  $("sign-in-code").value = "";
+  $("sign-in-code").focus();
+}
+
+function leaveCodeStep() {
+  codeFor = null;
+  $("login-code").hidden = true;
+  $("login").hidden = false;
+  $("key").value = "";
+}
+
+async function sendCode(event) {
+  event.preventDefault();
+  const code = $("sign-in-code").value.trim();
+  if (!/^[0-9]{4,10}$/.test(code)) {
+    showError("err-sign-in-code", "Enter the digits from the SMS.");
+    return;
+  }
+  const button = event.submitter;
+  button.disabled = true;
+  showError("err-sign-in-code", "");
+  try {
+    const reply = await api("/api/login/code", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ pending: codeFor.pending, code }),
+    });
+    localStorage.setItem(`adminDevice:${codeFor.username.toLowerCase()}`, reply.device);
+    const { username } = codeFor;
+    leaveCodeStep();
+    await signIn(reply.session, username);
+  } catch (error) {
+    if (error.status === 401 && /lapsed/.test(error.message)) {
+      leaveCodeStep();
+      showError("err-key", message(error.message));
+    } else {
+      showError("err-sign-in-code", message(error.message));
+    }
+  } finally {
+    button.disabled = false;
   }
 }
 
@@ -177,6 +235,7 @@ function signOut(reason = "") {
   forgetShare();
   forgetOffice();
   forgetSite();
+  forgetExtra();
   myRole = "owner";
   waitingReviews = 0;
   delete document.body.dataset.role;
@@ -194,6 +253,7 @@ function signOut(reason = "") {
   forgetCalendar();
   forgetTeam();
   forgetOffers();
+  forgetEnquiries();
   forgetPayouts();
   for (const id of ["greeting", "who-name", "who-initial", "top-initial", "customers-about",
     "search-about", "badge-pending", "badge-applications", "vendor-added", "edit-saved",
@@ -277,6 +337,7 @@ function draw() {
   drawServiceCounts();
   drawNewBooking();
   drawManage();
+  if (currentView() === "daysheet") drawDaySheet();
   if (!$("view-search").hidden) drawSearch();
 }
 
@@ -511,6 +572,11 @@ function drawActions() {
     ["inbox", "Requests a vendor declined",
       waiting.filter((b) => b.items.some((i) => i.answer === "declined")).length,
       () => openBookings("pending")],
+    ["customers", "Families with two open bookings", familiesBookedTwice().length,
+      () => { const [first] = familiesBookedTwice(); if (first) openBookings("", first[0].id); }],
+    ["calendar", "Enquiries to call back",
+      (enquiryData?.enquiries || []).filter(ENQUIRY_FILTERS.calls).length,
+      () => { enquiryFilter = "calls"; go("enquiries"); }],
     ["calendar", "Follow-ups due",
       records.bookings.filter((b) => b.follow_up && b.follow_up <= today()).length,
       openFollowUp],
@@ -723,8 +789,16 @@ function drawVendorReport() {
     const value = sum(booking.items, "price");
     for (const item of booking.items) {
       const row = rows.get(item.vendor_id) || { name: item.vendor_name, category: item.category,
-        asked: 0, kept: 0, done: 0, cancelled: 0, value: 0, commission: 0, waits: [] };
+        asked: 0, kept: 0, done: 0, cancelled: 0, value: 0, commission: 0, waits: [],
+        answered: 0, accepted: 0, replies: [] };
       row.asked += 1;
+      if (item.answer) {
+        row.answered += 1;
+        if (item.answer === "accepted") row.accepted += 1;
+        if (item.answered_at) {
+          row.replies.push((Date.parse(item.answered_at) - Date.parse(booking.created_at)) / 3600000);
+        }
+      }
       if (booking.confirmed_at) {
         row.waits.push((Date.parse(booking.confirmed_at) - Date.parse(booking.created_at)) / 86400000);
       }
@@ -746,15 +820,20 @@ function drawVendorReport() {
   }
   const percent = (part, whole) => (whole ? `${Math.round((part * 100) / whole)}%` : "-");
   $("vendor-report").replaceChildren(table(
-    ["Vendor", "Service", "Asked for", "Cancelled", "Completed", "Days to confirm", "Stars",
+    ["Vendor", "Service", "Asked for", "Said yes", "Hours to answer", "Cancelled", "Completed",
+      "Days to confirm", "Stars",
       "Complaints", "Value", "Commission"],
     ranked.map(([id, row]) => {
       const stars = allReviews.filter((r) => r.vendor_id === id).map((r) => r.stars);
       const complaints = tickets.filter((t) => t.kind === "vendor_complaint" && t.vendor_id === id);
       const wait = row.waits.length
         ? (row.waits.reduce((a, b) => a + b, 0) / row.waits.length).toFixed(1) : "-";
+      const reply = row.replies.length
+        ? Math.round(row.replies.reduce((a, b) => a + b, 0) / row.replies.length) : "-";
       return [el("span", { class: "long clamp", title: row.name }, row.name), capital(row.category),
-        String(row.asked), `${row.cancelled} (${percent(row.cancelled, row.asked)})`,
+        String(row.asked),
+        row.answered ? `${row.accepted} of ${row.answered} (${percent(row.accepted, row.answered)})` : "-",
+        String(reply), `${row.cancelled} (${percent(row.cancelled, row.asked)})`,
         `${row.done} (${percent(row.done, row.asked)})`, wait,
         stars.length ? `★ ${(stars.reduce((a, b) => a + b, 0) / stars.length).toFixed(1)} (${stars.length})` : "None yet",
         String(complaints.length),
@@ -846,6 +925,11 @@ function bookingCard(booking) {
   const manage = el("button", { type: "button", class: "secondary" }, "Manage");
   manage.addEventListener("click", () => go(`manage/${booking.id}`));
   buttons.push(manage);
+  if (["confirmed", "completed"].includes(booking.status) && !booking.erased) {
+    const sheet = el("button", { type: "button", class: "secondary" }, "Day sheet");
+    sheet.addEventListener("click", () => go(`daysheet/${booking.id}`));
+    buttons.push(sheet);
+  }
   // Only once a booking is over: until then we need to reach the family.
   if (canMoney() && !booking.erased && ["completed", "cancelled"].includes(booking.status)) {
     const erase = el("button", { type: "button", class: "secondary" }, "Erase family details");
@@ -886,6 +970,7 @@ function bookingCard(booking) {
     el("p", { class: "small" }, mailed),
   ] : []),
   ...(waiting ? [el("p", { class: "small waiting" }, waiting)] : []),
+  ...samePhoneLine(booking),
   el("p", { class: "when-where" }, `Wedding in ${booking.city} on ${niceDate(booking.event_date)}`
       + (booking.guests ? `, ${plural(booking.guests, "guest")}` : "")),
   el("p", { class: "small" }, `Booking ID ${booking.id}, requested ${created}`),
@@ -904,6 +989,10 @@ function bookingCard(booking) {
     + (canMoney() ? `, commission ${rupees.format(booking.commission)}` : "")),
   ...(canMoney() ? [el("p", { class: "held" }, moneyLine(booking)
     + (booking.overdue ? `. Overdue ${rupees.format(booking.overdue)}` : ""))] : []),
+  ...(canMoney() && booking.refund ? [el("p", { class: "small" },
+    `Refund by the rule: ${rupees.format(booking.refund.owed)} (${booking.refund.words})`
+    + (booking.refund.still_to_refund
+      ? `, ${rupees.format(booking.refund.still_to_refund)} still to refund` : ", all refunded"))] : []),
   ...(booking.follow_up ? [el("p", { class: "small waiting" },
     `Call back on ${niceDate(booking.follow_up)}`)] : []),
   ...(booking.notes ? [el("p", { class: "small" },
@@ -915,9 +1004,22 @@ function bookingCard(booking) {
 }
 
 async function changeStatus(booking, status, buttons, errorLine) {
-  const held = booking.paid
+  let held = booking.paid
     ? ` ${rupees.format(booking.paid)} is held: record the refund under Payments if you return it.`
     : "";
+  if (status === "cancelled" && canMoney()) {
+    // What the cancellation rule gives back today, so it can be told to the family.
+    try {
+      const { refund } = await adminApi(`/bookings/${encodeURIComponent(booking.id)}/refund`);
+      if (refund) {
+        held = ` By the cancellation rule (${refund.days_before} days before the wedding) the`
+          + ` family gets back ${refund.percent}%: ${rupees.format(refund.owed)}.`
+          + " Record the refund under Payments when you send it.";
+      }
+    } catch {
+      // The usual words are enough when the rule cannot be read.
+    }
+  }
   if (status === "cancelled" && !window.confirm(
     `Cancel the booking for ${booking.customer_name}? Its vendor dates become free.${held}`)) {
     return;
@@ -1519,6 +1621,7 @@ function drawSearch() {
           go("vendors");
           manageVendor(v.id);
         }])],
+    ...moreSearchGroups(has, phoneHas),
   ];
   const found = groups.reduce((all, [, list]) => all + list.length, 0);
   $("search-about").textContent = found ? `${plural(found, "result")}.` : "Nothing matches.";
@@ -1539,7 +1642,10 @@ function drawSearch() {
 function search() {
   const searching = Boolean($("search").value.trim());
   showView(searching ? "search" : currentView());
-  if (searching) drawSearch();
+  if (searching) {
+    drawSearch();
+    loadForSearch();
+  }
   else if (records) drawDashboard(); // the chart needs the width it now has
 }
 
@@ -1557,7 +1663,7 @@ function currentView() {
 }
 
 function showView(shown) {
-  const tab = ["manage", "newbooking"].includes(shown) ? "bookings"
+  const tab = ["manage", "newbooking", "daysheet"].includes(shown) ? "bookings"
     : SUB_VIEWS.includes(shown) ? "payments" : shown;
   for (const name of [...VIEWS, ...SUB_VIEWS, "search"]) {
     $(`view-${name}`).hidden = name !== shown;
@@ -1581,6 +1687,8 @@ function route(found = "") {
   routeDesk();
   routeCalendar();
   routeTeam();
+  routeEnquiries();
+  routeExtra();
   if (records) draw(); // what we have, at once; fresh figures follow
   document.querySelector(".booking.found")?.scrollIntoView({ block: "center" });
   load();
@@ -1599,6 +1707,9 @@ $("login").addEventListener("submit", async (event) => {
   else signIn($("key").value.trim());
 });
 $("sign-out").addEventListener("click", () => signOut());
+$("login-code").addEventListener("submit", sendCode);
+$("new-phone").addEventListener("input", () => warnSamePhone($("new-phone"), $("new-same-phone")));
+$("code-back").addEventListener("click", leaveCodeStep);
 for (const chip of $("status-filter").children) {
   chip.addEventListener("click", () => {
     highlight = "";

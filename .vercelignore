@@ -18,6 +18,11 @@
 !/reminders.py
 !/alerts.py
 !/offers.py
+!/refunds.py
+!/enquiries.py
+!/costs.py
+!/quotes.py
+!/forecast.py
 !/whatsapp.py
 !/reviews.py
 !/requests_log.py

@@ -50,6 +50,15 @@
       us, we note the amount, the date, how you paid and any reference number.</p>
     <p>If you book by phone or in person, we enter these details for you after
       you agree to this notice.</p>
+    <p>If you ask us about a wedding before booking, we note your name, phone number,
+      where you heard of us and what you asked for, after you agree, so that we can
+      call you back. We may send you a quote: a private link showing the vendors and
+      the total, where you can book them.</p>
+    <p>If you tick the box on our booking form but do not send it, we note your name,
+      phone number, city, wedding date and the services you chose, and may call you once
+      to help.</p>
+    <p>If you write to us from the Contact us page, we note your name, phone number,
+      your email address if you give it, and your message.</p>
     <p>A review is written only from a private link we give you. We read it first.
       Families then see your stars and words with the city and month of the
       wedding, never your name. Ask us to remove it at any time.</p>
@@ -64,8 +73,9 @@
       {% if email %}email you your booking ID and invoice,{% endif %} remind you once
       before each payment in your plan is due and once a week before the wedding
       ({% if email %}by email{% endif %}{% if email and reminders_on_whatsapp %} and {% endif %}{% if reminders_on_whatsapp %}on WhatsApp{% endif %}{% if not email and not reminders_on_whatsapp %}by phone{% endif %}),
-      record our commission and stop fake requests. We use it because you agree when you send
-      a request.</p>
+      record our commission and stop fake requests.{% if email %} After your wedding we
+      email you once, a few days later, asking you to review your vendors.{% endif %}
+      We use it because you agree when you send a request.</p>
 
     <h2>Who sees it</h2>
     <ul>
@@ -110,6 +120,8 @@
       {% endif %}
       <li>If you contact us with a complaint or a question, we note your name, phone
         number and what you told us, and delete the note a year after it is closed.</li>
+      <li>A note of an enquiry, or of a booking form you did not send, is deleted a year
+        after we last worked on it.</li>
       <li>Backup copies are deleted after {{ backup_days }} days.</li>
       <li>The amounts, dates and vendors stay, without your name, phone, email or
         payment reference numbers, for our accounts.</li>
@@ -128,7 +140,10 @@
       <li>We use your name, phone number and email address to check your details and
         to arrange bookings with you.</li>
       <li>Before listing you we look at your ID and business documents. We do not
-        keep copies: only a note of which ones we saw, who saw them and when.</li>
+        keep copies: only a note of which ones we saw, who saw them, when, and the date a
+        document runs out, so we can ask you for a new one.</li>
+      <li>We count how often and how quickly you answer requests, your reviews and any
+        complaints, to see how our vendors are doing. Only our team sees this.</li>
       <li>If we turn an application down, it is deleted. One we have not decided
         on is deleted after {{ application_days }} days.</li>
       <li>Photos you send from your private link are kept, but families see one only

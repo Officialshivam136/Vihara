@@ -22,7 +22,8 @@ Total with GST: {{ payable }}{% endif %}{% endif %}{% if money %}{% for entry in
 Balance due: {{ balance }}{% endif %}{% if plan %}
 Payment plan:{% for part in plan %}
 - {{ part.label }}: {{ part.amount }}{% if part.paid %} (paid){% endif %}{% endfor %}{% endif %}
-{{ payment }}{% if tax_note %} {{ tax_note }}{% endif %}
+{{ payment }}{% if tax_note %} {{ tax_note }}{% endif %}{% if cancel_words %}
+{{ cancel_words }}{% endif %}
 {% if business.contact %}
 Questions: {{ business.contact }}
 {% endif %}

@@ -184,3 +184,48 @@ body[data-role="manager"] [data-needs="owner"] { display: none !important; }
 .alert-section h4 { margin: 12px 0 4px; font-size: 0.92rem; }
 .alert-section ul { margin: 0; padding-left: 18px; font-size: 0.9rem; }
 #alerts-run { margin-top: 12px; }
+
+/* a family who may already be with us */
+.warning { margin: 8px 0; padding: 8px 12px; font-size: 0.9rem; color: var(--ink); background: var(--warn-bg); border: 1px solid var(--marigold); border-radius: 8px; }
+.warning button.link { margin-left: 4px; }
+
+/* enquiries */
+.count-tiles dd { font-variant-numeric: tabular-nums; }
+#enquiry-add-box { margin-bottom: 16px; }
+#enquiry-add-box summary { cursor: pointer; font-weight: 600; }
+#enquiry-form { margin-top: 12px; }
+#enquiry-form textarea { width: 100%; }
+.enquiry .stage { text-transform: capitalize; }
+.enquiry .status.new { color: var(--gold-light); background: var(--warn-bg); border-color: #f5b37a; }
+.enquiry .status.quoted { color: #1d4ed8; background: #e5edff; border-color: #9db4f5; }
+.enquiry .status.booked { color: #1c5c30; background: #e3f2e6; border-color: #6aa67b; }
+.enquiry .status.lost { color: var(--muted); background: var(--surface); border-color: var(--line); }
+[data-mode="dark"] .enquiry .status.quoted { color: #9cc0ff; background: #12295c; border-color: #2c4f9a; }
+[data-mode="dark"] .enquiry .status.booked { color: #7be0b3; background: #0f3a2b; border-color: #1f6b50; }
+.enquiry-controls { display: flex; flex-wrap: wrap; gap: 8px; align-items: end; margin-top: 8px; }
+.enquiry-controls label { display: grid; gap: 4px; font-size: 0.85rem; color: var(--muted); }
+.enquiry-notes { margin: 8px 0 0; padding-left: 18px; font-size: 0.88rem; color: var(--muted); }
+
+/* the refund rule: a pair of numbers on each line */
+.refund-row { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 0 12px; }
+.loss { color: var(--error); }
+
+/* a staff member's month against their target */
+.target-done { display: inline-flex; align-items: center; gap: 8px; }
+.target-bar { display: inline-block; width: 96px; height: 8px; border-radius: 4px; background: var(--line); overflow: hidden; }
+.target-bar > span { display: block; height: 100%; background: var(--accent); border-radius: 4px; }
+
+/* quotes and the day sheet */
+.quote-days input { max-width: 120px; }
+.row-actions { display: inline-flex; flex-wrap: wrap; gap: 4px 12px; }
+.daysheet h2 { margin-top: 20px; }
+.checklist { list-style: none; padding: 0; columns: 2 260px; }
+.checklist li { break-inside: avoid; margin-bottom: 6px; }
+.checklist input { width: 16px; height: 16px; min-height: 0; margin: 0 6px 0 0; vertical-align: -2px; }
+.docs .doc-expires-label { grid-column: 2; display: flex; align-items: center; gap: 8px; font-size: 0.8rem; color: var(--muted); }
+.docs .doc-expires { width: auto; max-width: 180px; min-height: 34px; font-size: 0.85rem; }
+@media print {
+  #view-daysheet > * { max-width: none; }
+  .daysheet { padding: 0; border: 0; box-shadow: none; }
+  .daysheet tr, .checklist li { break-inside: avoid; }
+}

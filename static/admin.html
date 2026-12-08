@@ -37,6 +37,18 @@
         </div>
         <button type="submit" class="primary wide">Sign in</button>
       </form>
+      <form id="login-code" novalidate hidden>
+        <p id="code-sent" role="status"></p>
+        <div class="field">
+          <label for="sign-in-code">Code from the SMS</label>
+          <input id="sign-in-code" inputmode="numeric" autocomplete="one-time-code" maxlength="10"
+                 aria-describedby="err-sign-in-code">
+          <p class="error" id="err-sign-in-code" role="alert" hidden></p>
+        </div>
+        <button type="submit" class="primary wide">Check code and sign in</button>
+        <p class="hint small">This phone or computer is then trusted for 30 days.</p>
+        <p><button type="button" id="code-back" class="link">Start again</button></p>
+      </form>
       <p class="hint small" id="login-hint">The key is the ADMIN_KEY set when the server
         was started. It is forgotten when you close the app or tab.</p>
     </section>
@@ -52,6 +64,8 @@
             <span class="badge" id="badge-mywork" title="Calls due today" hidden></span></a>
           <a href="#bookings" id="tab-bookings"><span class="ico i-bookings"></span>Bookings
             <span class="badge" id="badge-pending" title="Waiting for you" hidden></span></a>
+          <a href="#enquiries" id="tab-enquiries"><span class="ico i-inbox"></span>Enquiries
+            <span class="badge" id="badge-enquiries" title="Enquiries to call back today" hidden></span></a>
           <a href="#calendar" id="tab-calendar"><span class="ico i-calendar"></span>Wedding calendar</a>
           <a href="#payments" id="tab-payments" data-needs="manager"><span class="ico i-rupee"></span>Invoices and payments</a>
           <a href="#payouts" id="tab-payouts" data-needs="manager"><span class="ico i-rupee"></span>Vendors to pay</a>
@@ -94,8 +108,8 @@
           <div class="searchbox" role="search">
             <span class="ico i-search"></span>
             <input id="search" type="search" autocomplete="off" maxlength="100"
-                   aria-label="Search for bookings, vendors, customers"
-                   placeholder="Search bookings, vendors…">
+                   aria-label="Search bookings, enquiries, vendors and the help desk"
+                   placeholder="Search names, phones, booking IDs…">
           </div>
           <div class="top-actions" id="top-actions">
             <button type="button" class="mode-toggle" aria-label="Dark mode" aria-pressed="false"><span class="ico" aria-hidden="true"></span></button>
@@ -188,6 +202,12 @@
             <h1>My work</h1>
             <p class="hint">The bookings handed to you, and the families to call today.
               Hand a booking to someone with "Looked after by" on its card or under Manage.</p>
+            <div class="panel" id="targets-box" hidden>
+              <h2>This month's targets</h2>
+              <p class="hint small">Bookings confirmed this month by whoever looks after them,
+                against the target set under Settings.</p>
+              <div id="targets" class="stacking"></div>
+            </div>
             <div class="panel">
               <h2>Today's calls</h2>
               <p class="hint small" id="my-calls-about"></p>
@@ -244,7 +264,8 @@
                 <div class="field"><label for="new-name">Family's name</label>
                   <input id="new-name" maxlength="100" autocomplete="off"></div>
                 <div class="field"><label for="new-phone">Phone</label>
-                  <input id="new-phone" type="tel" maxlength="100" autocomplete="off"></div>
+                  <input id="new-phone" type="tel" maxlength="100" autocomplete="off">
+                  <p class="warning" id="new-same-phone" role="status" hidden></p></div>
                 <div class="field"><label for="new-email">Email (optional)</label>
                   <input id="new-email" type="email" maxlength="254" autocomplete="off"></div>
                 <div class="field"><label for="new-city">City</label>
@@ -264,9 +285,24 @@
               <label class="agree"><input type="checkbox" id="new-consent">
                 <span>The family agreed to us keeping these details and sharing them with
                   the vendors chosen.</span></label>
+              <div class="field quote-days"><label for="new-quote-days">A quote is good for (days)</label>
+                <input id="new-quote-days" type="number" min="1" max="60" step="1" value="14" inputmode="numeric"></div>
+              <div class="field"><label for="new-quote-note">Note on the quote (optional)</label>
+                <input id="new-quote-note" maxlength="300" placeholder="For example: decoration in rani pink and gold"></div>
               <p class="error" id="err-new" role="alert" hidden></p>
-              <button type="submit" class="primary">Save booking</button>
+              <div class="actions">
+                <button type="submit" class="primary" id="new-save">Save booking</button>
+                <button type="submit" class="secondary" id="new-as-quote">Send as a quote</button>
+              </div>
+              <p class="hint small">A quote is not a booking yet: the family gets a private link,
+                sees the vendors and the total, and books with one tap. Prices and free dates are
+                checked again then.</p>
             </form>
+            <div class="panel" id="quote-made-box" hidden>
+              <h2>Quote ready</h2>
+              <p class="small" id="quote-made-about"></p>
+              <div id="quote-made"></div>
+            </div>
           </section>
 
           <section id="view-manage" class="narrow" hidden>
@@ -900,6 +936,32 @@
               <div id="commission"></div>
             </div>
             <div class="panel">
+              <h2>Money to come</h2>
+              <p class="hint small">The next eight weeks, from Monday. Families: what is due by each
+                booking's payment plan. Vendors: their share still to pay, due the day they work.</p>
+              <p class="small" id="cash-late" role="status"></p>
+              <div id="report-flow" class="stacking"></div>
+            </div>
+            <div class="panel" data-needs="owner">
+              <h2>Costs and profit</h2>
+              <p class="hint small">What the business spends each month, such as ads and
+                salaries. Profit is the commission of that month's weddings less these costs.</p>
+              <div id="report-profit" class="stacking"></div>
+              <form id="cost-form" class="gst-fields" novalidate>
+                <div class="field"><label for="cost-month">Month</label>
+                  <input id="cost-month" type="month" required></div>
+                <div class="field"><label for="cost-kind">What for</label>
+                  <select id="cost-kind" required></select></div>
+                <div class="field"><label for="cost-amount">Rupees</label>
+                  <input id="cost-amount" type="number" min="1" step="1" inputmode="numeric" required></div>
+                <div class="field"><label for="cost-note">Note (optional)</label>
+                  <input id="cost-note" maxlength="120"></div>
+                <div class="actions"><button type="submit" class="primary">Add cost</button></div>
+              </form>
+              <p class="error" id="err-cost" role="alert" hidden></p>
+              <div id="cost-list" class="stacking"></div>
+            </div>
+            <div class="panel">
               <h2>Money in and out by month</h2>
               <p class="hint small">By the date each payment was made.</p>
               <div id="report-cash" class="stacking"></div>
@@ -1041,6 +1103,7 @@
             <div class="panel">
               <h2>Staff</h2>
               <p class="hint small" id="staff-hint"></p>
+              <p class="small" id="two-step-state"></p>
               <ul id="staff-list" class="lines"></ul>
               <form id="staff-form" novalidate>
                 <div class="gst-fields">
@@ -1050,6 +1113,8 @@
                     <input id="staff-username" maxlength="30" autocomplete="off" autocapitalize="none" spellcheck="false"></div>
                   <div class="field"><label for="staff-password">Password, 12 or more characters</label>
                     <input id="staff-password" type="password" maxlength="200" autocomplete="new-password"></div>
+                  <div class="field"><label for="staff-phone">Mobile, for the code at sign-in</label>
+                    <input id="staff-phone" type="tel" maxlength="20" autocomplete="off"></div>
                   <div class="field"><label for="staff-email">Email for the morning list (optional)</label>
                     <input id="staff-email" type="email" maxlength="254" autocomplete="off"></div>
                   <div class="field"><label for="staff-role">What they can do</label>
@@ -1130,7 +1195,8 @@
               <h2>How each vendor is doing</h2>
               <p class="hint small">All bookings so far. Value counts confirmed and completed
                 bookings. Days to confirm is from a family's request to its confirmation, for
-                bookings confirmed since this was first measured. Stars are from reviews
+                bookings confirmed since this was first measured. Said yes and hours to answer
+                are from vendors' answers on their own page. Stars are from reviews
                 families wrote; complaints are disputes noted under Disputes.</p>
               <div id="vendor-report"></div>
             </div>
@@ -1143,6 +1209,67 @@
               give it to someone, add notes as you go and close it with what was decided.
               A closed one is deleted a year later.</p>
             <div id="disputes-box"></div>
+          </section>
+
+          <section id="view-enquiries" hidden>
+            <h1>Enquiries</h1>
+            <p class="hint">Families who called or messaged but have not booked yet. Note where
+              they heard of us, call them back on the day you set, and mark each one booked or
+              lost, so the table below shows which channels bring bookings.</p>
+            <dl id="enquiry-tiles" class="tiles count-tiles"></dl>
+            <details class="panel" id="enquiry-add-box">
+              <summary>Add an enquiry</summary>
+              <form id="enquiry-form" novalidate>
+                <div class="gst-fields">
+                  <div class="field"><label for="enq-name">Family name</label>
+                    <input id="enq-name" maxlength="80" autocomplete="off"></div>
+                  <div class="field"><label for="enq-phone">Phone</label>
+                    <input id="enq-phone" type="tel" maxlength="20" autocomplete="off"></div>
+                  <div class="field"><label for="enq-source">Heard of us from</label>
+                    <select id="enq-source"></select></div>
+                </div>
+                <p class="warning" id="enq-same-phone" role="status" hidden></p>
+                <div class="gst-fields">
+                  <div class="field"><label for="enq-city">City (optional)</label>
+                    <input id="enq-city" maxlength="60" autocomplete="off"></div>
+                  <div class="field"><label for="enq-date">Wedding date (optional)</label>
+                    <input id="enq-date" type="date"></div>
+                  <div class="field"><label for="enq-budget">Budget in rupees (optional)</label>
+                    <input id="enq-budget" type="number" inputmode="numeric" min="1" step="1000"></div>
+                  <div class="field"><label for="enq-follow">Call back on (optional)</label>
+                    <input id="enq-follow" type="date"></div>
+                </div>
+                <div class="field"><label for="enq-details">What they asked for (optional)</label>
+                  <textarea id="enq-details" rows="2" maxlength="500"></textarea></div>
+                <label class="agree"><input type="checkbox" id="enq-consent">
+                  <span>The family agreed that we keep these details to call them back.</span></label>
+                <p class="error" id="err-enquiry" role="alert" hidden></p>
+                <p class="success" id="enquiry-done" role="status" hidden></p>
+                <button type="submit" class="primary">Save enquiry</button>
+              </form>
+            </details>
+            <div id="enquiry-filter" class="chips" role="group" aria-label="Show enquiries">
+              <button type="button" data-enquiries="open" aria-pressed="true">Open</button>
+              <button type="button" data-enquiries="calls" aria-pressed="false">Calls due</button>
+              <button type="button" data-enquiries="booked" aria-pressed="false">Booked</button>
+              <button type="button" data-enquiries="lost" aria-pressed="false">Lost</button>
+              <button type="button" data-enquiries="" aria-pressed="false">All</button>
+            </div>
+            <p class="error" id="err-enquiries" role="alert" hidden></p>
+            <div id="enquiry-list" class="booking-grid"></div>
+            <div class="panel">
+              <h2>Quotes sent</h2>
+              <p class="hint small">Each quote's link works until its date. Once the family
+                accepts, it is a pending booking and the enquiry is marked booked.</p>
+              <p class="error" id="err-quotes" role="alert" hidden></p>
+              <div id="quote-list" class="stacking"></div>
+            </div>
+            <div class="panel">
+              <h2>Where families come from</h2>
+              <p class="hint small">Every enquiry ever noted, by where the family heard of us.
+                "Booked" counts those that became a booking; the rate is of those decided.</p>
+              <div id="enquiry-sources" class="stacking"></div>
+            </div>
           </section>
 
           <section id="view-payouts" hidden>
@@ -1230,6 +1357,46 @@
               </form>
               <p class="error" id="err-bundle" role="alert" hidden></p>
               <p class="success" id="bundle-done" role="status" hidden></p>
+            </div>
+            <div class="panel">
+              <h2>Cancellation and refunds</h2>
+              <p class="hint small">How much of what a family paid comes back when they cancel,
+                by how many days before the wedding. Fewer days than the last line: nothing.
+                Families see this at checkout and on the invoice. A booking keeps the rule it
+                was cancelled under. Leave a line empty to drop it.</p>
+              <p class="small" id="refund-words" role="status"></p>
+              <form id="refund-form" novalidate>
+                <div class="refund-row">
+                  <div class="field"><label for="refund-days-0">Days before, at least</label>
+                    <input id="refund-days-0" type="number" min="0" max="730" step="1" inputmode="numeric"></div>
+                  <div class="field"><label for="refund-percent-0">Percent back</label>
+                    <input id="refund-percent-0" type="number" min="0" max="100" step="1" inputmode="numeric"></div>
+                </div>
+                <div class="refund-row">
+                  <div class="field"><label for="refund-days-1">Days before, at least</label>
+                    <input id="refund-days-1" type="number" min="0" max="730" step="1" inputmode="numeric"></div>
+                  <div class="field"><label for="refund-percent-1">Percent back</label>
+                    <input id="refund-percent-1" type="number" min="0" max="100" step="1" inputmode="numeric"></div>
+                </div>
+                <div class="refund-row">
+                  <div class="field"><label for="refund-days-2">Days before, at least</label>
+                    <input id="refund-days-2" type="number" min="0" max="730" step="1" inputmode="numeric"></div>
+                  <div class="field"><label for="refund-percent-2">Percent back</label>
+                    <input id="refund-percent-2" type="number" min="0" max="100" step="1" inputmode="numeric"></div>
+                </div>
+                <div class="refund-row">
+                  <div class="field"><label for="refund-days-3">Days before, at least</label>
+                    <input id="refund-days-3" type="number" min="0" max="730" step="1" inputmode="numeric"></div>
+                  <div class="field"><label for="refund-percent-3">Percent back</label>
+                    <input id="refund-percent-3" type="number" min="0" max="100" step="1" inputmode="numeric"></div>
+                </div>
+                <div class="actions">
+                  <button type="submit" class="primary">Save rule</button>
+                  <button type="button" id="refund-usual" class="secondary">Use the usual rule</button>
+                </div>
+              </form>
+              <p class="error" id="err-refund" role="alert" hidden></p>
+              <p class="success" id="refund-done" role="status" hidden></p>
             </div>
             <div class="panel">
               <h2>Featured listing fee</h2>
@@ -1358,6 +1525,14 @@
 
           </section>
 
+          <section id="view-daysheet" hidden>
+            <p class="no-print"><a href="#bookings">Back to bookings</a></p>
+            <div class="actions no-print">
+              <button type="button" id="daysheet-print" class="primary">Print or save as PDF</button>
+            </div>
+            <article id="daysheet" class="invoice-sheet daysheet"></article>
+          </section>
+
           <section id="view-search" hidden>
             <h1>Search results</h1>
             <p class="hint" id="search-about" role="status"></p>
@@ -1382,6 +1557,8 @@
   <script src="/static/admin-team.js"></script>
   <script src="/static/admin-offers.js"></script>
   <script src="/static/admin-payouts.js"></script>
+  <script src="/static/admin-enquiries.js"></script>
+  <script src="/static/admin-extra.js"></script>
   <script src="/static/admin.js"></script>
   <script src="/static/motion.js" defer></script>
 </body>

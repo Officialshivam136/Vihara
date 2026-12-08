@@ -95,7 +95,77 @@ function reportTable(boxId, headings, rows, empty) {
   $(boxId).replaceChildren(rows.length ? table(headings, rows) : el("p", { class: "hint" }, empty));
 }
 
+let costData = null; // { costs, kinds, months } as last read
+
+function drawCosts() {
+  if (!costData) return;
+  const money = (amount) => rupees.format(amount);
+  if (!$("cost-kind").options.length) {
+    $("cost-kind").replaceChildren(...Object.entries(costData.kinds)
+      .map(([key, name]) => el("option", { value: key }, name)));
+  }
+  if (!$("cost-month").value) $("cost-month").value = today().slice(0, 7);
+  $("cost-month").max = today().slice(0, 7);
+  reportTable("report-profit", ["Month", "Commission", "Costs", "Profit"],
+    costData.months.map((m) => [monthName(m.month), money(m.commission), money(m.costs),
+      el("strong", { class: m.profit < 0 ? "loss" : "" }, money(m.profit))]),
+    "No commission or costs yet.");
+  reportTable("cost-list", ["Month", "What for", "Rupees", "Note", ""],
+    costData.costs.slice(0, 60).map((c) => {
+      const drop = el("button", { type: "button", class: "link" }, "Delete");
+      drop.addEventListener("click", () => {
+        if (!window.confirm(`Delete ${money(c.amount)} of ${costData.kinds[c.kind]} for ${
+          monthName(c.month)}?`)) return;
+        attempt(drop, "err-cost", async () => {
+          costData = await adminApi(`/costs/${c.id}`, { method: "DELETE" });
+          drawCosts();
+        });
+      });
+      return [monthName(c.month), costData.kinds[c.kind], money(c.amount), c.note || "", drop];
+    }),
+    "No costs noted yet.");
+}
+
+function loadCosts() {
+  if (myRole !== "owner") return;
+  attempt(null, "err-cost", async () => {
+    costData = await adminApi("/costs");
+    drawCosts();
+  });
+}
+
+$("cost-form").addEventListener("submit", (event) => {
+  event.preventDefault();
+  attempt(event.submitter, "err-cost", async () => {
+    costData = await adminApi("/costs", {
+      method: "POST",
+      body: { month: $("cost-month").value, kind: $("cost-kind").value,
+        amount: Number($("cost-amount").value) || 0, note: $("cost-note").value },
+    });
+    $("cost-amount").value = "";
+    $("cost-note").value = "";
+    drawCosts();
+  });
+});
+
+function loadCashFlow() {
+  attempt(null, "err-export", async () => {
+    const flow = await adminApi("/cashflow");
+    const money = (amount) => rupees.format(amount);
+    $("cash-late").textContent = flow.late.families || flow.late.vendors
+      ? `Already late: ${money(flow.late.families)} from families and ${
+        money(flow.late.vendors)} to vendors, across ${plural(flow.late.bookings, "booking")}.`
+      : "Nothing is late.";
+    reportTable("report-flow", ["Week of", "From families", "To vendors", "Difference", "Bookings"],
+      flow.weeks.map((w) => [niceDate(w.week), money(w.families), money(w.vendors),
+        el("strong", { class: w.net < 0 ? "loss" : "" }, money(w.net)), String(w.bookings)]),
+      "Nothing due.");
+  });
+}
+
 function loadReports() {
+  loadCosts();
+  loadCashFlow();
   const request = ++reportsRequest;
   attempt(null, "err-export", async () => {
     const reply = await adminApi("/reports");
@@ -251,8 +321,13 @@ function uploadPhoto(event) {
 
 /* ---------- staff and activity ---------- */
 
-function drawStaff({ staff, possible }) {
+function drawStaff({ staff, possible, two_step: twoStep }) {
   $("staff-form").hidden = !possible;
+  $("two-step-state").textContent = !twoStep?.on
+    ? "Two-step sign-in is off: it needs the phone code service (OTP_PROVIDER) and a username and password."
+    : twoStep.owner
+      ? "Two-step sign-in is on: on a new phone or computer, you and each staff member with a mobile number get a code by SMS."
+      : "Two-step sign-in is on for staff with a mobile number. For your own sign-in, set ADMIN_PHONE on the server.";
   $("staff-hint").textContent = possible
     ? "A manager can do everything except settings, staff, backups and the activity log. "
       + "Bookings only: bookings, notes and blocked dates, with no money shown."
@@ -275,7 +350,24 @@ function drawStaff({ staff, possible }) {
       el("span", { class: "what" }, `${member.name} (${member.username})`),
       el("span", { class: "when" },
         `${ROLE_NAMES[member.role]}${member.active ? "" : ", turned off"}. `
-        + (member.email ? `Morning list to ${member.email}` : "No morning list")),
+        + (member.phone ? `Code at sign-in to ${member.phone}. ` : "No phone: no code at sign-in. ")
+        + (member.email ? `Morning list to ${member.email}. ` : "No morning list. ")
+        + (member.target ? `Target: ${plural(member.target, "booking")} a month` : "No target")),
+      change(member.target ? "Change target" : "Set target", async () => {
+        const typed = window.prompt(`Bookings a month ${member.name} aims to confirm. `
+          + "0 for none.", String(member.target || ""));
+        if (typed === null) return;
+        const target = Number(typed.trim() || 0);
+        await adminApi(path, { method: "PATCH", body: { target: Number.isInteger(target) ? target : -1 } });
+        const me = await adminApi("/me");
+        teamPeople = me.team;
+      }),
+      change(member.phone ? "Change phone" : "Add phone", async () => {
+        const number = window.prompt(`Mobile number for ${member.name}'s sign-in code. `
+          + "Leave it empty for none. They are signed out.", member.phone || "");
+        if (number === null) return;
+        await adminApi(path, { method: "PATCH", body: { phone: number.trim() } });
+      }),
       change(member.email ? "Change email" : "Add email", async () => {
         const address = window.prompt(`Email for ${member.name}'s morning list. `
           + "Leave it empty for none.", member.email || "");
@@ -322,6 +414,7 @@ function addStaff(event) {
         name: $("staff-name").value, username: $("staff-username").value,
         password: $("staff-password").value, role: $("staff-role").value,
         ...($("staff-email").value.trim() ? { email: $("staff-email").value.trim() } : {}),
+        ...($("staff-phone").value.trim() ? { phone: $("staff-phone").value.trim() } : {}),
       },
     });
     $("staff-form").reset();
@@ -391,7 +484,7 @@ function endVendorLink() {
 
 function routeSite() {
   const view = currentView();
-  for (const id of ["err-reviews", "err-export", "err-site", "err-rate", "err-packages",
+  for (const id of ["err-reviews", "err-cost", "err-export", "err-site", "err-rate", "err-packages",
     "err-cities", "err-photo", "err-staff", "err-backup"]) {
     showError(id, "");
   }
@@ -418,7 +511,8 @@ function forgetSite() {
     "staff-form", "vendor-private"]) {
     $(form).reset();
   }
-  for (const id of ["review-list", "report-cash", "report-gst", "package-rows", "city-list",
+  costData = null;
+  for (const id of ["report-flow", "cash-late", "report-profit", "cost-list", "review-list", "report-cash", "report-gst", "package-rows", "city-list",
     "photo-list", "staff-list", "activity", "vendor-link"]) {
     $(id).replaceChildren();
   }

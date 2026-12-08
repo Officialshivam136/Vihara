@@ -39,11 +39,15 @@ function documentList(documents, path, errorId, changed) {
       placeholder: "Which one, or what you noticed (optional)",
       "aria-label": `Note about ${doc.label}` });
     note.hidden = Boolean(doc.checked_by);
+    // Only for papers that run out, such as a licence: the morning email warns a month before.
+    const expires = el("input", { type: "date", class: "doc-expires",
+      "aria-label": `${doc.label}: expires on (optional)`, title: "Expires on (optional)" });
+    expires.hidden = Boolean(doc.checked_by);
     tick.addEventListener("change", () => attempt(null, errorId, async () => {
       tick.disabled = true;
       try {
         const reply = await adminApi(`${path}/documents/${doc.key}`, {
-          method: "PUT", body: { checked: tick.checked, note: note.value },
+          method: "PUT", body: { checked: tick.checked, note: note.value, expires: expires.value },
         });
         draw(reply.documents);
         changed(reply.documents);
@@ -57,8 +61,10 @@ function documentList(documents, path, errorId, changed) {
     return el("li", {}, tick, el("span", {}, doc.label),
       ...(doc.checked_by
         ? [el("span", { class: "meta" }, `Seen by ${doc.checked_by} on ${niceDate(doc.checked_on)}`
-          + (doc.note ? `: ${doc.note}` : ""))]
-        : [note]));
+          + (doc.note ? `: ${doc.note}` : "")),
+        ...(doc.expires ? [el("span", { class: doc.expires <= today() ? "meta overdue" : "meta" },
+          `${doc.expires < today() ? "Ran out" : "Runs out"} on ${niceDate(doc.expires)}`)] : [])]
+        : [note, el("label", { class: "small doc-expires-label" }, "Expires on (optional) ", expires)]));
   }));
   draw(documents);
   return list;
@@ -206,8 +212,11 @@ function ticketCard(ticket, errorId) {
       el("span", { class: `status ${status}` }, STATUS_WORDS[ticket.status])),
     el("p", { class: "small" }, TICKET_KINDS[ticket.kind]
       + (ticket.issue ? `: ${ISSUE_WORDS[ticket.issue].toLowerCase()}` : "")
-      + `. Noted ${niceDate(indiaDay(ticket.created_at))}.`),
+      + `. ${ticket.source === "website" ? "Sent from the contact page" : "Noted"} ${
+        niceDate(indiaDay(ticket.created_at))}.`),
     el("p", {}, `${ticket.name} (${ticket.from}), `, phoneLink(ticket.phone)),
+    ...(ticket.email ? [el("p", { class: "email" }, el("a", {
+      href: `mailto:${encodeURIComponent(ticket.email).replace("%40", "@")}` }, ticket.email))] : []),
     ...(ticket.vendor_name ? [el("p", {}, `Vendor: ${ticket.vendor_name}`)] : []),
     ...(booking ? [el("p", { class: "small" }, "Booking ", booking)] : []),
     ...(ticket.details ? [el("p", {}, ticket.details)] : []),
@@ -283,6 +292,14 @@ function drawPromos() {
     $("bundle-percent").value = rule ? rule.percent : "";
   }
   if (document.activeElement !== $("fee-usual")) $("fee-usual").value = promos.featured_fee || "";
+  if (document.activeElement?.closest("#refund-form") == null) {
+    for (let i = 0; i < REFUND_ROWS; i += 1) {
+      const tier = (promos.refund_rule || [])[i];
+      $(`refund-days-${i}`).value = tier ? tier.days : "";
+      $(`refund-percent-${i}`).value = tier ? tier.percent : "";
+    }
+  }
+  $("refund-words").textContent = promos.refund_words || "";
   if (!$("feature-fee").value) $("feature-fee").value = promos.featured_fee || "";
   $("vendor-rates").replaceChildren((() => {
     const own = allVendors.filter((v) => v.commission_percent !== undefined);
@@ -344,6 +361,18 @@ function savePricing(body, button, errorId, doneId, done) {
 }
 
 const wholeOrNothing = (id) => ($(id).value === "" ? undefined : Number($(id).value));
+const REFUND_ROWS = 4;
+
+// The lines of the refund rule that were filled in.
+function refundTiers() {
+  const tiers = [];
+  for (let i = 0; i < REFUND_ROWS; i += 1) {
+    const days = wholeOrNothing(`refund-days-${i}`);
+    const percent = wholeOrNothing(`refund-percent-${i}`);
+    if (days !== undefined || percent !== undefined) tiers.push({ days, percent });
+  }
+  return tiers;
+}
 
 /* ---------- articles ---------- */
 
@@ -504,11 +533,11 @@ function drawCalendar(id, blocked) {
 
 function routeDesk() {
   const view = currentView();
-  for (const id of ["err-bundle", "err-fee", "err-code", "err-feature", "err-article",
+  for (const id of ["err-bundle", "err-refund", "err-fee", "err-code", "err-feature", "err-article",
     "err-articles", "err-avail"]) {
     showError(id, "");
   }
-  for (const id of ["bundle-done", "fee-done", "code-done", "feature-done", "article-done"]) {
+  for (const id of ["bundle-done", "refund-done", "fee-done", "code-done", "feature-done", "article-done"]) {
     say(id, "");
   }
   if (view === "pricing" || view === "promotions") loadPromos();
@@ -530,7 +559,7 @@ function forgetDesk() {
     "vendor-rates", "article-list", "avail-calendar", "vendor-docs"]) {
     $(id).replaceChildren();
   }
-  for (const form of ["bundle-form", "fee-form", "code-form", "feature-form", "article-form"]) {
+  for (const form of ["bundle-form", "refund-form", "fee-form", "code-form", "feature-form", "article-form"]) {
     $(form).reset();
   }
   for (const badge of ["badge-disputes", "badge-support"]) $(badge).hidden = true;
@@ -545,6 +574,13 @@ $("bundle-form").addEventListener("submit", (event) => {
 });
 $("bundle-off").addEventListener("click", () => savePricing({ bundle_rule: null },
   $("bundle-off"), "err-bundle", "bundle-done", "Bundles no longer get a discount."));
+$("refund-form").addEventListener("submit", (event) => {
+  event.preventDefault();
+  savePricing({ refund_rule: refundTiers() }, event.submitter, "err-refund", "refund-done",
+    "Saved. Families see the new rule; bookings already cancelled keep theirs.");
+});
+$("refund-usual").addEventListener("click", () => savePricing({ refund_rule: null },
+  $("refund-usual"), "err-refund", "refund-done", "Back to the usual rule."));
 $("fee-form").addEventListener("submit", (event) => {
   event.preventDefault();
   savePricing({ featured_fee: wholeOrNothing("fee-usual") ?? 0 }, event.submitter, "err-fee",

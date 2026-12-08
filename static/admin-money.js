@@ -348,6 +348,7 @@ function drawInvoice(reply) {
         ...(plan.length ? [row("Payment plan", "", "grand"), ...plan] : []))),
     el("p", {}, el("strong", {}, reply.payment_note),
       reply.tax_note ? ` ${reply.tax_note}` : ""),
+    ...(reply.cancel_note ? [el("p", { class: "small" }, reply.cancel_note)] : []),
   );
 
   document.title = `${business.name} ${booking.invoice_number || "pro forma"} ${booking.id}`;

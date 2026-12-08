@@ -14,6 +14,7 @@ from datetime import datetime, timedelta, timezone
 from flask import g, jsonify, render_template
 from pymongo.errors import DuplicateKeyError
 
+import checks
 import money
 import site_settings
 from config import IST, today
@@ -94,7 +95,18 @@ def business_sections(db, day):
     return [("Vendor changes to check", changes),
             ("Photos to check", photos),
             ("Vendor applications", [f"{applications} waiting"] if applications else []),
-            ("Vendors to pay", payouts)]
+            ("Vendors to pay", payouts),
+            ("Vendor documents running out", checks.running_out(db, day))]
+
+
+def enquiry_calls(db, day, role, me):
+    """Families who asked but have not booked, due a call today or earlier."""
+    query = {"stage": {"$in": ["new", "quoted"]}, "follow_up": {"$lte": day}}
+    if role == "bookings":
+        query["assigned_to"] = me
+    return [f"{printable_name(e['name'])}: {e['stage']}, "
+            + ("call today" if e["follow_up"] == day else f"call since {e['follow_up']}")
+            for e in db.enquiries.find(query).sort("follow_up", 1)]
 
 
 def compose(db, day, role, me):
@@ -103,6 +115,7 @@ def compose(db, day, role, me):
     if role == "bookings":
         query["assigned_to"] = me
     sections = booking_sections(db.bookings.find(query), day)
+    sections.insert(4, ("Enquiries to call back", enquiry_calls(db, day, role, me)))
     if role != "bookings":
         sections += business_sections(db, day)
     return [{"heading": heading, "lines": lines[:SHOWN],

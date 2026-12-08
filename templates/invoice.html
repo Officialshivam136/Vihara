@@ -92,6 +92,7 @@
     </table>
     {% endif %}
     <p style="margin:4px 0 16px; font-size:13px; line-height:1.5;"><strong>{{ payment }}</strong>{% if tax_note %} {{ tax_note }}{% endif %}</p>
+    {% if cancel_words %}<p style="margin:0 0 16px; font-size:12px; line-height:1.5; color:#6f5a60;">{{ cancel_words }}</p>{% endif %}
 
     <p style="margin:0 0 16px;"><a href="{{ link }}" style="display:inline-block; background:{{ colour }}; color:#ffffff; text-decoration:none; padding:11px 18px; border-radius:8px;">See my booking</a></p>
     <p style="margin:0; font-size:12px; color:#6f5a60; line-height:1.5;">

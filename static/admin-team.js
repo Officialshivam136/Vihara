@@ -77,6 +77,29 @@ function workRow(booking, { showFollow = false } = {}) {
   ];
 }
 
+// Bookings confirmed this month (India time) by each person, against their target.
+function drawTargets() {
+  const month = today().slice(0, 7);
+  const won = (id) => records.bookings.filter((b) => b.assigned_to === id && b.confirmed_at
+    && ["confirmed", "completed"].includes(b.status)
+    && indiaDay(b.confirmed_at).slice(0, 7) === month);
+  // Someone taking bookings sees their own line; a manager or the owner sees everyone with a target.
+  const shown = teamPeople.filter((p) => p.target && (canMoney() || p.id === myId));
+  $("targets-box").hidden = !shown.length;
+  $("targets").replaceChildren(shown.length ? table(
+    ["Who", "Confirmed", "Target", "Done", ...(canMoney() ? ["Commission"] : [])],
+    shown.map((p) => {
+      const mine = won(p.id);
+      const done = Math.round((mine.length * 100) / p.target);
+      const fill = el("span");
+      fill.style.width = `${Math.min(done, 100)}%`; // set in script: the page allows no inline styles
+      const bar = el("span", { class: "target-bar", title: `${done}%` }, fill);
+      return [p.id === myId ? `${p.name} (you)` : p.name, String(mine.length), String(p.target),
+        el("span", { class: "target-done" }, bar, `${done}%`),
+        ...(canMoney() ? [rupees.format(mine.reduce((all, b) => all + b.commission, 0))] : [])];
+    })) : "");
+}
+
 function drawMyWork() {
   if (!records) return;
   const mine = records.bookings.filter((b) => b.assigned_to === myId);
@@ -103,6 +126,7 @@ function drawMyWork() {
     : "Every open booking has someone looking after it.";
   $("nobody-list").replaceChildren(nobody.length
     ? table(["Family", "Phone", "Wedding", "Status"], nobody.map((b) => workRow(b))) : "");
+  drawTargets();
   const due = calls.length;
   $("badge-mywork").textContent = String(due);
   $("badge-mywork").hidden = !due;

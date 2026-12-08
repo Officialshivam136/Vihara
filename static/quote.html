@@ -1,0 +1,53 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex">
+  <meta name="description" content="Your wedding quote from Vihara.">
+  <title>Your wedding quote | Vihara</title>
+  <script src="/static/mode.js"></script>
+  <link rel="stylesheet" href="/static/style.css">
+  <link rel="stylesheet" href="/static/portal.css">
+  <link rel="stylesheet" href="/theme.css">
+  <link rel="icon" href="/static/icons/app-192.png">
+</head>
+<body>
+  <header class="site"><a class="brand" href="/"><img src="/theme/logo.svg" alt="Vihara" width="163" height="40"></a>
+    <button type="button" id="install" class="back-home" hidden>Install</button></header>
+  <main class="reading">
+    <p class="hint" id="quote-loading" role="status">Loading your quote…</p>
+    <p class="error banner" id="quote-error" role="alert" hidden></p>
+    <div id="quote" hidden>
+      <h1 id="quote-title"></h1>
+      <p class="hint" id="quote-about"></p>
+      <p class="quote-note" id="quote-note" hidden></p>
+      <ul class="quote-lines" id="quote-lines"></ul>
+      <p class="quote-total"><span>Total</span> <strong id="quote-total"></strong></p>
+      <p class="hint small" id="quote-refund" hidden></p>
+      <form id="quote-accept" class="panel" novalidate hidden>
+        <h2>Book these vendors</h2>
+        <p class="hint small">Your booking waits for each vendor to accept, usually within a day.
+          No payment is taken now: we call you about the payment plan.</p>
+        <label class="agree">
+          <input id="quote-consent" type="checkbox">
+          <span>I agree that my name and phone number are used to arrange this booking and
+            shared with these vendors, as described in the
+            <a href="/privacy" target="_blank">privacy notice</a>.</span>
+        </label>
+        <p class="error" id="err-quote" role="alert" hidden></p>
+        <button type="submit" class="primary">Accept and book</button>
+      </form>
+      <div class="panel" id="quote-done" role="status" hidden>
+        <h2>Booked</h2>
+        <p id="quote-done-words"></p>
+        <p><a id="quote-booking-link" href="/">See your booking</a></p>
+      </div>
+      <p class="hint small">Questions? <a href="/contact">Contact us</a>.</p>
+    </div>
+    <noscript><p class="banner">This page needs JavaScript.</p></noscript>
+  </main>
+  <script src="/static/common.js"></script>
+  <script src="/static/quote.js"></script>
+</body>
+</html>

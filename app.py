@@ -22,6 +22,9 @@ import exports
 import housekeeping
 import mailer as mail
 import offers
+import forecast
+import quotes
+import refunds
 import reminders
 import whatsapp
 import money
@@ -30,7 +33,9 @@ import otp
 import portal
 import articles
 import checks
+import costs
 import desk
+import enquiries
 import growth
 import requests_log
 import reviews
@@ -49,7 +54,7 @@ from security import (RateLimiter, SharedRateLimiter, admin_login_from_env, clie
 mimetypes.add_type("application/manifest+json", ".webmanifest")
 
 # Change this date whenever templates/privacy.html changes in substance.
-NOTICE_VERSION = "2026-12-07-1"
+NOTICE_VERSION = "2026-12-08-1"
 BACKUP_DAYS = 30
 STATIC = ROOT / "static"
 
@@ -219,6 +224,14 @@ def create_app(db=None, commission_percent=None, admin_key=None):
         # The photo licences ask for the authors to be named.
         return send_from_directory(STATIC, "credits.html")
 
+    @app.get("/contact")
+    def contact_page():
+        return send_from_directory(STATIC, "contact.html")
+
+    @app.get("/quote/<key>")
+    def quote_page(key):  # the page reads the quote itself
+        return send_from_directory(STATIC, "quote.html")
+
     @app.get("/privacy")
     def privacy_notice():
         return render_template(
@@ -321,7 +334,8 @@ def create_app(db=None, commission_percent=None, admin_key=None):
                 number=money.invoice_number(booking),
                 dated=invoice_date(booking, kind),
                 money=money.money_json(booking),
-                colour=site_settings.colours(site_settings.get(db)["theme"])["accent"]))
+                colour=site_settings.colours(site_settings.get(db)["theme"])["accent"],
+                cancel_words=refunds.words(refunds.rule(db))))
         except Exception as error:  # the booking itself is already saved
             for key in counted:  # nothing went, so nothing to count
                 limiter.give_back(key)
@@ -427,6 +441,7 @@ def create_app(db=None, commission_percent=None, admin_key=None):
             abort_unavailable(vendor, blocked["service_date"])
         email_invoice(booking)
         email_requests(booking)
+        enquiries.booked_from_checkout(db, booking)
         return jsonify(booking_json(booking, vendors_for(db, [booking]))), 201
 
     @app.post("/api/vendor-applications")
@@ -478,24 +493,32 @@ def create_app(db=None, commission_percent=None, admin_key=None):
 
     register_admin_routes(app, db, admin_key, limiter, expiry_days, admin_login,
                           email_invoice if mailer else None, business,
-                          email_payout if mailer else None, percent)
+                          email_payout if mailer else None, percent,
+                          phone_check=phone_check)
     content.register(app, db, percent)
     exports.register(app, db)
     portal.register(app, db, limiter, site, block_dates, parse_blackout_dates,
                     vendor_changes, confirm_answered)
     morning = alerts.register(app, db, email_reminder if mailer else None, business)
     reminders.register(app, db, email_reminder if mailer else None, whatsapp_sender, business,
-                       also=morning)
+                       also=morning, site=site)
     reviews.register(app, db, limiter, site)
     requests_log.register(app, db)
     desk.register(app, db)
+    desk.register_contact(app, db, limiter)
+    enquiries.register(app, db)
+    costs.register(app, db, commission_by_month)
     articles.register(app, db)
-    office.register(app, db, office.Rules(
+    booking_rules = office.Rules(
         build_booking=build_booking, unavailable=unavailable_vendor_ids,
         blocked_item=blocked_item, chosen_options=chosen_options, serves_of=serves_of,
         admin_json=lambda booking: admin_booking_json(booking, vendors_for(db, [booking])),
         percent=lambda: content.commission_percent(db, percent),
-        notify=email_requests))
+        notify=email_requests)
+    office.register(app, db, booking_rules)
+    quotes.register(app, db, booking_rules, limiter, SERVICE_NAMES, notify=email_requests)
+    enquiries.register_checkout(app, db, limiter)
+    forecast.register(app, db)
     return app
 
 
@@ -612,11 +635,13 @@ def register_phone_check_routes(app, phone_check, limiter):
 
 def register_admin_routes(app, db, admin_key, limiter, expiry_days, admin_login,
                           email_invoice=None, business=None, email_payout=None,
-                          usual_percent=None):
+                          usual_percent=None, phone_check=None):
     staff = team.Team(db, admin_login)
     app.before_request(team.require(staff, admin_key, limiter,
                                     (WRONG_KEY_LIMIT, WRONG_KEY_WINDOW)))
-    team.register(app, db, staff, limiter, (WRONG_KEY_LIMIT, WRONG_KEY_WINDOW))
+    team.register(app, db, staff, limiter, (WRONG_KEY_LIMIT, WRONG_KEY_WINDOW),
+                  phone_check=phone_check if admin_login else None,
+                  owner_phone=team.owner_phone_from_env(phone_check))
 
     @app.get("/api/admin/bookings")
     def admin_list_bookings():
@@ -642,6 +667,15 @@ def register_admin_routes(app, db, admin_key, limiter, expiry_days, admin_login,
         if newly_confirmed and email_invoice and booking.get("customer_email"):
             extra["email_sent"] = email_invoice(booking)
         return jsonify({**admin_booking_json(booking, vendors_for(db, [booking])), **extra})
+
+    @app.get("/api/admin/bookings/<booking_id>/refund")
+    def admin_refund_preview(booking_id):
+        """What the cancellation rule would give back if it were cancelled today."""
+        booking = db.bookings.find_one({"_id": booking_id})
+        if booking is None:
+            abort(404, "booking not found")
+        tiers = refunds.rule(db)
+        return jsonify(refund=refunds.refund_json(booking, tiers), rule=refunds.words(tiers))
 
     @app.post("/api/admin/bookings/<booking_id>/email")
     def admin_email_invoice(booking_id):
@@ -693,6 +727,7 @@ def register_admin_routes(app, db, admin_key, limiter, expiry_days, admin_login,
             title=wording["title"],
             payment_note=wording["payment"],
             tax_note=wording["tax_note"],
+            cancel_note=refunds.words(refunds.rule(db)),
             dated=invoice_date(booking, kind),
             business=business,
             services=SERVICE_NAMES,
@@ -748,6 +783,7 @@ def register_admin_routes(app, db, admin_key, limiter, expiry_days, admin_login,
     def admin_get_settings():
         return jsonify(
             **site_settings.get(db),
+            refund_words=refunds.words(refunds.rule(db)),
             themes=[{"key": key, "name": name} for key, (name, _) in
                     site_settings.THEMES.items()],
         )
@@ -980,6 +1016,12 @@ def change_status(db, booking_id, status, expiry_days):
     if status == "confirmed" and "confirmed_at" not in booking:
         changes["confirmed_at"] = datetime.now(timezone.utc)
     unset = {}
+    # When the work was done: the family is asked for a review a few days later.
+    if status == "completed" and booking["status"] != "completed":
+        changes["completed_at"] = datetime.now(timezone.utc)
+    # What the cancellation rule gives back, as it stood that day.
+    if status == "cancelled" and booking["status"] != "cancelled":
+        changes["cancel_terms"] = refunds.terms(refunds.rule(db), booking)
     if (status == "pending" and expiry_days and not money.paid_on(booking)
             and not booking.get("added_by_admin")):
         # Back to waiting: the family gets the full time again.
@@ -988,6 +1030,7 @@ def change_status(db, booking_id, status, expiry_days):
         unset["expires_at"] = ""
     if reviving:
         unset["expired_at"] = ""
+        unset["cancel_terms"] = ""
     update = {"$set": changes, **({"$unset": unset} if unset else {})}
     vendors = vendors_for(db, [booking])
 
@@ -1719,6 +1762,8 @@ def admin_booking_json(booking, vendors):
         "commission": booking["commission"],
         "created_at": booking["created_at"].isoformat(),
         **({"confirmed_at": booking["confirmed_at"].isoformat()} if "confirmed_at" in booking else {}),
+        **({"completed_at": booking["completed_at"].isoformat()} if "completed_at" in booking else {}),
+        **({"refund": refunds.refund_json(booking, [])} if booking.get("cancel_terms") else {}),
         **({"promo_code": booking["promo_code"]} if "promo_code" in booking else {}),
         **money.money_json(booking),
         **office.private_json(booking),

@@ -134,7 +134,7 @@ def request_email(booking, vendor, business):
 
 
 def invoice_email(kind, booking, customer_name, business, site, number=None, dated=None,
-                  money=None, colour="#6e1631"):
+                  money=None, colour="#6e1631", cancel_words=""):
     """`booking` is the public view of it. Returns (subject, text, html)."""
     paid = money["paid"] if money else 0
     balance = money["balance"] if money else booking["total"]
@@ -148,6 +148,7 @@ def invoice_email(kind, booking, customer_name, business, site, number=None, dat
         "title": wording["title"],
         "opening": wording["opening"],
         "payment": wording["payment"],
+        "cancel_words": cancel_words,
         "confirm_by": nice_day(booking["confirm_by"])
         if kind == "proforma" and "confirm_by" in booking else "",
         "dated": nice_day(dated or today()),

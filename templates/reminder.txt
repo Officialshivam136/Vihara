@@ -3,7 +3,9 @@
 {{ opening }}
 {% for label, value in rows %}
 {{ label }}: {{ value }}{% endfor %}
-
+{% if link %}
+Write your review: {{ link }}
+{% endif %}
 {{ closing }}{% if business.contact %} You can reach us at {{ business.contact }}.{% endif %}
 
 {{ business.name }}

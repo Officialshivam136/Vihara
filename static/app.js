@@ -228,6 +228,11 @@ async function start() {
   state.sort = $("sort").value;
   state.words = $("find-name").value.trim().toLowerCase();
   showSite(await siteDetails);
+  // The cancellation rule, so a family knows it before they book.
+  api("/api/pricing").then((pricing) => {
+    $("refund-rule").textContent = pricing.refund_words || "";
+    $("refund-rule").hidden = !pricing.refund_words;
+  }).catch(() => {});
   drawMenu();
   drawPackageCards();
   showPrice();
@@ -1444,3 +1449,26 @@ roomy.addEventListener("change", openFilters);
 openFilters();
 
 start();
+
+/* A family who agreed to the notice but does not send the form is noted, once,
+   so the team can call them back. Only after the box is ticked: before that
+   nothing typed leaves the page. */
+let startedFor = "";
+function noteStarted() {
+  const phone = typedPhone();
+  const name = $("customer_name").value.trim();
+  if (!$("consent").checked || !name || phone.replace(/\D/g, "").length < 10
+    || startedFor === phone) return;
+  startedFor = phone;
+  post("/api/checkout/started", {
+    customer_name: name,
+    customer_phone: phone,
+    consent: true,
+    website: $("website").value,
+    city: state.city,
+    event_date: state.date,
+    services: bundle().map(({ vendor }) => vendor.category),
+  }).catch(() => { startedFor = ""; });
+}
+$("consent").addEventListener("change", noteStarted);
+$("customer_phone").addEventListener("change", noteStarted);

@@ -204,6 +204,67 @@ VALIDATORS = {
                 "notes": {"bsonType": "array", "maxItems": 50},
                 "created_at": {"bsonType": "date"},
                 "closed_at": {"bsonType": "date"},
+                "email": _TEXT,
+                "source": {"enum": ["website"]},  # sent from the contact form
+            },
+        }
+    },
+    "enquiries": {  # enquiries.py
+        "$jsonSchema": {
+            "bsonType": "object",
+            "required": ["name", "phone", "stage", "source", "created_at", "updated_at"],
+            "properties": {
+                "name": _TEXT,
+                "phone": _TEXT,
+                "stage": {"enum": ["new", "quoted", "booked", "lost"]},
+                "source": {"enum": ["instagram", "facebook", "google", "referral", "website",
+                                    "whatsapp", "walk_in", "vendor", "other"]},
+                "city": _TEXT,
+                "wedding_date": _DATE,
+                "follow_up": _DATE,
+                "budget": {"bsonType": ["int", "long"], "minimum": 1},
+                "booking_id": _TEXT,
+                "assigned_to": _TEXT,
+                "lost_reason": _TEXT,
+                "details": _TEXT,
+                "phone_key": _TEXT,  # the last ten digits, to match the same number
+                "checkout": {"bsonType": "bool"},  # stopped at the booking form on the site
+                "notes": {"bsonType": "array", "maxItems": 50},
+                "created_at": {"bsonType": "date"},
+                "updated_at": {"bsonType": "date"},
+            },
+        }
+    },
+    "quotes": {  # quotes.py: what a family is offered, by a private link
+        "$jsonSchema": {
+            "bsonType": "object",
+            "required": ["request", "total", "lines", "status", "valid_until", "made_by",
+                         "created_at"],
+            "properties": {
+                "request": {"bsonType": "object"},
+                "total": {"bsonType": ["int", "long"], "minimum": 0},
+                "lines": {"bsonType": "array", "minItems": 1},
+                "status": {"enum": ["open", "accepting", "accepted", "withdrawn"]},
+                "valid_until": _DATE,
+                "made_by": _TEXT,
+                "enquiry_id": _TEXT,
+                "booking_id": _TEXT,
+                "note": _TEXT,
+                "created_at": {"bsonType": "date"},
+                "accepted_at": {"bsonType": "date"},
+            },
+        }
+    },
+    "costs": {  # costs.py
+        "$jsonSchema": {
+            "bsonType": "object",
+            "required": ["month", "kind", "amount", "created_at"],
+            "properties": {
+                "month": {"bsonType": "string", "pattern": r"^\d{4}-\d{2}$"},
+                "kind": {"enum": ["ads", "salaries", "tools", "rent", "travel", "fees", "other"]},
+                "amount": {"bsonType": ["int", "long"], "minimum": 1},
+                "note": _TEXT,
+                "created_at": {"bsonType": "date"},
             },
         }
     },
@@ -248,6 +309,8 @@ VALIDATORS = {
                 "name": _TEXT,
                 "role": {"enum": ["manager", "bookings"]},
                 "email": _TEXT,  # for the morning email, if they want it
+                "phone": _TEXT,  # for the code at sign-in, as +91...
+                "target": {"bsonType": ["int", "long"], "minimum": 0},  # bookings a month
                 "password_hash": _TEXT,
                 "active": {"bsonType": "bool"},
                 "version": {"bsonType": ["int", "long"]},
@@ -308,6 +371,14 @@ VALIDATORS = {
                 "discount": _RUPEES,
                 "promo_code": _TEXT,  # growth.py
                 "confirmed_at": {"bsonType": "date"},
+                "completed_at": {"bsonType": "date"},
+                # The cancellation rule as it applied the day it was cancelled. refunds.py
+                "cancel_terms": {
+                    "bsonType": "object",
+                    "required": ["day", "days_before", "percent"],
+                    "properties": {"day": _DATE, "days_before": {"bsonType": ["int", "long"]},
+                                   "percent": {"bsonType": ["int", "long"]}},
+                },
                 "created_at": {"bsonType": "date"},
                 "edited_at": {"bsonType": "date"},
                 "added_by_admin": {"bsonType": "bool"},
@@ -490,6 +561,10 @@ def init_db(db):
     db.bookings.create_index("items.service_date")
     # A note of each morning email sent, so none goes twice; kept two months.
     db.alerts_sent.create_index("at", expireAfterSeconds=60 * 86400)
+    db.enquiries.create_index("updated_at")
+    db.enquiries.create_index("phone_key", sparse=True)
+    db.quotes.create_index("created_at")
+    db.costs.create_index("month")
     # Housekeeping and repeat-request checks.
     db.bookings.create_index([("status", ASCENDING), ("expires_at", ASCENDING)])
     db.bookings.create_index("event_date")

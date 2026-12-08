@@ -8,9 +8,10 @@ with what was decided. A closed ticket is deleted a year later.
 from datetime import datetime, timedelta, timezone
 
 from bson import ObjectId
-from flask import abort, g, jsonify
+from flask import abort, g, jsonify, request
 
-from forms import check_phone, json_object, optional_text, required_text
+from forms import check_email, check_phone, json_object, optional_text, required_text
+from security import client_key
 
 KINDS = {
     "vendor_complaint": "A family's complaint about a vendor",
@@ -22,6 +23,7 @@ STATUSES = ("open", "working", "closed")
 KEEP_DAYS = 365
 SHOWN = 300
 MAX_NOTES = 50
+CONTACTS_PER_HOUR = 5  # from one internet address
 
 
 def drop_old(db):
@@ -34,8 +36,8 @@ def ticket_json(row, vendors):
         "id": str(row["_id"]), "kind": row["kind"], "from": row["from"], "name": row["name"],
         "phone": row["phone"], "subject": row["subject"], "status": row["status"],
         "created_at": row["created_at"].isoformat(),
-        **{k: row[k] for k in ("issue", "details", "booking_id", "assigned_to", "resolution")
-           if row.get(k)},
+        **{k: row[k] for k in ("issue", "details", "booking_id", "assigned_to", "resolution",
+                               "email", "source") if row.get(k)},
         **({"vendor_id": str(row["vendor_id"]),
             "vendor_name": vendors.get(row["vendor_id"], {}).get("name", "Deleted vendor")}
            if row.get("vendor_id") else {}),
@@ -154,3 +156,44 @@ def register(app, db):
         note = {"by": g.get("who") or "Owner", "at": datetime.now(timezone.utc), "text": text}
         db.tickets.update_one({"_id": ticket["_id"]}, {"$push": {"notes": note}})
         return listing(), 201
+
+
+def register_contact(app, db, limiter):
+    """The contact form on the site: each message opens a support ticket."""
+    @app.post("/api/contact")
+    def contact_us():
+        # Plain forms from other websites are refused, as for bookings.
+        if not request.is_json:
+            abort(400, "request body must be a JSON object")
+        data = json_object()
+        if not limiter.take(("contact", client_key()), CONTACTS_PER_HOUR, 3600):
+            abort(429, "too many messages: please try again in an hour, or phone us")
+        # A field people never see: only automated form fillers write in it.
+        if data.get("website"):
+            return jsonify(received=True), 201
+        sender = data.get("from", "family")
+        if sender not in ("family", "vendor"):
+            abort(400, "from must be family or vendor")
+        # Typed in a box with several lines: the first line names the ticket.
+        raw = data.get("message")
+        first = raw.strip().splitlines()[0] if isinstance(raw, str) and raw.strip() else ""
+        message = optional_text(data, "message", 1000)
+        if not message:
+            abort(400, "message is required")
+        row = {
+            "kind": "support", "from": sender, "source": "website",
+            "name": required_text(data, "name", 80),
+            "phone": check_phone(required_text(data, "phone", 20), "phone"),
+            "subject": optional_text(data, "subject", 120) or " ".join(first.split())[:120],
+            "details": message,
+            "status": "open", "created_at": datetime.now(timezone.utc), "notes": [],
+        }
+        if optional_text(data, "email", 254):
+            row["email"] = check_email(data, "email")
+        booking_id = optional_text(data, "booking_id", 40)
+        if booking_id:
+            if not db.bookings.find_one({"_id": booking_id}, {"_id": 1}):
+                abort(400, "booking_id was not found: check it, or leave it empty")
+            row["booking_id"] = booking_id
+        db.tickets.insert_one(row)
+        return jsonify(received=True), 201

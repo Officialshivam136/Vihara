@@ -66,3 +66,18 @@ button.back-home { cursor: pointer; }
   .offer-pair, .extra-row { grid-template-columns: 1fr; }
 }
 [data-mode="dark"] .status.accepted { color: #7be0b3; background: #0f3a2b; border-color: #1f6b50; }
+
+/* the contact form */
+#contact-form, #contact-sent { margin-top: 16px; }
+.contact-who { display: grid; gap: 8px; margin: 0 0 16px; padding: 0; border: 0; }
+.contact-who legend { margin-bottom: 4px; font-weight: 600; }
+.contact-who label { display: flex; align-items: center; gap: 8px; font-weight: normal; }
+.contact-who input { width: 18px; height: 18px; min-height: 18px; margin: 0; accent-color: var(--accent); }
+#contact-form textarea { width: 100%; }
+
+/* a quote sent to a family */
+.quote-lines { list-style: none; padding: 0; margin: 16px 0; }
+.quote-lines li { display: flex; justify-content: space-between; gap: 16px; padding: 14px 0; border-bottom: 1px solid var(--line); }
+.quote-lines p { margin: 4px 0 0; }
+.quote-total { display: flex; justify-content: space-between; font-size: 1.2rem; margin: 8px 0 16px; }
+.quote-note { padding: 12px 14px; border-left: 3px solid var(--accent); background: var(--accent-soft); border-radius: 4px; }

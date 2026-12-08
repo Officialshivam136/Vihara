@@ -7,6 +7,7 @@ from calendar import monthrange
 from datetime import date, datetime, timedelta, timezone
 
 import desk
+import enquiries
 import requests_log
 from config import today
 
@@ -21,6 +22,7 @@ def run(db, retention_months):
     drop_old_applications(db)
     requests_log.drop_old(db)
     desk.drop_old(db)
+    enquiries.drop_old(db)
 
 
 def drop_old_applications(db):

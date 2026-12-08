@@ -129,28 +129,35 @@ function drawNewBooking() {
   drawNewTotal();
 }
 
+// What the new-booking form holds, for a booking or a quote.
+function newBookingBody() {
+  const guests = asNumber("new-guests");
+  return {
+    customer_name: $("new-name").value,
+    customer_phone: $("new-phone").value,
+    customer_email: $("new-email").value,
+    city: $("new-city").value,
+    event_date: $("new-date").value,
+    ...($("new-haldi").value ? { haldi_date: $("new-haldi").value } : {}),
+    ...(guests === null ? {} : { guests }),
+    items: newPicker ? newPicker.read() : [],
+    consent: $("new-consent").checked,
+  };
+}
+
 async function saveNewBooking(event) {
   event.preventDefault();
   showError("err-new", "");
-  const guests = asNumber("new-guests");
   const button = event.submitter;
   button.disabled = true;
   try {
-    const booking = await adminApi("/bookings", {
-      method: "POST",
-      body: {
-        customer_name: $("new-name").value,
-        customer_phone: $("new-phone").value,
-        customer_email: $("new-email").value,
-        city: $("new-city").value,
-        event_date: $("new-date").value,
-        ...($("new-haldi").value ? { haldi_date: $("new-haldi").value } : {}),
-        ...(guests === null ? {} : { guests }),
-        items: newPicker.read(),
-        consent: $("new-consent").checked,
-      },
-    });
+    if (button.id === "new-as-quote") {
+      await saveQuote(newBookingBody());
+      return;
+    }
+    const booking = await adminApi("/bookings", { method: "POST", body: newBookingBody() });
     resetNewBooking();
+    await linkEnquiry(booking.id);
     await load();
     openBookings("", booking.id);
   } catch (error) {
@@ -168,6 +175,7 @@ async function saveNewBooking(event) {
 
 function resetNewBooking() {
   $("new-booking").reset();
+  $("new-same-phone").hidden = true;
   newPicker = null;
   $("new-services").replaceChildren();
   showError("err-new", "");

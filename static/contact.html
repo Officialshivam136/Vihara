@@ -1,0 +1,72 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="Write to Vihara about a booking, a vendor or anything else.">
+  <title>Contact us | Vihara</title>
+  <script src="/static/mode.js"></script>
+  <link rel="stylesheet" href="/static/style.css">
+  <link rel="stylesheet" href="/static/portal.css">
+  <link rel="stylesheet" href="/theme.css">
+  <link rel="icon" href="/static/icons/app-192.png">
+</head>
+<body>
+  <header class="site"><a class="brand" href="/"><img src="/theme/logo.svg" alt="Vihara" width="163" height="40"></a>
+    <button type="button" id="install" class="back-home" hidden>Install</button></header>
+  <main class="reading">
+    <h1>Contact us</h1>
+    <p class="hint">Write to us about a booking, a vendor or anything else. We reply by phone
+      or email, usually on the same working day.</p>
+    <p class="hint" id="contact-direct" hidden></p>
+    <form id="contact-form" class="panel" novalidate>
+      <fieldset class="contact-who">
+        <legend>You are</legend>
+        <label><input type="radio" name="from" value="family" checked> A family planning a wedding</label>
+        <label><input type="radio" name="from" value="vendor"> A vendor</label>
+      </fieldset>
+      <div class="field">
+        <label for="contact-name">Your name</label>
+        <input id="contact-name" maxlength="80" autocomplete="name" aria-describedby="err-name">
+        <p class="error" id="err-name" role="alert" hidden></p>
+      </div>
+      <div class="field">
+        <label for="contact-phone">Phone number</label>
+        <input id="contact-phone" type="tel" maxlength="20" autocomplete="tel" aria-describedby="err-phone">
+        <p class="error" id="err-phone" role="alert" hidden></p>
+      </div>
+      <div class="field">
+        <label for="contact-email">Email (optional)</label>
+        <input id="contact-email" type="email" maxlength="254" autocomplete="email" aria-describedby="err-email">
+        <p class="error" id="err-email" role="alert" hidden></p>
+      </div>
+      <div class="field">
+        <label for="contact-booking">Booking ID, if it is about a booking (optional)</label>
+        <input id="contact-booking" maxlength="40" autocomplete="off" spellcheck="false" aria-describedby="err-booking_id">
+        <p class="error" id="err-booking_id" role="alert" hidden></p>
+      </div>
+      <div class="field">
+        <label for="contact-message">Your message</label>
+        <textarea id="contact-message" rows="6" maxlength="1000" aria-describedby="err-message"></textarea>
+        <p class="error" id="err-message" role="alert" hidden></p>
+      </div>
+      <div class="trap" aria-hidden="true">
+        <label for="contact-website">Leave this empty</label>
+        <input id="contact-website" tabindex="-1" autocomplete="off">
+      </div>
+      <p class="hint small">We use your details only to answer you, as the
+        <a href="/privacy">privacy notice</a> explains.</p>
+      <p class="error" id="err-contact" role="alert" hidden></p>
+      <button type="submit" class="primary">Send message</button>
+    </form>
+    <div id="contact-sent" class="panel" role="status" hidden>
+      <h2>Thank you, we have your message</h2>
+      <p>We will reply soon on the phone number you gave.</p>
+      <p><a href="/">Back to Vihara</a></p>
+    </div>
+    <noscript><p class="banner">This page needs JavaScript.</p></noscript>
+  </main>
+  <script src="/static/common.js"></script>
+  <script src="/static/contact.js"></script>
+</body>
+</html>

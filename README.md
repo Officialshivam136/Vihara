@@ -487,6 +487,48 @@ is under **Settings > Morning email**; staff addresses are under **Settings >
 Staff**. **Reminders to families** shows your own list for today and has a
 button to send it now.
 
+### Enquiries, quotes and the contact page
+
+- **Enquiries**: families who called or messaged but have not booked. Note the
+  name, phone, wedding date, budget, where they heard of us (Instagram, Google,
+  a referral and so on) and a date to call back; the call shows on the dashboard,
+  under My work and in the morning email. Mark each one quoted, booked or lost.
+  **Where families come from** shows, per channel, how many asked, booked and were
+  lost, and the commission those bookings earned. An enquiry untouched for a year
+  is deleted.
+- **Booking forms left unsent**: a family who ticks the privacy box on the
+  booking form but does not send it is noted as an enquiry from "Our website",
+  to call the next day. If they book after all, it is marked booked.
+- **Quotes**: on an enquiry, choose **Book or quote**, pick the vendors and press
+  **Send as a quote**. The family gets a private link (copy it or send it on
+  WhatsApp) showing the vendors, packages, total and the cancellation rule, and
+  books with one tap. Prices and free dates are checked again then. A quote is
+  good for 14 days unless you choose otherwise, and can be withdrawn under
+  **Enquiries > Quotes sent**.
+- **Same family twice**: when a phone number typed for a new booking or enquiry
+  already has an open booking or enquiry, a warning names it; booking cards and
+  the dashboard show families with two open bookings.
+- **Contact us** (`/contact`, linked in the footer) opens a support ticket under
+  **Support**, marked "Sent from the contact page". Five messages an hour from one
+  address, and a hidden field that only robots fill in.
+
+### Cancellations, costs and the money to come
+
+- **Cancellation rule** (**Pricing**): the share of what a family paid that comes
+  back, by days before the wedding. The usual rule is a full refund 60 or more
+  days before, half from 30 to 59 days, nothing after. Families see it at
+  checkout, on quotes and on the invoice. Cancelling a booking shows what the
+  rule gives back and writes it on the booking, so a later change of rule does
+  not change it; the card then shows what is still to refund.
+- **Costs and profit** (**Reports**, owner only): note monthly costs such as ads,
+  salaries and tools; the table shows each month's commission less its costs.
+- **Money to come** (**Reports**): the next eight weeks, what families owe by
+  their payment plans and what vendors are owed on the day they work, and what is
+  already late.
+- **Review request**: three days after a booking is marked completed the family
+  gets one email asking them to review their vendors, with their own link.
+  Not if a review link was already made for them.
+
 ### Vendors' packages, answers and payouts
 
 - **Packages**: any vendor (photographer, caterer, mehendi and so on) can have up
@@ -505,6 +547,12 @@ button to send it now.
   Once every vendor in a request has accepted, it is confirmed and the family is
   emailed. A decline, with the vendor's reason, shows on the booking, on the
   dashboard and in the morning email, for you to find another vendor.
+- **Performance** shows, per vendor, how often they said yes to a request and how
+  many hours they took to answer, beside cancellations, stars and complaints.
+- **Documents** under a vendor can carry the date one runs out (a licence, a GST
+  certificate); the morning email warns a month before.
+- **Day sheet** on a confirmed booking: one printable page with the family, the
+  days, each vendor's phone, packages and extras, notes and a checklist.
 - **Vendors to pay** lists each vendor's share of confirmed and completed
   bookings less what you have sent them, with their UPI ID, and opens the
   booking's payments to record what you send.
@@ -578,6 +626,18 @@ Needs the username and password sign-in. Add people under **Settings**.
 
 The server enforces this. Changing or removing someone signs them out. The
 activity log records who changed what and is kept for a year.
+
+**Targets**: under Settings, give someone a target of bookings a month. My work
+shows bookings confirmed this month by whoever looks after them, against it.
+
+**Two-step sign-in**: with the phone code service on (`OTP_PROVIDER=twilio`),
+anyone with a mobile number gets an SMS code when they sign in on a new phone or
+computer; that device is then trusted for 30 days. Give staff a number under
+Settings > Staff. For your own sign-in set `ADMIN_PHONE` (your mobile number) on
+the server. A new number signs the person out of trusted devices.
+
+The search box at the top finds bookings, customers, vendors, enquiries, quotes
+and help desk tickets by name, phone or booking ID.
 
 ### Extras and themes
 
