@@ -9,6 +9,7 @@
   <link rel="stylesheet" href="/static/style.css">
   <link rel="stylesheet" href="/static/admin-money.css">
   <link rel="stylesheet" href="/static/admin-more.css">
+  <link rel="stylesheet" href="/static/admin.css" media="screen">
   <link rel="stylesheet" href="/theme.css">
   <link rel="manifest" href="/static/admin.webmanifest">
   <meta name="theme-color" content="#2b0b20">
@@ -58,43 +59,68 @@
         <a class="side-brand" href="#dashboard"><img src="/theme/logo-light.svg" alt="Vihara" width="147" height="36"></a>
         <p class="side-pill">Admin Panel</p>
         <nav class="admin-nav" aria-label="Admin sections">
-          <a href="#dashboard" id="tab-dashboard"><span class="ico i-dashboard"></span>Dashboard</a>
-          <p class="nav-group">Bookings</p>
-          <a href="#mywork" id="tab-mywork"><span class="ico i-user"></span>My work
+          <a href="#dashboard" id="tab-dashboard"><span class="ico i-dashboard"></span><span class="label">Dashboard</span></a>
+          <a href="#mywork" id="tab-mywork"><span class="ico i-user"></span><span class="label">My work</span>
             <span class="badge" id="badge-mywork" title="Calls due today" hidden></span></a>
-          <a href="#bookings" id="tab-bookings"><span class="ico i-bookings"></span>Bookings
-            <span class="badge" id="badge-pending" title="Waiting for you" hidden></span></a>
-          <a href="#enquiries" id="tab-enquiries"><span class="ico i-inbox"></span>Enquiries
-            <span class="badge" id="badge-enquiries" title="Enquiries to call back today" hidden></span></a>
-          <a href="#calendar" id="tab-calendar"><span class="ico i-calendar"></span>Wedding calendar</a>
-          <a href="#payments" id="tab-payments" data-needs="manager"><span class="ico i-rupee"></span>Invoices and payments</a>
-          <a href="#payouts" id="tab-payouts" data-needs="manager"><span class="ico i-rupee"></span>Vendors to pay</a>
-          <a href="#customers" id="tab-customers"><span class="ico i-customers"></span>Customers</a>
-          <p class="nav-group">Vendors</p>
-          <a href="#applications" id="tab-applications" data-needs="manager"><span class="ico i-inbox"></span>Applications
-            <span class="badge" id="badge-applications" title="Applications to review" hidden></span></a>
-          <a href="#vendors" id="tab-vendors"><span class="ico i-vendors"></span>Vendors</a>
-          <a href="#availability" id="tab-availability"><span class="ico i-calendar"></span>Availability</a>
-          <a href="#performance" id="tab-performance" data-needs="manager"><span class="ico i-check"></span>Performance</a>
-          <a href="#reviews" id="tab-reviews" data-needs="manager"><span class="ico i-sparkle"></span>Reviews
-            <span class="badge" id="badge-reviews" title="Reviews to read" hidden></span></a>
-          <p class="nav-group" data-needs="manager">Help desk</p>
-          <a href="#disputes" id="tab-disputes" data-needs="manager"><span class="ico i-shield"></span>Disputes
-            <span class="badge" id="badge-disputes" title="Disputes not closed" hidden></span></a>
-          <a href="#support" id="tab-support" data-needs="manager"><span class="ico i-headset"></span>Support
-            <span class="badge" id="badge-support" title="Support tickets not closed" hidden></span></a>
-          <a href="#reminders" id="tab-reminders" data-needs="manager"><span class="ico i-bell"></span>Reminders to families</a>
-          <a href="#requests" id="tab-requests" data-needs="manager"><span class="ico i-user"></span>Customer requests
-            <span class="badge" id="badge-requests" title="Requests to answer" hidden></span></a>
-          <p class="nav-group" data-needs="manager">Business</p>
-          <a href="#pricing" id="tab-pricing" data-needs="owner"><span class="ico i-percent"></span>Pricing and commission</a>
-          <a href="#promotions" id="tab-promotions" data-needs="owner"><span class="ico i-tag"></span>Promotions</a>
-          <a href="#catalogue" id="tab-catalogue" data-needs="owner"><span class="ico i-bundle"></span>Packages and cities</a>
-          <a href="#content" id="tab-content" data-needs="manager"><span class="ico i-pencil"></span>Content</a>
-          <a href="#reports" id="tab-reports" data-needs="manager"><span class="ico i-reports"></span>Reports</a>
-          <p class="nav-group" data-needs="owner">Admin</p>
-          <a href="#activity" id="tab-activity" data-needs="owner"><span class="ico i-clock"></span>Activity log</a>
-          <a href="#settings" id="tab-settings" data-needs="owner"><span class="ico i-settings"></span>Settings</a>
+          <div class="nav-sec" data-sec="bookings">
+            <button type="button" class="nav-group" aria-expanded="true" aria-controls="nav-bookings"><span class="label">Bookings</span><span class="badge nav-sum" hidden></span><span class="ico i-chevron" aria-hidden="true"></span></button>
+            <div class="nav-items" id="nav-bookings">
+              <a href="#bookings" id="tab-bookings"><span class="ico i-bookings"></span><span class="label">Bookings</span>
+                <span class="badge" id="badge-pending" title="Waiting for you" hidden></span></a>
+              <a href="#enquiries" id="tab-enquiries"><span class="ico i-inbox"></span><span class="label">Enquiries</span>
+                <span class="badge" id="badge-enquiries" title="Enquiries to call back today" hidden></span></a>
+              <a href="#calendar" id="tab-calendar"><span class="ico i-calendar"></span><span class="label">Wedding calendar</span></a>
+              <a href="#customers" id="tab-customers"><span class="ico i-customers"></span><span class="label">Customers</span></a>
+            </div>
+          </div>
+          <div class="nav-sec" data-sec="money" data-needs="manager">
+            <button type="button" class="nav-group" aria-expanded="true" aria-controls="nav-money"><span class="label">Money</span><span class="badge nav-sum" hidden></span><span class="ico i-chevron" aria-hidden="true"></span></button>
+            <div class="nav-items" id="nav-money">
+              <a href="#payments" id="tab-payments" data-needs="manager"><span class="ico i-rupee"></span><span class="label">Invoices and payments</span></a>
+              <a href="#payouts" id="tab-payouts" data-needs="manager"><span class="ico i-arrow"></span><span class="label">Vendors to pay</span></a>
+              <a href="#reports" id="tab-reports" data-needs="manager"><span class="ico i-reports"></span><span class="label">Reports</span></a>
+            </div>
+          </div>
+          <div class="nav-sec" data-sec="vendors">
+            <button type="button" class="nav-group" aria-expanded="true" aria-controls="nav-vendors"><span class="label">Vendors</span><span class="badge nav-sum" hidden></span><span class="ico i-chevron" aria-hidden="true"></span></button>
+            <div class="nav-items" id="nav-vendors">
+              <a href="#vendors" id="tab-vendors"><span class="ico i-vendors"></span><span class="label">Vendors</span></a>
+              <a href="#applications" id="tab-applications" data-needs="manager"><span class="ico i-envelope"></span><span class="label">Applications</span>
+                <span class="badge" id="badge-applications" title="Applications to review" hidden></span></a>
+              <a href="#availability" id="tab-availability"><span class="ico i-date"></span><span class="label">Availability</span></a>
+              <a href="#performance" id="tab-performance" data-needs="manager"><span class="ico i-check"></span><span class="label">Performance</span></a>
+              <a href="#reviews" id="tab-reviews" data-needs="manager"><span class="ico i-sparkle"></span><span class="label">Reviews</span>
+                <span class="badge" id="badge-reviews" title="Reviews to read" hidden></span></a>
+            </div>
+          </div>
+          <div class="nav-sec" data-sec="desk" data-needs="manager">
+            <button type="button" class="nav-group" aria-expanded="true" aria-controls="nav-desk"><span class="label">Help desk</span><span class="badge nav-sum" hidden></span><span class="ico i-chevron" aria-hidden="true"></span></button>
+            <div class="nav-items" id="nav-desk">
+              <a href="#support" id="tab-support" data-needs="manager"><span class="ico i-headset"></span><span class="label">Support</span>
+                <span class="badge" id="badge-support" title="Support tickets not closed" hidden></span></a>
+              <a href="#disputes" id="tab-disputes" data-needs="manager"><span class="ico i-shield"></span><span class="label">Disputes</span>
+                <span class="badge" id="badge-disputes" title="Disputes not closed" hidden></span></a>
+              <a href="#requests" id="tab-requests" data-needs="manager"><span class="ico i-lock"></span><span class="label">Customer requests</span>
+                <span class="badge" id="badge-requests" title="Requests to answer" hidden></span></a>
+              <a href="#reminders" id="tab-reminders" data-needs="manager"><span class="ico i-bell"></span><span class="label">Reminders to families</span></a>
+            </div>
+          </div>
+          <div class="nav-sec" data-sec="business" data-needs="manager">
+            <button type="button" class="nav-group" aria-expanded="true" aria-controls="nav-business"><span class="label">Business setup</span><span class="badge nav-sum" hidden></span><span class="ico i-chevron" aria-hidden="true"></span></button>
+            <div class="nav-items" id="nav-business">
+              <a href="#pricing" id="tab-pricing" data-needs="owner"><span class="ico i-percent"></span><span class="label">Pricing and commission</span></a>
+              <a href="#promotions" id="tab-promotions" data-needs="owner"><span class="ico i-tag"></span><span class="label">Promotions</span></a>
+              <a href="#catalogue" id="tab-catalogue" data-needs="owner"><span class="ico i-bundle"></span><span class="label">Packages and cities</span></a>
+              <a href="#content" id="tab-content" data-needs="manager"><span class="ico i-pencil"></span><span class="label">Content</span></a>
+            </div>
+          </div>
+          <div class="nav-sec" data-sec="admin" data-needs="owner">
+            <button type="button" class="nav-group" aria-expanded="true" aria-controls="nav-admin"><span class="label">Admin</span><span class="badge nav-sum" hidden></span><span class="ico i-chevron" aria-hidden="true"></span></button>
+            <div class="nav-items" id="nav-admin">
+              <a href="#settings" id="tab-settings" data-needs="owner"><span class="ico i-settings"></span><span class="label">Settings</span></a>
+              <a href="#activity" id="tab-activity" data-needs="owner"><span class="ico i-clock"></span><span class="label">Activity log</span></a>
+            </div>
+          </div>
         </nav>
         <div class="who">
           <span class="initial" id="who-initial" aria-hidden="true"></span>
@@ -105,6 +131,7 @@
 
       <div class="main-col">
         <div class="topbar">
+          <a class="top-brand" href="#dashboard"><img src="/theme/logo.svg" alt="Vihara" width="122" height="30"></a>
           <div class="searchbox" role="search">
             <span class="ico i-search"></span>
             <input id="search" type="search" autocomplete="off" maxlength="100"
@@ -124,11 +151,23 @@
           <p id="app-error" class="error banner" role="alert" hidden></p>
 
           <section id="view-dashboard" hidden>
-            <div class="greeting">
-              <div>
+            <div class="today-card">
+              <div class="today-main">
+                <p class="today-date" id="today-date"></p>
                 <h1 id="greeting"></h1>
-                <p class="lead">Here is what is happening on Vihara today.</p>
+                <p class="today-lead" id="today-lead"></p>
+                <ul id="actions" class="today-list" aria-label="Waiting for you"></ul>
               </div>
+              <div class="today-quick" role="group" aria-label="Quick actions">
+                <button type="button" id="quick-booking" class="primary"><span class="ico i-plus"></span>Add booking</button>
+                <button type="button" id="quick-block"><span class="ico i-date"></span>Block a date</button>
+                <button type="button" id="quick-add" data-needs="manager"><span class="ico i-vendors"></span>Add vendor</button>
+                <button type="button" id="quick-reports" data-needs="manager"><span class="ico i-reports"></span>Commission report</button>
+              </div>
+            </div>
+
+            <div class="figures-head">
+              <h2>How Vihara is doing</h2>
               <select id="period" aria-label="Period shown">
                 <option value="7">Last 7 days</option>
                 <option value="30" selected>Last 30 days</option>
@@ -157,14 +196,9 @@
                 </details>
               </div>
 
-              <div class="panel donut-panel">
+              <div class="panel service-panel">
                 <div class="panel-head"><h2>Bookings by service</h2></div>
-                <div id="donut"></div>
-              </div>
-
-              <div class="panel pending-panel">
-                <div class="panel-head"><h2>Pending actions</h2></div>
-                <ul id="actions" class="todo"></ul>
+                <div id="by-service"></div>
               </div>
             </div>
 
@@ -185,16 +219,6 @@
                 <div id="top-vendors"></div>
               </div>
 
-              <div class="panel quick-panel">
-                <div class="panel-head"><h2>Quick actions</h2></div>
-                <div class="quick">
-                  <button type="button" id="quick-booking"><span class="ico i-bookings"></span>Add booking</button>
-                  <button type="button" id="quick-add" data-needs="manager"><span class="ico i-plus"></span>Add vendor</button>
-                  <button type="button" id="quick-requests"><span class="ico i-inbox"></span>New requests</button>
-                  <button type="button" id="quick-block"><span class="ico i-calendar"></span>Block a date</button>
-                  <button type="button" id="quick-reports" data-needs="manager"><span class="ico i-reports"></span>Commission report</button>
-                </div>
-              </div>
             </div>
           </section>
 
@@ -1560,6 +1584,7 @@
   <script src="/static/admin-enquiries.js"></script>
   <script src="/static/admin-extra.js"></script>
   <script src="/static/admin.js"></script>
+  <script src="/static/admin-shell.js"></script>
   <script src="/static/motion.js" defer></script>
 </body>
 </html>

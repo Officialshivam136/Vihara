@@ -70,7 +70,7 @@ def test_customer_page_links_to_admin_sign_in_only(client):
                                   "admin-money.js", "admin-money.css",
                                   "admin-share.js", "art/icon-settings.svg",
                                   "admin-office.js", "admin-site.js", "admin-more.css",
-                                  "admin-requests.js", "admin-desk.js", "admin-calendar.js", "admin-team.js", "admin-offers.js", "admin-payouts.js", "admin-enquiries.js", "admin-extra.js", "contact.js", "quote.js", "contact.html", "quote.html", "tips.js", "art/icon-shield.svg", "art/icon-bundle.svg",
+                                  "admin-requests.js", "admin-desk.js", "admin-calendar.js", "admin-team.js", "admin-offers.js", "admin-payouts.js", "admin-enquiries.js", "admin-extra.js", "admin-shell.js", "admin.css", "contact.js", "quote.js", "contact.html", "quote.html", "tips.js", "art/icon-shield.svg", "art/icon-bundle.svg",
                                   "vendor.html", "vendor.js", "review.html", "review.js",
                                   "portal.css"])
 def test_static_files(client, name):

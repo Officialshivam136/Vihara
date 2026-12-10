@@ -145,8 +145,8 @@ address and none is stored. To try it with nothing sent, add
 `EMAIL_PROVIDER=console` to `.env`: each email is printed in the server window.
 
 A booking is saved even if its email fails; the family is then told to save the
-ID, and you can press **Email invoice** on the booking. One address is sent at
-most 5 emails a day.
+ID, and you can press **Email invoice** under **More** on the booking. One
+address is sent at most 5 emails a day.
 
 ### Customer sign-in (optional, Clerk)
 
@@ -407,13 +407,21 @@ Choose a username and password once, then restart the app:
 Open http://127.0.0.1:5000/admin and sign in with them. You stay signed in for 12
 hours, or until the tab closes. Without a login set up, the page asks for the
 `ADMIN_KEY` from `.env` instead. Scripts can still send the key.
-The first screen is a dashboard: totals, a trend chart, services asked for,
-things waiting for you, recent bookings and top vendors, all worked out from your
-own data. You can also confirm, complete, cancel and reopen bookings, erase a
-family's details, look up customers, see commission by month, add, change, hide
-and delete vendors, approve or reject vendors who registered, and block or
-unblock dates. The search box covers bookings,
-customers and vendors. The customer page does not link to admin.
+The first screen is a dashboard: what is waiting for you (press one to open it),
+buttons to add a booking or block a date, totals, a trend chart, bookings by
+service, recent bookings and top vendors, all worked out from your own data.
+You can also confirm, complete, cancel and reopen bookings, erase a family's
+details, look up customers, see commission by month, add, change, hide and
+delete vendors, approve or reject vendors who registered, and block or unblock
+dates. The search box covers bookings, customers and vendors. The customer page
+does not link to admin.
+
+The menu is in groups. Press a group's name to fold it away; this browser
+remembers it, and a folded group shows how many things in it are waiting. On a
+booking the next step is the main button (**Confirm**, then **Mark completed**)
+beside **Manage**; the day sheet, payments, invoice, cancelling, reopening and
+erasing are under **More**. On a phone the menu opens from **Menu** in the bar at
+the bottom.
 
 ### Money, invoices and GST
 
@@ -551,8 +559,9 @@ button to send it now.
   many hours they took to answer, beside cancellations, stars and complaints.
 - **Documents** under a vendor can carry the date one runs out (a licence, a GST
   certificate); the morning email warns a month before.
-- **Day sheet** on a confirmed booking: one printable page with the family, the
-  days, each vendor's phone, packages and extras, notes and a checklist.
+- **Day sheet**, under **More** on a confirmed booking: one printable page with
+  the family, the days, each vendor's phone, packages and extras, notes and a
+  checklist.
 - **Vendors to pay** lists each vendor's share of confirmed and completed
   bookings less what you have sent them, with their UPI ID, and opens the
   booking's payments to record what you send.

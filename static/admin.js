@@ -239,7 +239,7 @@ function signOut(reason = "") {
   myRole = "owner";
   waitingReviews = 0;
   delete document.body.dataset.role;
-  for (const id of ["stats", "trend", "trend-table", "donut", "actions", "recent", "top-vendors",
+  for (const id of ["stats", "trend", "trend-table", "by-service", "actions", "recent", "top-vendors",
     "bookings", "commission", "customers", "search-results", "vendor-list", "vendor",
     "vendor-city", "add-serves", "edit-serves", "applications", "blocked", "extra-rows",
     "vendor-report", "service-list", "request-list", "filter-about"]) {
@@ -255,7 +255,7 @@ function signOut(reason = "") {
   forgetOffers();
   forgetEnquiries();
   forgetPayouts();
-  for (const id of ["greeting", "who-name", "who-initial", "top-initial", "customers-about",
+  for (const id of ["greeting", "today-date", "today-lead", "who-name", "who-initial", "top-initial", "customers-about",
     "search-about", "badge-pending", "badge-applications", "vendor-added", "edit-saved",
     "application-done"]) {
     $(id).textContent = "";
@@ -417,9 +417,8 @@ function drawStats(people, period) {
       now.conversion === null ? [] : compare("conversion", "points")],
   ];
   const shown = cards.filter(([picture]) => canMoney() || picture !== "rupee");
-  $("stats").replaceChildren(...shown.map(([picture, label, value, note, delta]) =>
+  $("stats").replaceChildren(...shown.map(([, label, value, note, delta]) =>
     el("div", { class: "stat" },
-      icon(picture),
       el("dt", {}, label),
       el("dd", { class: "figure" }, value),
       ...delta,
@@ -520,9 +519,6 @@ function drawTrend(people) {
     points.map((p) => [p.label, metric === "commission" ? rupees.format(p.value) : String(p.value)])));
 }
 
-// Counted together in the chart.
-const SMALL_SERVICES = ["mehendi", "honeymoon"];
-
 // The picture shown beside a vendor of each service.
 const THUMBNAILS = {
   photographer: "photography", caterer: "catering", decorator: "decor", venue: "venues",
@@ -530,78 +526,75 @@ const THUMBNAILS = {
   honeymoon: "honeymoon",
 };
 
-function drawDonut(period) {
+function drawServices(period) {
   const items = records.bookings
     .filter((b) => b.status !== "cancelled" && period.now(indiaDay(b.created_at)))
     .flatMap((b) => b.items);
   if (!items.length) {
-    $("donut").replaceChildren(el("p", { class: "hint" }, "No services asked for in this time."));
+    $("by-service").replaceChildren(el("p", { class: "hint" }, "No services asked for in this time."));
     return;
   }
-  // A chart can tell eight colours apart, so the smaller services share one.
-  const own = categories.filter((category) => !SMALL_SERVICES.includes(category));
-  const asked = (match) => items.filter((item) => match(item.category)).length;
-  donutChart($("donut"), [
-    ...own.map((key) => ({ key, label: capital(key), value: asked((c) => c === key) })),
-    { key: "more", label: "More services", value: asked((c) => SMALL_SERVICES.includes(c)) },
-  ], items.length === 1 ? "service" : "services");
+  shareBars($("by-service"), categories.map((key) => ({
+    label: capital(key),
+    value: items.filter((item) => item.category === key).length,
+  })), plural(items.length, "service"));
 }
 
 // The last day on which anything in the booking happens.
 const lastDay = (booking) =>
   [booking.event_date, ...booking.items.map((item) => item.service_date)].sort().pop();
 
+// What is waiting, at the top of the dashboard. Only what has something in it is
+// shown, each with its count, and each opens the place where it is done.
 function drawActions() {
   const waiting = records.bookings.filter((b) => b.status === "pending");
   const soon = addDays(today(), 2);
   const actions = [
-    ["inbox", "New booking requests", waiting.length, () => openBookings("pending")],
-    ["clock", "Requests lapsing within 2 days",
+    ["New booking requests", waiting.length, () => openBookings("pending")],
+    ["Requests lapsing within 2 days",
       waiting.filter((b) => b.confirm_by && b.confirm_by <= soon).length,
       () => openBookings("pending")],
-    ["check", "Weddings to mark completed",
+    ["Weddings to mark completed",
       records.bookings.filter((b) => b.status === "confirmed" && lastDay(b) < today()).length,
       () => openBookings("confirmed")],
-    ["hidden", "Vendors hidden from families",
-      allVendors.filter((v) => v.hidden).length, () => go("vendors")],
-    ["vendors", "Vendor applications to approve", applications.length, () => go("applications")],
-    ["vendors", "Vendor photos to check",
-      allVendors.filter((v) => v.waiting_photos?.length).length, openWaitingPhotos],
-    ["vendors", "Vendor changes to check",
-      allVendors.filter((v) => v.proposal).length, openProposal],
-    ["inbox", "Requests a vendor declined",
-      waiting.filter((b) => b.items.some((i) => i.answer === "declined")).length,
-      () => openBookings("pending")],
-    ["customers", "Families with two open bookings", familiesBookedTwice().length,
-      () => { const [first] = familiesBookedTwice(); if (first) openBookings("", first[0].id); }],
-    ["calendar", "Enquiries to call back",
+    ["Enquiries to call back",
       (enquiryData?.enquiries || []).filter(ENQUIRY_FILTERS.calls).length,
       () => { enquiryFilter = "calls"; go("enquiries"); }],
-    ["calendar", "Follow-ups due",
+    ["Follow-ups due",
       records.bookings.filter((b) => b.follow_up && b.follow_up <= today()).length,
       openFollowUp],
+    ["Requests a vendor declined",
+      waiting.filter((b) => b.items.some((i) => i.answer === "declined")).length,
+      () => openBookings("pending")],
+    ["Families with two open bookings", familiesBookedTwice().length,
+      () => { const [first] = familiesBookedTwice(); if (first) openBookings("", first[0].id); }],
     ...(canMoney() ? [
-      ["rupee", "Payments overdue",
+      ["Payments overdue",
         records.bookings.filter((b) => b.overdue).length, () => openPayments("overdue")],
-      ["rupee", "Cancelled bookings with money held",
+      ["Cancelled bookings with money held",
         records.bookings.filter((b) => b.status === "cancelled" && b.paid).length,
         () => openPayments("paid")],
-      ["inbox", "Reviews to read", waitingReviews, () => go("reviews")],
-      ["inbox", "Customer requests to answer",
+      ["Vendor applications to approve", applications.length, () => go("applications")],
+      ["Vendor photos to check",
+        allVendors.filter((v) => v.waiting_photos?.length).length, openWaitingPhotos],
+      ["Vendor changes to check",
+        allVendors.filter((v) => v.proposal).length, openProposal],
+      ["Reviews to read", waitingReviews, () => go("reviews")],
+      ["Customer requests to answer",
         privacyRequests.filter((r) => r.status === "open").length, () => go("requests")],
     ] : []),
-  ].filter(([picture, label]) => canMoney()
-    || !["Vendor applications to approve", "Vendors hidden from families",
-      "Vendor photos to check", "Vendor changes to check"].includes(label));
-  $("actions").replaceChildren(...actions.map(([picture, label, count, open]) => {
-    const button = el("button", { type: "button", class: count ? "" : "none" },
-      icon(picture),
-      el("span", { class: "what" }, label),
+  ].filter(([, count]) => count);
+  $("actions").replaceChildren(...actions.map(([label, count, open]) => {
+    const button = el("button", { type: "button" },
       el("span", { class: "count" }, String(count)),
+      el("span", { class: "what" }, label),
       icon("chevron"));
     button.addEventListener("click", open);
     return el("li", {}, button);
   }));
+  $("today-lead").textContent = actions.length
+    ? `${actions.length === 1 ? "One thing is" : `${actions.length} things are`} waiting for you.`
+    : "Nothing is waiting for you. New requests, calls and payments due will show up here.";
 }
 
 // The first vendor with photos waiting, opened where they are shown.
@@ -696,14 +689,17 @@ function drawTopVendors(period) {
 }
 
 function drawDashboard() {
-  const hour = new Date().getHours();
-  const part = hour < 12 ? "Morning" : hour < 17 ? "Afternoon" : "Evening";
-  $("greeting").textContent = `Good ${part}, ${$("who-name").textContent} 👋`;
+  const now = new Date();
+  const hour = now.getHours();
+  const part = hour < 12 ? "morning" : hour < 17 ? "afternoon" : "evening";
+  $("today-date").textContent =
+    now.toLocaleDateString("en-IN", { weekday: "long", day: "numeric", month: "long" });
+  $("greeting").textContent = `Good ${part}, ${$("who-name").textContent}`;
   const people = customersFrom(records.bookings);
   const period = chosenPeriod();
   drawStats(people, period);
   drawTrend(people);
-  drawDonut(period);
+  drawServices(period);
   drawActions();
   drawRecent();
   drawTopVendors(period);
@@ -881,11 +877,17 @@ function drawBookings() {
       + `${month ? ` with the wedding in ${monthName(month)}` : ""}`
       + `${who in whoWords ? whoWords[who] : ` looked after by ${personName(who)}`}.`
     : "";
+  // A More menu open when fresh figures arrive stays open on the new card.
+  const menuOpen = $("bookings").querySelector("details.more-menu[open]")?.closest("article")?.dataset.id;
   $("bookings").replaceChildren(
     ...(shown.length
       ? shown.map(bookingCard)
       : [el("p", { class: "hint" }, "No bookings to show.")]),
   );
+  if (menuOpen) {
+    const again = $("bookings").querySelector(`article[data-id="${CSS.escape(menuOpen)}"] details.more-menu`);
+    if (again) again.open = true;
+  }
 }
 
 function setFilter(status) {
@@ -907,34 +909,41 @@ function openBookings(status, id = "") {
 function bookingCard(booking) {
   const error = el("p", { class: "error", role: "alert" });
   error.hidden = true;
+  // The usual next step is the one button that stands out; Manage sits beside it
+  // and everything else is under More, with the steps that undo or remove last.
+  const buttons = []; // every button on the card, held while one of them works
+  const shown = [];
+  const more = [];
+  const last = [];
+  const add = (list, label, kind, action) => {
+    const button = el("button", { type: "button", class: kind }, label);
+    button.addEventListener("click", () => action(button));
+    list.push(button);
+    buttons.push(button);
+  };
   // With the family's details erased there is nobody to confirm with.
   const open = ACTIONS[booking.status]
     .filter(([, status]) => !booking.erased || !["pending", "confirmed"].includes(status));
-  const buttons = open.map(([label, status]) => {
-    // The usual next step stands out.
-    const next = status === "confirmed" && booking.status === "pending"
-      || status === "completed";
-    const button = el("button", { type: "button", class: next ? "primary" : "secondary" }, label);
-    button.addEventListener("click", () => changeStatus(booking, status, buttons, error));
-    return button;
-  });
+  for (const [label, status] of open) {
+    const next = status === "confirmed" && booking.status === "pending" || status === "completed";
+    add(next ? shown : last, label, next ? "primary" : status === "cancelled" ? "danger" : "",
+      () => changeStatus(booking, status, buttons, error));
+  }
+  add(shown, "Manage", "secondary", () => go(`manage/${booking.id}`));
+  if (["confirmed", "completed"].includes(booking.status) && !booking.erased) {
+    add(more, "Day sheet", "", () => go(`daysheet/${booking.id}`));
+  }
+  if (canMoney()) {
+    add(more, "Payments", "", () => go(`payments/${booking.id}`));
+    if (booking.status !== "cancelled") add(more, "Invoice", "", () => go(`invoice/${booking.id}`));
+  }
   const created = new Date(booking.created_at).toLocaleString("en-IN", {
     dateStyle: "medium",
     timeStyle: "short",
   });
-  const manage = el("button", { type: "button", class: "secondary" }, "Manage");
-  manage.addEventListener("click", () => go(`manage/${booking.id}`));
-  buttons.push(manage);
-  if (["confirmed", "completed"].includes(booking.status) && !booking.erased) {
-    const sheet = el("button", { type: "button", class: "secondary" }, "Day sheet");
-    sheet.addEventListener("click", () => go(`daysheet/${booking.id}`));
-    buttons.push(sheet);
-  }
   // Only once a booking is over: until then we need to reach the family.
   if (canMoney() && !booking.erased && ["completed", "cancelled"].includes(booking.status)) {
-    const erase = el("button", { type: "button", class: "secondary" }, "Erase family details");
-    erase.addEventListener("click", () => eraseDetails(booking, erase, error));
-    buttons.push(erase);
+    add(last, "Erase family details", "danger", (button) => eraseDetails(booking, button, error));
   }
   let waiting = "";
   if (booking.confirm_by) waiting = `Lapses if not confirmed by ${niceDate(booking.confirm_by)}`;
@@ -946,11 +955,13 @@ function bookingCard(booking) {
       niceDate(indiaDay(booking.emailed_at))}`
     : "No email has been sent";
   if (canMoney() && email && emailOn && booking.status !== "cancelled") {
-    const send = el("button", { type: "button", class: "secondary" }, "Email invoice");
-    send.addEventListener("click", () => emailInvoice(booking, send, error));
-    buttons.push(send);
+    add(more, "Email invoice", "", (button) => emailInvoice(booking, button, error));
   }
-  if (canMoney()) buttons.push(...moneyLinks(booking));
+  // Cancel goes to the very end, after the other steps that undo.
+  last.sort((a, b) => Number(a.textContent === "Cancel booking") - Number(b.textContent === "Cancel booking"));
+  const menu = more.length || last.length ? [el("details", { class: "more-menu" },
+    el("summary", {}, "More"),
+    el("div", { class: "more-list" }, ...more, ...(more.length && last.length ? [el("hr")] : []), ...last))] : [];
   if (booking.id === emailTrouble) {
     error.textContent = "Confirmed, but the invoice email did not go. Try Email invoice.";
     error.hidden = false;
@@ -998,7 +1009,7 @@ function bookingCard(booking) {
   ...(booking.notes ? [el("p", { class: "small" },
     `Last note: ${booking.notes[booking.notes.length - 1].text}`)] : []),
   ...(booking.status === "cancelled" ? [] : [handlerChoice(booking)]),
-  el("div", { class: "actions" }, ...buttons),
+  el("div", { class: "actions card-actions" }, ...shown, ...menu),
   error,
   );
 }
@@ -1747,7 +1758,6 @@ if (window.matchMedia("(max-width: 599px)").matches) $("search").placeholder = "
 $("bell").addEventListener("click", () => openBookings("pending"));
 $("add-booking").addEventListener("click", () => go("newbooking"));
 $("quick-booking").addEventListener("click", () => go("newbooking"));
-$("quick-requests").addEventListener("click", () => openBookings("pending"));
 $("quick-reports").addEventListener("click", () => go("reports"));
 $("quick-add").addEventListener("click", () => {
   go("vendors");

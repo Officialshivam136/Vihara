@@ -107,41 +107,26 @@ function lineChart(box, { points, format, axis, whole, name }) {
   show(points.length - 1, false);
 }
 
-/* A ring with the total in the middle and a legend that names every part.
-   parts: [{ key, label, value }] */
-function donutChart(box, parts, unit) {
+/* One bar for each part asked for, the largest first, named and counted, so it reads
+   without a legend. Parts with nothing are named in one line below the bars.
+   parts: [{ label, value }]; about: what the bars add up to, said above them. */
+function shareBars(box, parts, about) {
   const total = parts.reduce((sum, part) => sum + part.value, 0);
-  const radius = 58;
-  const round = 2 * Math.PI * radius;
-  const shown = parts.filter((part) => part.value);
-  const gap = shown.length > 1 ? 2.5 : 0;
-  let start = 0;
-  const arcs = shown.map((part) => {
-    const length = (part.value / total) * round;
-    const arc = svg("circle", {
-      class: `arc cat-${part.key}`,
-      cx: 75,
-      cy: 75,
-      r: radius,
-      "stroke-dasharray": `${Math.max(length - gap, 1)} ${round}`,
-      "stroke-dashoffset": -start,
-      transform: "rotate(-90 75 75)",
-    }, svg("title", {}, `${part.label}: ${part.value}`));
-    start += length;
-    return arc;
-  });
+  const most = Math.max(1, ...parts.map((part) => part.value));
   const share = (value) => (total ? Math.round((value / total) * 100) : 0);
-
+  const some = parts.filter((part) => part.value).sort((a, b) => b.value - a.value);
+  const none = parts.filter((part) => !part.value);
   box.replaceChildren(
-    svg("svg", { class: "chart donut", viewBox: "0 0 150 150", role: "img", "aria-label": `${total} ${unit}` },
-      svg("circle", { class: "ring", cx: 75, cy: 75, r: radius }),
-      ...arcs,
-      svg("text", { class: "total", x: 75, y: 76, "text-anchor": "middle" }, String(total)),
-      svg("text", { class: "tick", x: 75, y: 94, "text-anchor": "middle" }, unit)),
-    el("ul", { class: "legend" }, ...parts.map((part) =>
-      el("li", {},
-        el("span", { class: `key cat-${part.key}` }),
-        el("span", {}, part.label),
-        el("span", { class: "amount" }, `${part.value} (${share(part.value)}%)`)))),
+    el("p", { class: "hint small bars-about" }, `${about} asked for`),
+    el("ul", { class: "bars-list" }, ...some.map((part) => {
+      const fill = el("span", { class: "bars-fill" });
+      fill.style.width = `${(part.value / most) * 100}%`;
+      return el("li", {},
+        el("span", { class: "bars-name" }, part.label),
+        el("span", { class: "bars-track", "aria-hidden": "true" }, fill),
+        el("span", { class: "bars-value" }, String(part.value), el("small", {}, `${share(part.value)}%`)));
+    })),
+    ...(none.length ? [el("p", { class: "hint small bars-none" },
+      `None yet: ${none.map((part) => part.label.toLowerCase()).join(", ")}`)] : []),
   );
 }

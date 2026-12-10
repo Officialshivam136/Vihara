@@ -10,7 +10,7 @@
 
   /* ---------- sections and cards ease in as they come into view ---------- */
   const REVEAL = [".block > h2", ".block > .lead", ".ideas li", ".packages li", ".join-band .wrap",
-    ".card", ".panel", ".stat", ".chart-card", ".booking", ".todo li", ".foot-top > *",
+    ".card", ".panel", ".stat", ".chart-card", ".booking", ".foot-top > *",
     ".lines li", "#recent li", ".report-card"].join(",");
   const seen = new WeakSet();
   const watcher = still || !("IntersectionObserver" in window) ? null
@@ -180,28 +180,4 @@
   }
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", start);
   else start();
-
-  /* ---------- the admin menu folds away on a phone ---------- */
-  const side = document.querySelector(".side");
-  const menu = side?.querySelector(".admin-nav");
-  if (menu) {
-    menu.id ||= "admin-nav";
-    const toggle = document.createElement("button");
-    toggle.type = "button";
-    toggle.className = "menu-toggle";
-    toggle.setAttribute("aria-controls", menu.id);
-    toggle.setAttribute("aria-expanded", "false");
-    toggle.append(document.createElement("span"), "Menu");
-    side.insertBefore(toggle, menu);
-    const close = () => {
-      side.classList.remove("menu-open");
-      toggle.setAttribute("aria-expanded", "false");
-    };
-    toggle.addEventListener("click", () => {
-      const open = side.classList.toggle("menu-open");
-      toggle.setAttribute("aria-expanded", String(open));
-    });
-    menu.addEventListener("click", (event) => { if (event.target.closest("a")) close(); });
-    document.addEventListener("keydown", (event) => { if (event.key === "Escape") close(); });
-  }
 })();

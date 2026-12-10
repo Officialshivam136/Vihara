@@ -44,19 +44,6 @@ function answerLine(item, status) {
   return status === "pending" ? [el("span", { class: "answer" }, "Vendor has not answered")] : [];
 }
 
-// The buttons a booking's card has for its money and invoice.
-function moneyLinks(booking) {
-  const link = (label, view) => {
-    const button = el("button", { type: "button", class: "secondary" }, label);
-    button.addEventListener("click", () => go(`${view}/${booking.id}`));
-    return button;
-  };
-  return [
-    link("Payments", "payments"),
-    ...(booking.status === "cancelled" ? [] : [link("Invoice", "invoice")]),
-  ];
-}
-
 const tile = (label, amount) => el("div", {},
   el("dt", {}, label), el("dd", {}, rupees.format(amount)));
 
