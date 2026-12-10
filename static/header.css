@@ -1,6 +1,7 @@
-/* The header on the family pages: logo, main buttons and, on phones, the menu.
-   The logo files are art/logo*.svg. Mobile first: the links sit in a menu that
-   drops down; from 960px they sit in the header itself. */
+/* The header on the family pages: logo, main links and, on phones, the menu.
+   Quiet on purpose: the banner below carries the colour. The logo files are
+   art/logo*.svg. Mobile first: the links sit in a menu that drops down; from 960px
+   they sit in the header itself. */
 
 html:has(body.customer) { scroll-padding-top: 84px; }
 
@@ -12,41 +13,33 @@ html:has(body.customer) { scroll-padding-top: 84px; }
   flex-wrap: nowrap;
   align-items: center;
   gap: 8px;
-  padding: 10px 12px;
-  background: rgb(255 255 255 / 92%);
-  -webkit-backdrop-filter: blur(12px) saturate(1.4);
-  backdrop-filter: blur(12px) saturate(1.4);
+  min-height: 64px;
+  padding: 8px 12px;
+  background: color-mix(in srgb, var(--surface) 92%, transparent);
+  -webkit-backdrop-filter: blur(14px) saturate(1.3);
+  backdrop-filter: blur(14px) saturate(1.3);
   border-bottom: 1px solid var(--line);
 }
-/* A fine gold thread under the header. */
-.customer header.site::before {
-  content: "";
-  position: absolute;
-  inset: auto 0 -1px;
-  height: 2px;
-  background: linear-gradient(90deg, transparent, var(--gold) 20% 80%, transparent);
-  opacity: 0.55;
-}
-.customer header.site.scrolled { box-shadow: 0 6px 24px rgb(var(--shade) / 12%); }
-.customer header.site .brand { margin-right: auto; }
+.customer header.site.scrolled { box-shadow: 0 6px 20px rgb(var(--shade-ink) / 8%); }
+.customer header.site .brand { margin-right: auto; line-height: 0; }
 .customer header.site .brand img { width: auto; height: 34px; }
 
-/* ---------- round buttons and My booking ---------- */
-.head-actions { display: flex; align-items: center; gap: 6px; }
+/* ---------- icon buttons and My booking ---------- */
+.head-actions { display: flex; align-items: center; gap: 2px; }
 
-.round {
+.customer .round, .customer header.site .mode-toggle {
   display: inline-grid;
   place-items: center;
   flex: none;
   width: 42px;
   height: 42px;
   padding: 0;
-  color: var(--accent);
-  background: var(--surface);
-  border: 1px solid var(--line);
-  border-radius: 50%;
+  color: var(--ink);
+  background: transparent;
+  border: 0;
+  border-radius: 12px;
 }
-.round:hover { color: var(--accent-deep); background: var(--accent); border-color: var(--accent); }
+.customer .round:hover, .customer header.site .mode-toggle:hover { color: var(--accent-strong); background: var(--band); }
 
 .signin {
   display: inline-flex;
@@ -56,18 +49,18 @@ html:has(body.customer) { scroll-padding-top: 84px; }
   flex: none;
   width: 42px;
   height: 42px;
-  font-size: 0.9rem;
+  margin-left: 4px;
+  font-size: 0.92rem;
   font-weight: 600;
   color: var(--accent-deep);
   text-decoration: none;
   white-space: nowrap;
-  background: linear-gradient(135deg, var(--accent-bright), var(--accent-strong));
-  border: 1px solid var(--accent-strong);
-  border-radius: 999px;
-  box-shadow: 0 4px 12px rgb(var(--shade-mid) / 28%);
+  background: var(--accent);
+  border-radius: 12px;
 }
-.signin:hover { box-shadow: 0 0 0 3px rgb(231 188 106 / 55%), 0 8px 18px rgb(var(--shade-mid) / 30%); }
-.signin[aria-current="page"] { box-shadow: 0 0 0 3px var(--marigold); }
+.signin .ico { width: 18px; height: 18px; }
+.signin:hover { background: var(--accent-bright); }
+.signin[aria-current="page"] { box-shadow: 0 0 0 2px var(--surface), 0 0 0 4px var(--accent); }
 .signin-text { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
 
 /* ---------- the three lines that become a cross ---------- */
@@ -82,10 +75,10 @@ html:has(body.customer) { scroll-padding-top: 84px; }
 .burger span::before, .burger span::after { content: ""; position: absolute; left: 0; }
 .burger span::before { top: -6px; }
 .burger span::after { top: 6px; }
-.burger[aria-expanded="true"] { color: var(--accent-deep); background: var(--accent); border-color: var(--accent); }
+.customer .burger[aria-expanded="true"] { color: var(--accent-strong); background: var(--band); }
 .burger[aria-expanded="true"] span { background: transparent; }
-.burger[aria-expanded="true"] span::before { top: 0; background: var(--accent-deep); transform: rotate(45deg); }
-.burger[aria-expanded="true"] span::after { top: 0; background: var(--accent-deep); transform: rotate(-45deg); }
+.burger[aria-expanded="true"] span::before { top: 0; background: currentcolor; transform: rotate(45deg); }
+.burger[aria-expanded="true"] span::after { top: 0; background: currentcolor; transform: rotate(-45deg); }
 
 /* ---------- the main links ---------- */
 .nav-link {
@@ -93,7 +86,7 @@ html:has(body.customer) { scroll-padding-top: 84px; }
   display: inline-flex;
   align-items: center;
   gap: 12px;
-  font: 600 0.95rem/1.2 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  font: 600 0.95rem/1.2 var(--display);
   color: var(--ink);
   text-decoration: none;
   white-space: nowrap;
@@ -101,17 +94,17 @@ html:has(body.customer) { scroll-padding-top: 84px; }
   border: 0;
   cursor: pointer;
 }
-.nav-link:hover { color: var(--accent); background: var(--accent-soft); }
-.nav-link[aria-current="page"] { color: var(--accent-deep); background: var(--accent); }
-.nav-link .ico { color: var(--gold); }
-.nav-link[aria-current="page"] .ico { color: var(--accent-deep); }
-.caret { display: inline-block; width: 7px; height: 7px; margin: -3px 2px 0 1px; border: solid currentcolor; border-width: 0 2px 2px 0; transform: rotate(45deg); }
+.nav-link:hover { color: var(--accent-strong); background: var(--band); }
+.nav-link[aria-current="page"] { color: var(--accent-strong); }
+.nav-link .ico { color: var(--muted); }
+.nav-link[aria-current="page"] .ico { color: var(--accent); }
+.caret { display: inline-block; width: 7px; height: 7px; margin: -3px 2px 0 6px; border: solid currentcolor; border-width: 0 2px 2px 0; transform: rotate(45deg); }
 .nav-link[aria-expanded="true"] .caret { margin-top: 4px; transform: rotate(225deg); }
 
 .menu { margin: 0; padding: 6px; list-style: none; }
-.menu a { display: flex; align-items: center; gap: 10px; min-height: 44px; padding: 8px 10px; font-size: 0.92rem; line-height: 1.25; color: var(--ink); text-decoration: none; border-radius: 10px; }
-.menu a:hover { color: var(--accent); background: var(--accent-soft); }
-.menu .ico { color: var(--gold); }
+.menu a { display: flex; align-items: center; gap: 10px; min-height: 44px; padding: 8px 10px; font-size: 0.93rem; line-height: 1.25; color: var(--ink); text-decoration: none; border-radius: 10px; }
+.menu a:hover { color: var(--accent-strong); background: var(--band); }
+.menu .ico { width: 18px; height: 18px; color: var(--accent); }
 
 /* ---------- phones and tablets: the drop-down menu ---------- */
 @media (max-width: 959.98px) {
@@ -121,26 +114,27 @@ html:has(body.customer) { scroll-padding-top: 84px; }
     left: 0;
     right: 0;
     display: grid;
-    gap: 4px;
-    max-height: calc(100vh - 66px);
-    max-height: calc(100dvh - 66px);
+    gap: 2px;
+    max-height: calc(100vh - 64px);
+    max-height: calc(100dvh - 64px);
     overflow-y: auto;
     overscroll-behavior: contain;
     padding: 10px 12px 18px;
     background: var(--surface);
-    border-bottom: 3px solid var(--gold);
+    border-bottom: 1px solid var(--line);
     border-radius: 0 0 20px 20px;
-    box-shadow: 0 18px 40px rgb(var(--shade-deep) / 24%);
+    box-shadow: 0 24px 48px rgb(var(--shade-ink) / 18%);
     visibility: hidden;
     opacity: 0;
-    transform: translateY(-10px);
+    transform: translateY(-8px);
   }
   header.site.open .main-nav { visibility: visible; opacity: 1; transform: none; }
   /* The page steps back while the menu is open; a tap outside closes it. */
   header.site.open ~ main, header.site.open ~ footer { opacity: 0.35; pointer-events: none; }
   .nav-link { width: 100%; min-height: 50px; padding: 10px 14px; text-align: left; font-size: 1.02rem; border-radius: 12px; }
+  .nav-link[aria-current="page"] { background: var(--band); }
   .nav-link .caret { margin-left: auto; }
-  .explore .menu { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 2px 6px; margin: 4px 0; padding: 6px; background: var(--page); border-radius: 14px; }
+  .explore .menu { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 2px 6px; margin: 4px 0; padding: 6px; background: var(--band); border-radius: 14px; }
 }
 
 /* ---------- from 440px there is room to name the button ---------- */
@@ -150,68 +144,40 @@ html:has(body.customer) { scroll-padding-top: 84px; }
 }
 @media (min-width: 600px) {
   .customer header.site { padding-inline: 24px; gap: 12px; }
-  .customer header.site .brand img { height: 40px; }
+  .customer header.site .brand img { height: 38px; }
 }
 
 /* ---------- wide screens: links in the header ---------- */
 @media (min-width: 960px) {
-  .burger { display: none; }
-  .customer header.site { gap: 12px; padding-block: 10px; }
+  .customer .burger { display: none; }
+  .customer header.site { min-height: 68px; gap: 12px; padding-block: 10px; }
   .customer header.site .brand { margin-right: 0; }
-  .main-nav { display: flex; align-items: center; gap: 2px; margin: 0 auto; padding: 5px; background: var(--page); border: 1px solid var(--line); border-radius: 999px; }
-  .nav-link { gap: 8px; min-height: 40px; padding: 8px 13px; font-size: 0.9rem; border-radius: 999px; }
-  .nav-link .ico, .full-label { display: none; }
-  /* a gold line that grows under the link being pointed at */
-  .nav-link::after { content: ""; position: absolute; left: 16px; right: 16px; bottom: 5px; height: 2px; background: var(--gold); border-radius: 2px; transform: scaleX(0); }
-  .nav-link:hover::after, .nav-link:focus-visible::after { transform: scaleX(1); }
-  .nav-link[aria-current="page"] { box-shadow: 0 4px 12px rgb(var(--shade-mid) / 28%); }
-  .nav-link[aria-current="page"]::after { display: none; }
+  .main-nav { display: flex; align-items: center; gap: 2px; margin: 0 auto 0 20px; }
+  .nav-link { gap: 6px; min-height: 44px; padding: 8px 12px; font-size: 0.94rem; border-radius: 10px; }
+  .nav-link .ico { display: none; }
+  /* the page being shown is underlined */
+  .nav-link[aria-current="page"]::after { content: ""; position: absolute; left: 12px; right: 12px; bottom: 5px; height: 2px; background: var(--accent); border-radius: 2px; }
+  .nav-link[aria-current="page"]:hover { background: var(--band); }
   .explore { position: relative; }
-  .explore .menu { position: absolute; top: calc(100% + 14px); left: -6px; display: grid; grid-template-columns: repeat(2, 200px); gap: 2px; padding: 10px; background: var(--surface); border: 1px solid var(--line); border-top: 3px solid var(--gold); border-radius: 16px; box-shadow: 0 20px 44px rgb(var(--shade-deep) / 20%); }
+  .explore .menu { position: absolute; top: calc(100% + 10px); left: 0; display: grid; grid-template-columns: repeat(2, 210px); gap: 2px; padding: 8px; background: var(--surface); border: 1px solid var(--line); border-radius: 16px; box-shadow: var(--lift-high); }
 }
 
 @media (min-width: 1160px) {
   .customer header.site { padding-inline: max(24px, calc((100% - 1132px) / 2)); }
-  .customer header.site .brand img { height: 44px; }
-  .nav-link { padding-inline: 16px; font-size: 0.94rem; }
-  .full-label { display: inline; }
-}
-
-/* ---------- the name: a gold light passes over its letters now and then ---------- */
-.customer header.site .brand, .brand-shine { position: relative; line-height: 0; }
-.customer header.site .brand::after, .brand-shine::after {
-  content: "";
-  position: absolute;
-  inset: 0;
-  pointer-events: none;
-  background: linear-gradient(105deg, transparent 42%, rgb(255 206 105 / 95%) 50%, transparent 58%) 130% 0 / 300% 100% no-repeat;
-  /* the logo itself cuts the shape the light shows through */
-  -webkit-mask: url("art/logo.svg") left center / auto 100% no-repeat;
-  mask: url("art/logo.svg") left center / auto 100% no-repeat;
-  opacity: 0;
-}
-.brand-shine { width: max-content; }
-.brand-shine::after { background-image: linear-gradient(105deg, transparent 42%, var(--accent-bright) 50%, transparent 58%); }
-@keyframes shine {
-  0% { background-position: 130% 0; opacity: 1; }
-  28% { background-position: -30% 0; opacity: 1; }
-  29%, 100% { background-position: -30% 0; opacity: 0; }
+  .customer header.site .brand img { height: 40px; }
+  .nav-link { padding-inline: 14px; }
+  .nav-link[aria-current="page"]::after { left: 14px; right: 14px; }
 }
 
 /* ---------- movement, for those who want it ---------- */
 @media (prefers-reduced-motion: no-preference) {
-  .customer header.site .brand::after, .brand-shine::after { animation: shine 7s ease-in-out 1s infinite; }
   .customer header.site { transition: box-shadow 0.25s; }
-  .round, .signin, .nav-link, .menu a { transition: color 0.18s, background-color 0.18s, border-color 0.18s, box-shadow 0.18s, transform 0.15s; }
-  .round:hover, .signin:hover { transform: translateY(-2px); }
+  .round, .signin, .nav-link, .menu a, .customer header.site .mode-toggle { transition: color 0.18s, background-color 0.18s, box-shadow 0.18s, transform 0.15s; }
   .round:active, .signin:active, .nav-link:active, .menu a:active { transform: scale(0.95); }
-  .brand img { transition: transform 0.25s; }
-  .brand:hover img { transform: scale(1.04); }
-  .nav-link::after { transition: transform 0.22s ease-out; }
   .caret { transition: transform 0.2s, margin 0.2s; }
   .burger span, .burger span::before, .burger span::after { transition: transform 0.22s, top 0.22s, background-color 0.22s; }
   .main-nav { transition: opacity 0.22s, transform 0.22s ease-out, visibility 0.22s; }
-  .explore .menu:not([hidden]) { animation: drop 0.2s ease-out; }
+  .explore .menu:not([hidden]) { animation: drop 0.18s ease-out; }
 }
 @keyframes drop { from { opacity: 0; transform: translateY(-6px); } }
 
@@ -222,7 +188,7 @@ html:has(body.customer) { scroll-padding-top: 84px; }
 }
 /* The smallest phones: smaller buttons so the header fits. */
 @media (max-width: 374.98px) {
-  .head-actions { gap: 4px; }
+  .head-actions { gap: 0; }
   .head-actions .round, .head-actions .signin, .head-actions .mode-toggle { width: 36px; height: 36px; }
-  .customer header.site .brand img { height: 34px; }
+  .customer header.site .brand img { height: 30px; }
 }

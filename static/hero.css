@@ -1,17 +1,36 @@
-/* The home banner: pictures that take turns behind the headline.
-   hero.js changes them and draws the dots. Mobile first: the picture sits above
-   the headline; from 760px it fills the banner, with the headline to its left. */
+/* The home banner: a wedding photograph with the headline and the search on it.
+   hero.js changes the pictures and draws the dots. The lower edge is cut like the
+   valance of a shamiana, with a marigold at each point; the admin's Today card has
+   the same edge. Mobile first: the picture sits above the words; from 760px it
+   fills the banner, with the words on its darker left side. */
 
 .hero {
+  --edge: 12px;    /* how far the scallops hang */
+  --scallop: 30px; /* how wide each one is */
   position: relative;
   isolation: isolate;
-  overflow: hidden;
-  padding: 200px 0 84px;
+  padding: 244px 0 calc(28px + var(--edge));
   color: #fff;
-  background: var(--accent-scrim);
+  background: var(--accent-night);
+  /* a straight cut down to the scallops, then a row of half circles */
+  -webkit-mask:
+    linear-gradient(#000 0 0) top / 100% calc(100% - var(--edge)) no-repeat,
+    radial-gradient(closest-side, #000 92%, transparent) bottom / var(--scallop) calc(var(--edge) * 2) round no-repeat;
+  mask:
+    linear-gradient(#000 0 0) top / 100% calc(100% - var(--edge)) no-repeat,
+    radial-gradient(closest-side, #000 92%, transparent) bottom / var(--scallop) calc(var(--edge) * 2) round no-repeat;
+}
+/* a marigold at the point of each scallop */
+.hero::after {
+  content: "";
+  position: absolute;
+  inset: auto 0 0;
+  height: calc(var(--edge) * 2);
+  pointer-events: none;
+  background: radial-gradient(circle at 50% 72%, var(--marigold) 3px, transparent 3.6px) 0 0 / var(--scallop) 100% round no-repeat;
 }
 
-.hero-pictures { position: absolute; inset: 0; z-index: -1; }
+.hero-pictures { position: absolute; inset: 0; z-index: -1; overflow: hidden; }
 .hero-pictures picture { position: absolute; inset: 0; opacity: 0; }
 .hero-pictures picture.on { opacity: 1; }
 .hero-pictures img { display: block; width: 100%; height: 300px; object-fit: cover; object-position: center top; }
@@ -20,42 +39,91 @@
   content: "";
   position: absolute;
   inset: 0;
-  background: linear-gradient(to bottom, transparent 120px, rgb(var(--shade-hero) / 90%) 250px, var(--accent-scrim) 300px);
+  background: linear-gradient(to bottom, transparent 96px, rgb(var(--shade-hero) / 88%) 232px, var(--accent-night) 300px);
 }
 
-/* ---------- pause button and dots ---------- */
-.hero-controls { position: absolute; right: 8px; bottom: 58px; display: flex; align-items: center; padding: 0 6px; background: rgb(var(--shade-ink) / 55%); border-radius: 999px; }
+.hero-inner { position: relative; }
+.hero h1 {
+  max-width: 11em;
+  margin: 0 0 12px;
+  font: 400 clamp(2.45rem, 2.8vw + 1.4rem, 4rem) / 1.03 var(--heading);
+  letter-spacing: 0;
+  color: #fff;
+  text-wrap: balance;
+  text-shadow: 0 2px 20px rgb(var(--shade-warm) / 45%);
+}
+.hero h1.own-words { max-width: 11em; }
+.hero-lead {
+  max-width: 46ch;
+  min-height: 3lh; /* the lines take turns; the words below stay put */
+  margin: 0;
+  font-size: clamp(1rem, 0.3vw + 0.95rem, 1.18rem);
+  line-height: 1.5;
+  color: rgb(255 255 255 / 88%);
+  text-shadow: 0 1px 10px rgb(var(--shade-warm) / 60%);
+  transition: opacity 0.3s ease;
+}
+.hero-lead.swap { opacity: 0; animation: none; }
+.hero-search { margin-top: 18px; }
+.hero-search .search { margin: 0; }
+
+/* ---------- pause button and dots, under the words they change ---------- */
+.hero-controls {
+  display: inline-flex;
+  align-items: center;
+  margin: 14px 0 0;
+  padding: 0 6px;
+  background: rgb(0 0 0 / 26%);
+  border-radius: 999px;
+}
 .hero-controls[hidden] { display: none; }
 .hero-controls button {
   display: grid;
   place-items: center;
-  width: 28px;
-  min-height: 32px;
+  width: 26px;
+  min-height: 30px;
   padding: 0;
   background: transparent;
   border: 0;
   border-radius: 8px;
 }
-.hero-controls button:focus-visible { outline: 2px solid #f0d29a; outline-offset: 0; }
-.hero-dot::before { content: ""; width: 8px; height: 8px; background: rgb(255 255 255 / 45%); border-radius: 999px; }
+.hero-controls button:focus-visible { outline: 2px solid var(--gold-soft); outline-offset: 0; }
+.hero-dot::before { content: ""; width: 7px; height: 7px; background: rgb(255 255 255 / 50%); border-radius: 999px; }
 .hero-dot:hover::before { background: #fff; }
-.hero-dot[aria-current="true"]::before { width: 20px; background: #f0d29a; }
-.hero-dot[aria-current="true"] { width: 34px; }
+.hero-dot[aria-current="true"]::before { width: 18px; background: var(--gold-soft); }
+.hero-dot[aria-current="true"] { width: 32px; }
 /* two bars to pause, a triangle to play */
-.hero-pause::before { content: ""; width: 9px; height: 11px; border: solid #fff; border-width: 0 3px; }
-.hero-pause.paused::before { width: 0; height: 0; border-width: 6px 0 6px 10px; border-color: transparent transparent transparent #fff; }
+.hero-pause::before { content: ""; width: 8px; height: 10px; border: solid #fff; border-width: 0 3px; }
+.hero-pause.paused::before { width: 0; height: 0; border-width: 5px 0 5px 9px; border-color: transparent transparent transparent #fff; }
 
-/* Wide enough for the headline to sit beside the picture. */
+/* Wide enough for the words to sit beside the picture. */
 @media (min-width: 760px) {
-  .hero { padding: 74px 0 130px; }
-  .hero-pictures img { height: 100%; object-position: right 20%; }
+  .hero {
+    --edge: 14px;
+    --scallop: 34px;
+    display: flex;
+    align-items: center;
+    min-height: clamp(520px, 64vh, 600px);
+    padding: 56px 0 calc(48px + var(--edge));
+  }
+  .hero-inner { width: 100%; }
+  .hero-pictures img { height: 100%; object-position: right 22%; }
   .hero-pictures .own img { object-position: center; }
-  .hero h1.own-words { max-width: 11em; }
-  .own-photos .hero-pictures::after { background: linear-gradient(90deg, rgb(var(--shade-hero) / 88%) 0%, rgb(var(--shade-hero) / 76%) 45%, transparent 72%); }
-  .hero-pictures::after { background: linear-gradient(90deg, rgb(var(--shade-hero) / 82%) 0%, rgb(var(--shade-hero) / 62%) 40%, transparent 62%); }
-  .hero-controls { right: 20px; bottom: 68px; }
+  .hero-pictures::after {
+    background:
+      linear-gradient(to top, rgb(var(--shade-hero) / 60%), transparent 34%),
+      linear-gradient(90deg, rgb(var(--shade-hero) / 90%) 0%, rgb(var(--shade-hero) / 72%) 40%, rgb(var(--shade-hero) / 22%) 64%, transparent 78%);
+  }
+  .own-photos .hero-pictures::after {
+    background:
+      linear-gradient(to top, rgb(var(--shade-hero) / 60%), transparent 34%),
+      linear-gradient(90deg, rgb(var(--shade-hero) / 90%) 0%, rgb(var(--shade-hero) / 78%) 46%, transparent 74%);
+  }
+  .hero-lead { min-height: 2lh; }
+  .hero-search { max-width: 920px; margin-top: 26px; }
 }
 
+@media (prefers-reduced-motion: reduce) { .hero-lead { transition: none; } }
 @media (prefers-reduced-motion: no-preference) {
   .hero-pictures picture { transition: opacity 1.4s ease; }
   /* the picture on show draws slowly closer */

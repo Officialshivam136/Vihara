@@ -37,7 +37,7 @@ const SERVICES = {
   },
   makeup: {
     icon: "brush",
-    short: "Makeup", label: "Makeup & Beauty", title: "Makeup Artists", one: "makeup artist",
+    short: "Makeup", label: "Makeup & Beauty", title: "Makeup artists", one: "makeup artist",
     about: "Bridal and groom looks for your functions.",
     photos: ["makeup"],
   },
@@ -49,19 +49,19 @@ const SERVICES = {
   },
   invites: {
     icon: "envelope",
-    short: "Invites", label: "Invites & Gifting", title: "Invitation Makers", one: "invitation maker",
+    short: "Invites", label: "Invites & Gifting", title: "Invitation makers", one: "invitation maker",
     about: "Invitations, favors and gifts.",
     photos: ["invites"],
   },
   mehendi: {
     icon: "sparkle",
-    short: "Mehendi", label: "Mehendi", title: "Mehendi Artists", one: "mehendi artist",
+    short: "Mehendi", label: "Mehendi", title: "Mehendi artists", one: "mehendi artist",
     about: "Mehendi for the bride and family.",
     photos: ["mehendi", "more"],
   },
   honeymoon: {
     icon: "pin",
-    short: "Honeymoon", label: "Honeymoon", title: "Honeymoon Partners", one: "honeymoon partner",
+    short: "Honeymoon", label: "Honeymoon", title: "Honeymoon partners", one: "honeymoon partner",
     about: "Help with your first trip together.",
     photos: ["honeymoon"],
   },
@@ -445,7 +445,7 @@ function vendorCard(category, vendor) {
         el("span", { class: "pick-text", "aria-hidden": "true" }),
         el("span", { class: "trap" }, `Add ${vendor.name} to your plan`)),
       el("a", { class: "details", href: page, "aria-label": `View details of ${vendor.name}` },
-        "View Details →"),
+        "View details"),
     ),
   );
 }
@@ -518,18 +518,18 @@ function drawRatingCounts(wanted) {
 function drawHeading() {
   if (state.view !== "search") return;
   const { category, city } = state;
-  let title = "Wedding Services";
-  if (category === "more") title = "More Wedding Services";
+  let title = "All wedding services";
+  if (category === "more") title = "More wedding services";
   else if (category === HONEYMOON) title = service(category).title;
-  else if (category === "entertainment") title = "Wedding Entertainment";
-  else if (category) title = `Wedding ${service(category).title}`;
+  else if (category === "entertainment") title = "Wedding entertainment";
+  else if (category) title = `Wedding ${service(category).title.toLowerCase()}`;
   $("listing-title").textContent = city ? `${title} in ${city}` : title;
   const count = state.ready
     ? onPage().reduce((all, name) => all + state.vendors[name].length, 0) : 0;
   $("listing-count").textContent = state.ready
     ? `${count} ${count === 1 ? "vendor" : "vendors"} free on ${niceDate(state.date)}`
     : "";
-  $("crumb").textContent = category === "more" ? "More Services"
+  $("crumb").textContent = category === "more" ? "More services"
     : category ? service(category).label : "All services";
 
   const tabs = [["", "All"], ...state.categories.map((name) => [name, service(name).label])];
@@ -776,7 +776,7 @@ function drawVendorPage() {
     el("span", {}, vendor.name));
 
   const book = el("button", { type: "button", class: "primary wide", id: "vendor-book" },
-    chosen ? "In your plan" : "Book Now");
+    chosen ? "In your plan" : "Add to my plan");
   book.addEventListener("click", () => {
     if (!state.ready) {
       askForSearch();
@@ -1279,7 +1279,7 @@ function route() {
   const slot = $(`slot-${view}`);
   $("finder").hidden = !slot;
   if (slot) slot.append($("finder"));
-  $("explore").firstChild.textContent = view === "home" ? "Explore Services " : "Update ";
+  $("explore").firstChild.textContent = view === "home" ? "See who is free " : "Update ";
   if (view !== "search") $("bar").hidden = true; // on search, updateBar decides
   $("checkout-bar").hidden = view !== "checkout";
   window.scrollTo(0, 0);

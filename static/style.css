@@ -1,4 +1,5 @@
-/* Vihara: rani pink and orange on white, heavy sans headings.
+/* Vihara: rani pink and marigold on white. Family and vendor pages set their
+   headings in Rozha One, the face of the wordmark; the admin keeps Poppins.
    Mobile first: one column, wider screens add columns at the end of the file. */
 :root {
   color-scheme: light;
@@ -10,6 +11,7 @@
   --field-line: #d9c2d0;
   --surface: #ffffff;
   --page: #fdf8fa;
+  --page: color-mix(in srgb, var(--accent) 3%, #ffffff); /* a breath of the theme */
   --accent: #d6246e;
   --accent-deep: #ffffff; /* the text that sits on an accent colour */
   --accent-soft: #fde8f1;
@@ -48,6 +50,14 @@
   unicode-range: U+0100-02AF, U+0304, U+0308, U+0329, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C0, U+2113, U+2C60-2C7F, U+A720-A7FF; }
 @font-face { font-family: "Poppins"; font-weight: 700; font-display: swap; src: url("fonts/poppins-latin-ext-700.woff2") format("woff2");
   unicode-range: U+0100-02AF, U+0304, U+0308, U+0329, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C0, U+2113, U+2C60-2C7F, U+A720-A7FF; }
+
+/* Rozha One by the Indian Type Foundry, the face the wordmark is drawn in, for the
+   headings of the family and vendor pages (SIL Open Font License,
+   static/fonts/OFL-rozha-one.txt). One weight; the second file carries the rupee sign. */
+@font-face { font-family: "Rozha One"; font-weight: 400; font-display: swap; src: url("fonts/rozha-one-latin-400.woff2") format("woff2");
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD; }
+@font-face { font-family: "Rozha One"; font-weight: 400; font-display: swap; src: url("fonts/rozha-one-latin-ext-400.woff2") format("woff2");
+  unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C0, U+2113, U+2C60-2C7F, U+A720-A7FF; }
 
 /* Dark pages, chosen with the button at the top (mode.js). The accent of the usual
    theme is lightened here; other themes send their own from /theme.css. */
@@ -144,6 +154,18 @@ a { color: var(--accent); }
 .hint { color: var(--muted); }
 .small { font-size: 0.85rem; }
 .back { display: inline-block; padding: 8px 0; }
+
+/* Family and vendor pages: Rozha One headings, plain system text for the rest.
+   :where() keeps these as weak as the rules above, so any page's own heading
+   rule still wins. */
+body:not(.admin) {
+  --display: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  --heading: "Rozha One", Georgia, "Times New Roman", serif;
+}
+:where(body:not(.admin)) :is(h1, h2) { font-family: var(--heading); font-weight: 400; letter-spacing: 0; line-height: 1.1; font-synthesis: none; }
+:where(body:not(.admin)) h1 { font-size: clamp(1.9rem, 1.6vw + 1.3rem, 2.5rem); }
+:where(body:not(.admin)) h2 { font-size: clamp(1.45rem, 0.8vw + 1.15rem, 1.8rem); }
+:where(body:not(.admin)) :is(h3, h4) { font-family: var(--display); font-weight: 600; letter-spacing: 0; }
 
 /* ---------- forms ---------- */
 .fields { display: grid; gap: 12px; }
@@ -753,10 +775,6 @@ input.field-bad, select.field-bad, textarea.field-bad { border-color: var(--erro
 [data-mode="dark"] .status.confirmed { color: #7be0b3; background: #0f3a2b; border-color: #1f6b50; }
 [data-mode="dark"] .status.completed { color: #9cc0ff; background: #12295c; border-color: #2c4f9a; }
 [data-mode="dark"] .status.cancelled { color: #ff9aa8; background: #3a1620; border-color: #7a2a3c; }
-[data-mode="dark"] .join-band { color: var(--accent-deep); }
-[data-mode="dark"] .join-band h2 { color: var(--accent-deep); }
-[data-mode="dark"] .band-action { color: #fff; background: var(--accent-deep); }
-[data-mode="dark"] .band-action:hover { background: var(--accent-night); }
 [data-mode="dark"] .main-col { background-image: none; }
 
 /* ---------- photos of a vendor's work ---------- */
@@ -772,3 +790,8 @@ input.field-bad, select.field-bad, textarea.field-bad { border-color: var(--erro
 @media (hover: hover) and (prefers-reduced-motion: no-preference) {
   .work-grid a:hover img { transform: scale(1.05); }
 }
+
+/* Family and vendor pages: softer corners and a lighter weight on buttons and
+   fields. Last in the file, so it wins over the shared rules above. */
+:where(body:not(.admin)) button.primary, :where(body:not(.admin)) button.secondary { font-weight: 600; border-radius: 10px; }
+:where(body:not(.admin)) :is(input:not([type="checkbox"]):not([type="radio"]), select, textarea) { border-radius: 10px; }

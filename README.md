@@ -113,7 +113,7 @@ macOS / Linux:
 The server listens on http://127.0.0.1:5000. Stop it with Ctrl+C.
 
 Open http://127.0.0.1:5000 for the customer pages: pick a city and date, press
-**Explore Services**, add vendors (one for each service), check the bundle and
+**See who is free**, add vendors (one for each service), check the bundle and
 send the request. **My booking** shows a request again from its booking ID.
 
 ### Email
@@ -265,8 +265,9 @@ header).
 
 The header of the family pages is styled by `static/header.css`. Below 960px its
 links sit in a menu behind the three-line button. The logo files are
-`static/art/logo*.svg`; the wordmark is the Rozha One typeface (SIL Open Font
-License) turned into shapes, so no font is downloaded.
+`static/art/logo*.svg`; the wordmark is the Rozha One typeface turned into shapes.
+Headings on the family and vendor pages use the same face, from `static/fonts`
+(SIL Open Font License, `OFL-rozha-one.txt`); the admin keeps Poppins.
 
 The home banner's pictures take turns every six seconds (`static/hero.js` and
 `hero.css`), with a pause button and dots; they start paused for people who ask
@@ -274,18 +275,20 @@ their device for less movement. Photos uploaded under **Settings** (up to six,
 kept in the database) replace the built-in ones. To add a built-in one, put a
 `<picture>` in
 `static/index.html` (a 2400×760 file for wide screens, 960×620 for phones) and
-credit it in `static/credits.html`. A gold light passes over the logo now and
-then (`header.css`).
+credit it in `static/credits.html`. The search sits on the banner, and its lower
+edge is cut like the valance of a shamiana, with a marigold at each point (the
+admin's Today card has the same edge). Under it, **How booking works** gives the
+three steps, and the packages read like a rate card.
 
-**Explore Wedding Services** on the home page shows, for each service, three or
-four styles a family can ask for (`static/ideas.js`, pictures
+**Services for every part of the wedding** on the home page shows, for each
+service, three or four styles a family can ask for (`static/ideas.js`, pictures
 `static/photos/style-*.jpg`). They are illustrations, not vendors' work, and every
 tile opens that service's vendors; bookings do not record a style. Credit any new
 picture in `static/credits.html`.
 
 The footer of the family pages is one block in `static/index.html`, styled by
-`static/footer.css`. Its list of services comes from the same list as the Explore
-menu, in `static/app.js`.
+`static/footer.css`. Its list of services comes from the same list as the
+Services menu, in `static/app.js`.
 
 The licences cover the photographers' rights, not the consent of the people shown.
 Before advertising with these pictures, consider using photos from your own
