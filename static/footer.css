@@ -1,35 +1,36 @@
-/* The footer on the family pages: the night colour of the theme, with the light
-   logo, so the page ends on a deep base under the vendor band. Mobile first: one
-   stack. Wide screens put it all in one row. */
+/* The footer on the family pages: the deep maroon of the theme with the light logo
+   and zari-gold headings, so the page ends on a deep base. Mobile first: one stack.
+   Wide screens put it all in one row. */
 .site-foot {
-  --foot-text: rgb(255 255 255 / 76%);
-  --foot-head: var(--gold-soft);
-  padding: 36px 0 16px;
-  font-size: 0.92rem;
+  --foot-text: rgb(255 255 255 / 74%);
+  --foot-head: #ffdea5;
+  padding: 40px 0 16px;
+  font-size: 0.9rem;
   color: var(--foot-text);
-  background: color-mix(in srgb, var(--accent-night) 84%, #000000);
+  background: var(--accent);
 }
-.foot-top { display: grid; grid-template-columns: 1fr 1fr; gap: 22px 16px; }
+[data-mode="dark"] .site-foot { background: var(--accent-night); }
+.foot-top { display: grid; grid-template-columns: 1fr 1fr; gap: 24px 16px; }
 .foot-intro, .foot-services { grid-column: 1 / -1; }
 .foot-services { grid-row: 3; } /* so Plan and Information share a row */
 .foot-brand { margin: 0; }
 .foot-brand img { display: block; width: auto; height: 38px; max-width: 100%; }
-.foot-about { max-width: 32ch; margin: 10px 0 0; line-height: 1.5; }
-.foot-contact { display: flex; flex-direction: column; align-items: flex-start; gap: 4px; margin: 10px 0 0; overflow-wrap: anywhere; }
+.foot-about { max-width: 32ch; margin: 12px 0 0; line-height: 1.55; }
+.foot-contact { display: flex; flex-direction: column; align-items: flex-start; gap: 4px; margin: 12px 0 0; overflow-wrap: anywhere; }
 .foot-contact[hidden] { display: none; }
 .foot-contact a { color: #fff; }
 
-.site-foot h2 { margin: 0 0 6px; font: 600 0.95rem/1.4 var(--display); color: var(--foot-head); }
+.site-foot h2 { margin: 0 0 8px; font: 600 1.05rem/1.4 var(--heading); letter-spacing: 0; color: var(--foot-head); }
 .site-foot ul { margin: 0; padding: 0; list-style: none; }
-.foot-services ul { display: flex; flex-wrap: wrap; column-gap: 18px; }
+.foot-services ul { display: flex; flex-wrap: wrap; column-gap: 20px; }
 .site-foot a { display: inline-block; padding: 4px 0; line-height: 1.4; color: var(--foot-text); text-decoration: none; }
 .site-foot a:hover { color: #fff; text-decoration: underline; text-underline-offset: 4px; }
 .site-foot a:focus-visible { outline: 2px solid var(--foot-head); outline-offset: 2px; }
 
-.foot-end { margin: 24px 0 0; padding-top: 14px; font-size: 0.82rem; text-align: center; color: rgb(255 255 255 / 60%); border-top: 1px solid rgb(255 255 255 / 12%); }
+.foot-end { margin: 28px 0 0; padding-top: 16px; font-size: 0.8rem; text-align: center; color: rgb(255 255 255 / 60%); border-top: 1px solid rgb(255 255 255 / 12%); }
 
 @media (min-width: 900px) {
-  .site-foot { padding-top: 48px; }
+  .site-foot { padding-top: 56px; }
   .foot-top { grid-template-columns: minmax(0, 1.3fr) auto minmax(0, 2.2fr) auto; gap: 16px 48px; }
   .foot-intro, .foot-services { grid-column: auto; grid-row: auto; }
   .foot-services ul { display: grid; grid-template-columns: repeat(3, auto); justify-content: start; column-gap: 28px; }

@@ -1,10 +1,11 @@
-/* Vihara: rani pink and marigold on white. Family and vendor pages set their
-   headings in Rozha One, the face of the wordmark; the admin keeps Poppins.
+/* Vihara: maroon on ivory, as in the founder's first design. Family and vendor
+   pages set their headings in Playfair Display and the rest in Poppins; the admin
+   keeps Poppins headings on its own page colours.
    Mobile first: one column, wider screens add columns at the end of the file. */
 :root {
   color-scheme: light;
-  /* Rani pink and orange on white. Text and page colours are fixed; a theme chosen
-     in the admin page changes the accent colours from /theme.css (site_settings.py). */
+  /* Maroon and marigold. Text and page colours are fixed; a theme chosen in the
+     admin page changes the accent colours from /theme.css (site_settings.py). */
   --ink: #24121f;
   --muted: #6e5869;
   --line: #f0e1ea;
@@ -12,24 +13,24 @@
   --surface: #ffffff;
   --page: #fdf8fa;
   --page: color-mix(in srgb, var(--accent) 3%, #ffffff); /* a breath of the theme */
-  --accent: #d6246e;
+  --accent: #64122f;
   --accent-deep: #ffffff; /* the text that sits on an accent colour */
-  --accent-soft: #fde8f1;
-  --accent-bright: #e63b84;
-  --accent-strong: #b3195a;
-  --accent-night: #2b0b20;
-  --accent-dusk: #4a1238;
-  --accent-scrim: #2b0b20;
-  --accent-mist: #fde8f1;
-  --accent-mist-foot: #fde8f1;
-  --accent-mist-soft: #fde8f1;
+  --accent-soft: #fbeaec;
+  --accent-bright: #7d1a3d;
+  --accent-strong: #4a0d22;
+  --accent-night: #2c0c17;
+  --accent-dusk: #4a1424;
+  --accent-scrim: #2c0c17;
+  --accent-mist: #fbeaec;
+  --accent-mist-foot: #fbeaec;
+  --accent-mist-soft: #fbeaec;
   --accent-mist-warm: #ffffff;
-  --shade: 179 25 90;
-  --shade-mid: 179 25 90;
-  --shade-deep: 43 11 32;
-  --shade-hero: 43 11 32;
-  --shade-warm: 43 11 32;
-  --shade-ink: 43 11 32;
+  --shade: 74 13 34;
+  --shade-mid: 74 13 34;
+  --shade-deep: 44 12 23;
+  --shade-hero: 44 12 23;
+  --shade-warm: 44 12 23;
+  --shade-ink: 44 12 23;
   --gold: #ff7a1a;
   --gold-light: #b5480a; /* orange that reads on white; lighter on dark parts */
   --marigold: #e8650c;
@@ -51,12 +52,20 @@
 @font-face { font-family: "Poppins"; font-weight: 700; font-display: swap; src: url("fonts/poppins-latin-ext-700.woff2") format("woff2");
   unicode-range: U+0100-02AF, U+0304, U+0308, U+0329, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C0, U+2113, U+2C60-2C7F, U+A720-A7FF; }
 
-/* Rozha One by the Indian Type Foundry, the face the wordmark is drawn in, for the
-   headings of the family and vendor pages (SIL Open Font License,
-   static/fonts/OFL-rozha-one.txt). One weight; the second file carries the rupee sign. */
-@font-face { font-family: "Rozha One"; font-weight: 400; font-display: swap; src: url("fonts/rozha-one-latin-400.woff2") format("woff2");
+@font-face { font-family: "Poppins"; font-weight: 400; font-display: swap; src: url("fonts/poppins-latin-400.woff2") format("woff2");
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+2000-206F, U+20AC, U+2122, U+2212, U+FEFF, U+FFFD; }
+@font-face { font-family: "Poppins"; font-weight: 400; font-display: swap; src: url("fonts/poppins-latin-ext-400.woff2") format("woff2");
+  unicode-range: U+0100-02AF, U+0304, U+0308, U+0329, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C0, U+2113, U+2C60-2C7F, U+A720-A7FF; }
+@font-face { font-family: "Poppins"; font-weight: 500; font-display: swap; src: url("fonts/poppins-latin-500.woff2") format("woff2");
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+2000-206F, U+20AC, U+2122, U+2212, U+FEFF, U+FFFD; }
+@font-face { font-family: "Poppins"; font-weight: 500; font-display: swap; src: url("fonts/poppins-latin-ext-500.woff2") format("woff2");
+  unicode-range: U+0100-02AF, U+0304, U+0308, U+0329, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C0, U+2113, U+2C60-2C7F, U+A720-A7FF; }
+
+/* Playfair Display for the headings of the family and vendor pages (SIL Open Font
+   License, static/fonts/OFL-playfair-display.txt). One file holds every weight. */
+@font-face { font-family: "Playfair Display"; font-weight: 400 900; font-display: swap; src: url("fonts/playfair-display-latin.woff2") format("woff2");
   unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD; }
-@font-face { font-family: "Rozha One"; font-weight: 400; font-display: swap; src: url("fonts/rozha-one-latin-ext-400.woff2") format("woff2");
+@font-face { font-family: "Playfair Display"; font-weight: 400 900; font-display: swap; src: url("fonts/playfair-display-latin-ext.woff2") format("woff2");
   unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C0, U+2113, U+2C60-2C7F, U+A720-A7FF; }
 
 /* Dark pages, chosen with the button at the top (mode.js). The accent of the usual
@@ -69,11 +78,11 @@
   --field-line: #5a3d50;
   --surface: #1f121b;
   --page: #140b12;
-  --accent: #e46e9f;
-  --accent-deep: #2b0b20;
-  --accent-soft: #3f1026;
-  --accent-bright: #e989b1;
-  --accent-strong: #eea3c2;
+  --accent: #ffb1c2;
+  --accent-deep: #600e2c;
+  --accent-soft: #3d2229;
+  --accent-bright: #ffc4d1;
+  --accent-strong: #ffd9e0;
   --accent-mist-warm: #1f121b;
   --shade: 0 0 0;
   --shade-mid: 0 0 0;
@@ -155,17 +164,42 @@ a { color: var(--accent); }
 .small { font-size: 0.85rem; }
 .back { display: inline-block; padding: 8px 0; }
 
-/* Family and vendor pages: Rozha One headings, plain system text for the rest.
-   :where() keeps these as weak as the rules above, so any page's own heading
-   rule still wins. */
+/* Family and vendor pages: Playfair Display headings and Poppins for the rest, on
+   an ivory page, as in the founder's first design. :where() keeps these as weak as
+   the rules above, so any page's own rule still wins. */
 body:not(.admin) {
-  --display: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
-  --heading: "Rozha One", Georgia, "Times New Roman", serif;
+  --display: "Poppins", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  --heading: "Playfair Display", Georgia, "Times New Roman", serif;
+  --figure: "Poppins", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  --ink: #22191b;
+  --muted: #544245;
+  --line: #dac0c4;
+  --field-line: #c9adb2;
+  --page: #fff8f7;
+  --star: #e8901c;
+  --zari: #d4a843; /* the fine gold line of a wedding card */
+  --warm: #835335; /* the brown of small icons */
+  --title: var(--accent); /* headings are maroon, as in the first design */
+  font: 400 0.9375rem/1.6 var(--display);
 }
-:where(body:not(.admin)) :is(h1, h2) { font-family: var(--heading); font-weight: 400; letter-spacing: 0; line-height: 1.1; font-synthesis: none; }
-:where(body:not(.admin)) h1 { font-size: clamp(1.9rem, 1.6vw + 1.3rem, 2.5rem); }
-:where(body:not(.admin)) h2 { font-size: clamp(1.45rem, 0.8vw + 1.15rem, 1.8rem); }
+[data-mode="dark"] body:not(.admin) {
+  --ink: #f0dee0;
+  --muted: #dac0c4;
+  --line: #544245;
+  --field-line: #6d5659;
+  --page: #1a1113;
+  --surface: #261d1f;
+  --star: #f2a640;
+  --zari: #d4a843;
+  --warm: #f9b894;
+  --title: var(--ink);
+}
+@media (min-width: 760px) { body:not(.admin) { font-size: 1rem; } }
+:where(body:not(.admin)) :is(h1, h2) { font-family: var(--heading); font-weight: 600; letter-spacing: -0.01em; line-height: 1.15; font-synthesis: none; color: var(--title); }
+:where(body:not(.admin)) h1 { font-size: clamp(1.85rem, 1.5vw + 1.35rem, 2.5rem); }
+:where(body:not(.admin)) h2 { font-size: clamp(1.4rem, 0.8vw + 1.15rem, 1.85rem); }
 :where(body:not(.admin)) :is(h3, h4) { font-family: var(--display); font-weight: 600; letter-spacing: 0; }
+:where(body:not(.admin)) :is(h2 span, .back-home, .tag) { font-family: var(--display); }
 
 /* ---------- forms ---------- */
 .fields { display: grid; gap: 12px; }
@@ -702,13 +736,11 @@ input.field-bad, select.field-bad, textarea.field-bad { border-color: var(--erro
 
 /* Whatever answers a pointer stays put on a phone, where hover sticks. */
 @media (hover: hover) and (prefers-reduced-motion: no-preference) {
-  .card:hover, .packages li:hover, .ideas button:hover, .stat:hover, .booking:hover {
+  /* The family pages' cards answer in site.css. */
+  .stat:hover, .booking:hover {
     transform: translateY(-4px);
     box-shadow: 0 16px 34px rgb(var(--shade) / 16%);
   }
-  .card-photo, .packages li, .ideas button { overflow: hidden; }
-  .card-photo img, .packages img, .ideas img { transition: transform 0.5s cubic-bezier(0.2, 0.7, 0.2, 1), filter 0.2s; }
-  .card:hover .card-photo img, .packages li:hover img, .ideas button:hover img { transform: scale(1.06); }
   .stat, .booking { transition: transform 0.18s, box-shadow 0.18s; }
   tbody tr, .lines li { transition: background-color 0.15s; }
   tbody tr:hover { background: var(--accent-soft); }
@@ -769,7 +801,7 @@ input.field-bad, select.field-bad, textarea.field-bad { border-color: var(--erro
 .mode-toggle .ico { --icon: url("art/icon-moon.svg"); }
 [data-mode="dark"] .mode-toggle .ico { --icon: url("art/icon-sun.svg"); }
 
-[data-mode="dark"] .customer header.site { background: rgb(20 11 18 / 90%); }
+[data-mode="dark"] .customer header.site { background: color-mix(in srgb, var(--surface) 96%, transparent); }
 [data-mode="dark"] button.primary:disabled { color: #8f7a88; background: #3a2533; }
 [data-mode="dark"] .status.pending { color: var(--gold-light); background: var(--warn-bg); border-color: #7a4a1c; }
 [data-mode="dark"] .status.confirmed { color: #7be0b3; background: #0f3a2b; border-color: #1f6b50; }
@@ -791,7 +823,31 @@ input.field-bad, select.field-bad, textarea.field-bad { border-color: var(--erro
   .work-grid a:hover img { transform: scale(1.05); }
 }
 
-/* Family and vendor pages: softer corners and a lighter weight on buttons and
-   fields. Last in the file, so it wins over the shared rules above. */
-:where(body:not(.admin)) button.primary, :where(body:not(.admin)) button.secondary { font-weight: 600; border-radius: 10px; }
-:where(body:not(.admin)) :is(input:not([type="checkbox"]):not([type="radio"]), select, textarea) { border-radius: 10px; }
+/* Family and vendor pages, as in the design screens: round buttons and chips, softly
+   rounded fields and cards. Last in the file, so it wins over the shared rules
+   above. One kind of button: the same height and type wherever it is, with the words
+   and icon centred, so buttons side by side line up. */
+:where(body:not(.admin)) :is(button.primary, button.secondary) {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 48px;
+  padding: 0 24px;
+  font: 600 0.875rem/1.2 var(--display);
+  letter-spacing: 0.1px;
+  border-radius: 999px;
+}
+:where(body:not(.admin)) :is(button.primary, button.secondary) .ico { width: 18px; height: 18px; }
+:where(body:not(.admin)) button.primary:hover:not(:disabled) { background: var(--accent-strong); box-shadow: none; transform: none; }
+:where(body:not(.admin)) button.primary:disabled { color: var(--muted); background: color-mix(in srgb, var(--muted) 18%, var(--surface)); }
+:where(body:not(.admin)) button.secondary { color: var(--accent); background: var(--surface); border-color: var(--line); }
+:where(body:not(.admin)) button.secondary:hover:not(:disabled) { background: var(--accent-soft); border-color: var(--accent); }
+/* As weak as the shared field rule, so a page's own field rule still wins. */
+body:not(.admin) :where(input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="file"]), select, textarea) { min-height: 48px; border-color: var(--field-line); border-radius: 12px; }
+body:not(.admin) :where(textarea) { min-height: 96px; }
+:where(body:not(.admin)) :focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+:where(body:not(.admin)) label[for] { font-size: 0.8rem; font-weight: 500; }
+:where(body:not(.admin)) .panel { padding: 24px; border-radius: 16px; box-shadow: none; }
+:where(body:not(.admin)) :is(.total-line strong, .bar-text strong) { font-family: var(--figure); font-weight: 600; font-variant-numeric: tabular-nums; }
+:where(body:not(.admin)) .error { font-weight: 500; }

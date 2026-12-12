@@ -325,7 +325,7 @@ def test_settings_need_the_key_and_are_saved(client):
     assert client.get("/api/admin/settings").status_code == 401
     assert client.patch("/api/admin/settings", json={"theme": "kesar"}).status_code == 401
     first = client.get("/api/admin/settings", headers=AUTH).get_json()
-    assert first["theme"] == "rani" and first["invoice"] == {}
+    assert first["theme"] == "maroon" and first["invoice"] == {}
     assert [t["key"] for t in first["themes"]] == list(site_settings.THEMES)
     saved = settings(client, invoice={**DETAILS, "gstin": GSTIN.lower(), "rate": 18,
                                       "mode": "included", "tax_type": "igst"}).get_json()
@@ -347,7 +347,7 @@ def test_the_usual_theme_changes_nothing(client):
     assert response.mimetype == "text/css" and b"--accent" not in response.data
     logo = client.get("/theme/logo-light.svg")
     assert logo.mimetype == "image/svg+xml"
-    assert "#d6246e" in logo.get_data(as_text=True).lower()  # the rani pink accent
+    assert "#64122f" in logo.get_data(as_text=True).lower()  # the maroon accent
 
 
 def test_a_chosen_theme_recolours_the_pages_and_the_logo(client):

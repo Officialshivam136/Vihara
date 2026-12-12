@@ -15,6 +15,9 @@ VARIABLES = ("accent", "accent-deep", "accent-soft", "accent-bright", "accent-st
 # The same white page for every theme; only the accent changes. Each is (accent,
 # text on it, tint, bright, strong, night, dusk, scrim, light text on night).
 THEMES = {
+    # Maroon on blush white: the colours of the founder's design screens (Stitch).
+    "maroon": ("Maroon", ("#64122f", "#ffffff", "#fbeaec", "#7d1a3d", "#4a0d22",
+                          "#2c0c17", "#4a1424", "#2c0c17", "#fbeaec")),
     "rani": ("Rani pink", ("#d6246e", "#ffffff", "#fde8f1", "#e63b84", "#b3195a",
                            "#2b0b20", "#4a1238", "#2b0b20", "#fde8f1")),
     "kesar": ("Kesar", ("#c2410c", "#ffffff", "#ffedd5", "#ea580c", "#9a3412",
@@ -26,7 +29,13 @@ THEMES = {
     "jamun": ("Jamun", ("#7e22ce", "#ffffff", "#f1e4fd", "#9333ea", "#6419a6",
                         "#1f0a35", "#33145a", "#1f0a35", "#f1e4fd")),
 }
-DEFAULT_THEME = "rani"
+DEFAULT_THEME = "maroon"
+# Dark pages lighten the accent by a rule (dark_colours). A deep accent comes out
+# too dull to read that way, so it names its own dark colours here.
+DARK_OWN = {
+    "maroon": {"accent": "#ffb1c2", "accent-deep": "#600e2c", "accent-soft": "#3d2229",
+               "accent-bright": "#ffc4d1", "accent-strong": "#ffd9e0"},
+}
 
 # The wine shades drawn in the logo files, and what replaces each in a theme.
 LOGOS = ("logo.svg", "logo-light.svg", "logo-mark.svg", "logo-mark-light.svg")
@@ -81,7 +90,7 @@ def dark_colours(theme):
     accent, night = THEMES[theme][1][0], THEMES[theme][1][5]
     return {"accent": _mix(accent, "#ffffff", 0.34), "accent-deep": night,
             "accent-soft": _mix(accent, DARK_PAGE, 0.78), "accent-bright": _mix(accent, "#ffffff", 0.46),
-            "accent-strong": _mix(accent, "#ffffff", 0.58)}
+            "accent-strong": _mix(accent, "#ffffff", 0.58), **DARK_OWN.get(theme, {})}
 
 
 def theme_css(theme):

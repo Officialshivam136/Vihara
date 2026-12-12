@@ -1,7 +1,8 @@
 /* The header on the family pages: logo, main links and, on phones, the menu.
-   Quiet on purpose: the banner below carries the colour. The logo files are
-   art/logo*.svg. Mobile first: the links sit in a menu that drops down; from 960px
-   they sit in the header itself. */
+   White and quiet, as in the founder's first design: the banner below carries the
+   colour, and the one maroon button is My booking. The logo files are art/logo*.svg.
+   Mobile first: the links sit in a menu that drops down; from 960px they sit in
+   the header itself. */
 
 html:has(body.customer) { scroll-padding-top: 84px; }
 
@@ -14,18 +15,18 @@ html:has(body.customer) { scroll-padding-top: 84px; }
   align-items: center;
   gap: 8px;
   min-height: 64px;
-  padding: 8px 12px;
-  background: color-mix(in srgb, var(--surface) 92%, transparent);
-  -webkit-backdrop-filter: blur(14px) saturate(1.3);
-  backdrop-filter: blur(14px) saturate(1.3);
+  padding: 8px 12px 8px 16px;
+  background: color-mix(in srgb, var(--surface) 97%, transparent);
+  -webkit-backdrop-filter: blur(14px) saturate(1.2);
+  backdrop-filter: blur(14px) saturate(1.2);
   border-bottom: 1px solid var(--line);
 }
-.customer header.site.scrolled { box-shadow: 0 6px 20px rgb(var(--shade-ink) / 8%); }
+.customer header.site.scrolled { box-shadow: 0 6px 20px rgb(var(--shade-ink) / 7%); }
 .customer header.site .brand { margin-right: auto; line-height: 0; }
 .customer header.site .brand img { width: auto; height: 34px; }
 
 /* ---------- icon buttons and My booking ---------- */
-.head-actions { display: flex; align-items: center; gap: 2px; }
+.head-actions { display: flex; align-items: center; gap: 4px; }
 
 .customer .round, .customer header.site .mode-toggle {
   display: inline-grid;
@@ -37,9 +38,11 @@ html:has(body.customer) { scroll-padding-top: 84px; }
   color: var(--ink);
   background: transparent;
   border: 0;
-  border-radius: 12px;
+  border-radius: 999px;
 }
-.customer .round:hover, .customer header.site .mode-toggle:hover { color: var(--accent-strong); background: var(--band); }
+@media (hover: hover) {
+  .customer .round:hover, .customer header.site .mode-toggle:hover { color: var(--accent); background: var(--band); }
+}
 
 .signin {
   display: inline-flex;
@@ -50,16 +53,15 @@ html:has(body.customer) { scroll-padding-top: 84px; }
   width: 42px;
   height: 42px;
   margin-left: 4px;
-  font-size: 0.92rem;
-  font-weight: 600;
+  font: 600 0.9rem/1.2 var(--display);
   color: var(--accent-deep);
   text-decoration: none;
   white-space: nowrap;
   background: var(--accent);
-  border-radius: 12px;
+  border-radius: 999px;
 }
 .signin .ico { width: 18px; height: 18px; }
-.signin:hover { background: var(--accent-bright); }
+.signin:hover { background: var(--accent-strong); }
 .signin[aria-current="page"] { box-shadow: 0 0 0 2px var(--surface), 0 0 0 4px var(--accent); }
 .signin-text { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
 
@@ -75,7 +77,7 @@ html:has(body.customer) { scroll-padding-top: 84px; }
 .burger span::before, .burger span::after { content: ""; position: absolute; left: 0; }
 .burger span::before { top: -6px; }
 .burger span::after { top: 6px; }
-.customer .burger[aria-expanded="true"] { color: var(--accent-strong); background: var(--band); }
+.customer .burger[aria-expanded="true"] { color: var(--accent); background: var(--band); }
 .burger[aria-expanded="true"] span { background: transparent; }
 .burger[aria-expanded="true"] span::before { top: 0; background: currentcolor; transform: rotate(45deg); }
 .burger[aria-expanded="true"] span::after { top: 0; background: currentcolor; transform: rotate(-45deg); }
@@ -86,7 +88,7 @@ html:has(body.customer) { scroll-padding-top: 84px; }
   display: inline-flex;
   align-items: center;
   gap: 12px;
-  font: 600 0.95rem/1.2 var(--display);
+  font: 500 0.94rem/1.2 var(--display);
   color: var(--ink);
   text-decoration: none;
   white-space: nowrap;
@@ -94,16 +96,16 @@ html:has(body.customer) { scroll-padding-top: 84px; }
   border: 0;
   cursor: pointer;
 }
-.nav-link:hover { color: var(--accent-strong); background: var(--band); }
-.nav-link[aria-current="page"] { color: var(--accent-strong); }
+.nav-link:hover { color: var(--accent); background: var(--band); }
+.nav-link[aria-current="page"] { font-weight: 600; color: var(--accent); }
 .nav-link .ico { color: var(--muted); }
 .nav-link[aria-current="page"] .ico { color: var(--accent); }
-.caret { display: inline-block; width: 7px; height: 7px; margin: -3px 2px 0 6px; border: solid currentcolor; border-width: 0 2px 2px 0; transform: rotate(45deg); }
+.caret { display: inline-block; width: 7px; height: 7px; margin: -3px 2px 0 6px; border: solid currentcolor; border-width: 0 1.5px 1.5px 0; transform: rotate(45deg); }
 .nav-link[aria-expanded="true"] .caret { margin-top: 4px; transform: rotate(225deg); }
 
 .menu { margin: 0; padding: 6px; list-style: none; }
-.menu a { display: flex; align-items: center; gap: 10px; min-height: 44px; padding: 8px 10px; font-size: 0.93rem; line-height: 1.25; color: var(--ink); text-decoration: none; border-radius: 10px; }
-.menu a:hover { color: var(--accent-strong); background: var(--band); }
+.menu a { display: flex; align-items: center; gap: 10px; min-height: 44px; padding: 8px 10px; font-size: 0.92rem; line-height: 1.25; color: var(--ink); text-decoration: none; border-radius: 10px; }
+.menu a:hover { color: var(--accent); background: var(--band); }
 .menu .ico { width: 18px; height: 18px; color: var(--accent); }
 
 /* ---------- phones and tablets: the drop-down menu ---------- */
@@ -119,7 +121,7 @@ html:has(body.customer) { scroll-padding-top: 84px; }
     max-height: calc(100dvh - 64px);
     overflow-y: auto;
     overscroll-behavior: contain;
-    padding: 10px 12px 18px;
+    padding: 12px 12px 20px;
     background: var(--surface);
     border-bottom: 1px solid var(--line);
     border-radius: 0 0 20px 20px;
@@ -130,8 +132,8 @@ html:has(body.customer) { scroll-padding-top: 84px; }
   }
   header.site.open .main-nav { visibility: visible; opacity: 1; transform: none; }
   /* The page steps back while the menu is open; a tap outside closes it. */
-  header.site.open ~ main, header.site.open ~ footer { opacity: 0.35; pointer-events: none; }
-  .nav-link { width: 100%; min-height: 50px; padding: 10px 14px; text-align: left; font-size: 1.02rem; border-radius: 12px; }
+  header.site.open ~ :is(main, footer, .tabbar, .bar) { opacity: 0.35; pointer-events: none; }
+  .nav-link { width: 100%; min-height: 52px; padding: 10px 14px; text-align: left; font-size: 1rem; border-radius: 12px; }
   .nav-link[aria-current="page"] { background: var(--band); }
   .nav-link .caret { margin-left: auto; }
   .explore .menu { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 2px 6px; margin: 4px 0; padding: 6px; background: var(--band); border-radius: 14px; }
@@ -150,23 +152,22 @@ html:has(body.customer) { scroll-padding-top: 84px; }
 /* ---------- wide screens: links in the header ---------- */
 @media (min-width: 960px) {
   .customer .burger { display: none; }
-  .customer header.site { min-height: 68px; gap: 12px; padding-block: 10px; }
+  .customer header.site { min-height: 80px; gap: 12px; padding-block: 12px; }
   .customer header.site .brand { margin-right: 0; }
-  .main-nav { display: flex; align-items: center; gap: 2px; margin: 0 auto 0 20px; }
-  .nav-link { gap: 6px; min-height: 44px; padding: 8px 12px; font-size: 0.94rem; border-radius: 10px; }
+  /* the links sit in one pill, the page being shown filled */
+  .main-nav { display: flex; align-items: center; gap: 2px; margin: 0 auto 0 24px; padding: 4px; background: var(--low); border: 1px solid var(--line); border-radius: 999px; }
+  .nav-link { gap: 6px; min-height: 40px; padding: 8px 18px; font-size: 0.93rem; border-radius: 999px; }
   .nav-link .ico { display: none; }
-  /* the page being shown is underlined */
-  .nav-link[aria-current="page"]::after { content: ""; position: absolute; left: 12px; right: 12px; bottom: 5px; height: 2px; background: var(--accent); border-radius: 2px; }
-  .nav-link[aria-current="page"]:hover { background: var(--band); }
+  .nav-link[aria-current="page"] { color: var(--accent-deep); background: var(--accent); }
+  .nav-link[aria-current="page"]:hover { color: var(--accent-deep); background: var(--accent-strong); }
   .explore { position: relative; }
-  .explore .menu { position: absolute; top: calc(100% + 10px); left: 0; display: grid; grid-template-columns: repeat(2, 210px); gap: 2px; padding: 8px; background: var(--surface); border: 1px solid var(--line); border-radius: 16px; box-shadow: var(--lift-high); }
+  .explore .menu { position: absolute; top: calc(100% + 10px); left: 0; display: grid; grid-template-columns: repeat(2, 216px); gap: 2px; padding: 8px; background: var(--surface); border: 1px solid var(--line); border-radius: 16px; box-shadow: var(--lift-high); }
 }
 
 @media (min-width: 1160px) {
   .customer header.site { padding-inline: max(24px, calc((100% - 1132px) / 2)); }
   .customer header.site .brand img { height: 40px; }
-  .nav-link { padding-inline: 14px; }
-  .nav-link[aria-current="page"]::after { left: 14px; right: 14px; }
+  .nav-link { padding-inline: 20px; }
 }
 
 /* ---------- movement, for those who want it ---------- */

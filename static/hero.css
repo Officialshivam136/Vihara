@@ -1,80 +1,81 @@
-/* The home banner: a wedding photograph with the headline and the search on it.
-   hero.js changes the pictures and draws the dots. The lower edge is cut like the
-   valance of a shamiana, with a marigold at each point; the admin's Today card has
-   the same edge. Mobile first: the picture sits above the words; from 760px it
-   fills the banner, with the words on its darker left side. */
+/* The home banner: a wedding photograph with the headline on it and the search
+   card resting on its lower edge, as in the founder's first design. hero.js changes
+   the pictures and draws the dots. Mobile first: the words sit at the foot of the
+   picture; from 760px they sit on its darker left side. */
+
+#view-home { --overhang: 16px; } /* how far the search card reaches below the picture */
+
+/* a maroon band behind the banner; on phones the picture runs edge to edge */
+.hero-band { background: var(--accent); }
+.hero-band > .wrap { max-width: none; padding-inline: 0; }
 
 .hero {
-  --edge: 12px;    /* how far the scallops hang */
-  --scallop: 30px; /* how wide each one is */
   position: relative;
   isolation: isolate;
-  padding: 244px 0 calc(28px + var(--edge));
+  display: flex;
+  align-items: flex-end;
+  min-height: 300px;
+  padding: 72px 20px calc(var(--overhang) + 28px);
   color: #fff;
   background: var(--accent-night);
-  /* a straight cut down to the scallops, then a row of half circles */
-  -webkit-mask:
-    linear-gradient(#000 0 0) top / 100% calc(100% - var(--edge)) no-repeat,
-    radial-gradient(closest-side, #000 92%, transparent) bottom / var(--scallop) calc(var(--edge) * 2) round no-repeat;
-  mask:
-    linear-gradient(#000 0 0) top / 100% calc(100% - var(--edge)) no-repeat,
-    radial-gradient(closest-side, #000 92%, transparent) bottom / var(--scallop) calc(var(--edge) * 2) round no-repeat;
-}
-/* a marigold at the point of each scallop */
-.hero::after {
-  content: "";
-  position: absolute;
-  inset: auto 0 0;
-  height: calc(var(--edge) * 2);
-  pointer-events: none;
-  background: radial-gradient(circle at 50% 72%, var(--marigold) 3px, transparent 3.6px) 0 0 / var(--scallop) 100% round no-repeat;
 }
 
 .hero-pictures { position: absolute; inset: 0; z-index: -1; overflow: hidden; }
 .hero-pictures picture { position: absolute; inset: 0; opacity: 0; }
 .hero-pictures picture.on { opacity: 1; }
-.hero-pictures img { display: block; width: 100%; height: 300px; object-fit: cover; object-position: center top; }
+.hero-pictures img { display: block; width: 100%; height: 100%; object-fit: cover; object-position: center 25%; }
 /* darkens the part the words sit on */
 .hero-pictures::after {
   content: "";
   position: absolute;
   inset: 0;
-  background: linear-gradient(to bottom, transparent 96px, rgb(var(--shade-hero) / 88%) 232px, var(--accent-night) 300px);
+  background: linear-gradient(to bottom, rgb(var(--shade-hero) / 28%) 0%, rgb(var(--shade-hero) / 0%) 22%,
+    rgb(var(--shade-hero) / 55%) 50%, rgb(var(--shade-hero) / 90%) 100%);
 }
 
-.hero-inner { position: relative; }
+.hero-inner { position: relative; width: 100%; }
 .hero h1 {
-  max-width: 11em;
+  max-width: 12em;
   margin: 0 0 12px;
-  font: 400 clamp(2.45rem, 2.8vw + 1.4rem, 4rem) / 1.03 var(--heading);
-  letter-spacing: 0;
+  font: 700 clamp(2rem, 2.2vw + 1.4rem, 3rem) / 1.17 var(--heading);
+  letter-spacing: -0.01em;
   color: #fff;
   text-wrap: balance;
-  text-shadow: 0 2px 20px rgb(var(--shade-warm) / 45%);
+  text-shadow: 0 2px 24px rgb(var(--shade-warm) / 40%);
 }
-.hero h1.own-words { max-width: 11em; }
+.hero h1.own-words { max-width: 12em; }
 .hero-lead {
   max-width: 46ch;
-  min-height: 3lh; /* the lines take turns; the words below stay put */
+  min-height: 3lh; /* the lines take turns; what is below stays put */
   margin: 0;
-  font-size: clamp(1rem, 0.3vw + 0.95rem, 1.18rem);
-  line-height: 1.5;
+  font-size: clamp(0.95rem, 0.3vw + 0.9rem, 1.12rem);
+  line-height: 1.55;
   color: rgb(255 255 255 / 88%);
-  text-shadow: 0 1px 10px rgb(var(--shade-warm) / 60%);
+  text-shadow: 0 1px 12px rgb(var(--shade-warm) / 50%);
   transition: opacity 0.3s ease;
 }
 .hero-lead.swap { opacity: 0; animation: none; }
-.hero-search { margin-top: 18px; }
-.hero-search .search { margin: 0; }
 
-/* ---------- pause button and dots, under the words they change ---------- */
+/* The one ornament: a short gold rule under the headline. */
+.flourish { display: block; width: 64px; height: 2px; margin-top: 20px; background: var(--zari); border-radius: 2px; }
+
+/* The search card rests on the lower edge of the picture. */
+.hero-search { position: relative; z-index: 1; margin-top: calc(-1 * var(--overhang)); }
+.hero-search .search { margin: 0; border-color: var(--line); box-shadow: var(--lift-high); }
+.promises-wrap { margin-top: 24px; }
+
+/* ---------- pause button and dots, in a corner of the picture ---------- */
 .hero-controls {
+  position: absolute;
+  top: 12px;
+  right: 12px;
   display: inline-flex;
   align-items: center;
-  margin: 14px 0 0;
   padding: 0 6px;
-  background: rgb(0 0 0 / 26%);
+  background: rgb(0 0 0 / 30%);
   border-radius: 999px;
+  -webkit-backdrop-filter: blur(6px);
+  backdrop-filter: blur(6px);
 }
 .hero-controls[hidden] { display: none; }
 .hero-controls button {
@@ -96,31 +97,29 @@
 .hero-pause::before { content: ""; width: 8px; height: 10px; border: solid #fff; border-width: 0 3px; }
 .hero-pause.paused::before { width: 0; height: 0; border-width: 5px 0 5px 9px; border-color: transparent transparent transparent #fff; }
 
-/* Wide enough for the words to sit beside the picture. */
+/* Wide enough for the words to sit beside the picture's subject. */
 @media (min-width: 760px) {
-  .hero {
-    --edge: 14px;
-    --scallop: 34px;
-    display: flex;
-    align-items: center;
-    min-height: clamp(520px, 64vh, 600px);
-    padding: 56px 0 calc(48px + var(--edge));
-  }
-  .hero-inner { width: 100%; }
-  .hero-pictures img { height: 100%; object-position: right 22%; }
+  #view-home { --overhang: 56px; }
+  .hero-band { padding: 24px 0 0; }
+  .hero-band > .wrap { max-width: 1180px; padding-inline: 24px; }
+  .hero { align-items: center; min-height: 480px; padding: 64px 56px calc(var(--overhang) + 48px); border-radius: 24px; overflow: hidden; }
+  .hero-pictures img { object-position: right 22%; }
   .hero-pictures .own img { object-position: center; }
   .hero-pictures::after {
     background:
-      linear-gradient(to top, rgb(var(--shade-hero) / 60%), transparent 34%),
-      linear-gradient(90deg, rgb(var(--shade-hero) / 90%) 0%, rgb(var(--shade-hero) / 72%) 40%, rgb(var(--shade-hero) / 22%) 64%, transparent 78%);
+      linear-gradient(to top, rgb(var(--shade-hero) / 55%), transparent 36%),
+      linear-gradient(90deg, rgb(var(--shade-hero) / 88%) 0%, rgb(var(--shade-hero) / 70%) 38%, rgb(var(--shade-hero) / 20%) 62%, transparent 78%);
   }
   .own-photos .hero-pictures::after {
     background:
-      linear-gradient(to top, rgb(var(--shade-hero) / 60%), transparent 34%),
+      linear-gradient(to top, rgb(var(--shade-hero) / 60%), transparent 36%),
       linear-gradient(90deg, rgb(var(--shade-hero) / 90%) 0%, rgb(var(--shade-hero) / 78%) 46%, transparent 74%);
   }
   .hero-lead { min-height: 2lh; }
-  .hero-search { max-width: 920px; margin-top: 26px; }
+  /* bottom right of the picture, above the search card */
+  .hero-controls { top: auto; bottom: calc(var(--overhang) + 16px); right: 20px; }
+  .hero-search .search { max-width: none; }
+  .promises-wrap { margin-top: 40px; }
 }
 
 @media (prefers-reduced-motion: reduce) { .hero-lead { transition: none; } }

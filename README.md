@@ -1,14 +1,91 @@
-# Vihara
+<p align="center">
+  <img src="static/art/logo.svg" alt="Vihara" height="56">
+</p>
 
-Book a bundle of wedding vendors for a wedding anywhere in Delhi NCR or in Bijnor:
-photographer, caterer, decorator, venue, makeup, entertainment, invites, mehendi
-and honeymoon. Vendors register themselves and are listed once you approve them.
+<h1 align="center">Vihara</h1>
 
-Live at <https://vihara-in.vercel.app>. Putting it online:
-[DEPLOY.md](DEPLOY.md). Testing by hand: [MANUAL_TESTS.md](MANUAL_TESTS.md).
-Android phone apps: [ANDROID.md](ANDROID.md).
+<p align="center">
+  Book a whole wedding's vendors in one request.<br>
+  Photographers, caterers, decorators, venues, makeup, entertainment, invites, mehendi and honeymoon, across Delhi NCR and Bijnor.
+</p>
 
-Requires Python 3.12 or newer and MongoDB Community Server (tested with 7.0).
+<p align="center">
+  <a href="https://vihara-in.vercel.app"><b>Live site</b></a> ·
+  <a href="DEPLOY.md">Deploy</a> ·
+  <a href="MANUAL_TESTS.md">Manual tests</a> ·
+  <a href="ANDROID.md">Android apps</a>
+</p>
+
+<p align="center">
+  <img src="docs/screenshots/desktop-light-home.png" alt="Vihara home page on a laptop" width="900">
+</p>
+
+## What it does
+
+A family picks a **city and a wedding date** and sees only the vendors who are free that day, with their prices. They add one vendor per service to a **bundle**, check the total and send **one request**. The team phones them and confirms with each vendor. Nothing is paid online.
+
+- **Families:** search by city and date, browse services and ready-made packages, build a bundle, track a booking from its booking ID, light and dark mode, installable as a phone app.
+- **Vendors:** register themselves, add packages and photos, and are listed once the team approves them.
+- **Team (admin):** bookings with one next step each, money (20/50/30 plan, invoices, GST, refunds, payouts), reminders to families, enquiries and quotes, reports, staff roles.
+
+## Screenshots
+
+| Services | Vendors free on your date | Your bundle |
+| :---: | :---: | :---: |
+| <img src="docs/screenshots/desktop-light-services.png" width="300" alt="Services"> | <img src="docs/screenshots/desktop-light-vendors.png" width="300" alt="Vendor list"> | <img src="docs/screenshots/desktop-light-bundle.png" width="300" alt="Bundle"> |
+
+On a phone (the same pages, with a bottom tab bar), and in dark mode:
+
+| Home | Vendors | Bundle | Dark mode |
+| :---: | :---: | :---: | :---: |
+| <img src="docs/screenshots/phone-light-home.png" width="170" alt="Phone home"> | <img src="docs/screenshots/phone-light-vendors.png" width="170" alt="Phone vendors"> | <img src="docs/screenshots/phone-light-bundle.png" width="170" alt="Phone bundle"> | <img src="docs/screenshots/phone-dark-home.png" width="170" alt="Phone dark mode"> |
+
+The vendors, names and prices in these pictures are sample data. The photos are for illustration, not a vendor's own work.
+
+## Built with
+
+Python 3.12 and Flask, MongoDB, plain JavaScript and CSS (no framework, no build step), Waitress for serving, deployed on Vercel. Fonts (Playfair Display and Poppins) are served from the site itself, and a strict Content-Security-Policy allows no inline scripts or styles.
+
+## Quick start
+
+You need Python 3.12 or newer and MongoDB Community Server (tested with 7.0).
+
+```bash
+git clone https://github.com/Officialshivam136/Vihara.git
+cd Vihara
+python3 -m venv .venv
+.venv/bin/python -m pip install -r requirements.txt   # Windows: .venv\Scripts\python
+.venv/bin/python mongo_local.py setup                 # protected local database, writes .env
+.venv/bin/python db.py                                # collections, indexes, sample vendors
+.venv/bin/python app.py                               # http://127.0.0.1:5000
+```
+
+Open <http://127.0.0.1:5000>, pick a city and a date, and add a vendor. The admin is at `/admin`. The sections below cover each step in detail: [Setup](#setup), [Database](#database), [Configuration](#configuration) (including email, WhatsApp codes and reminders) and [Test](#test).
+
+To see emails without sending them, put `EMAIL_PROVIDER=console` in `.env`. To send real ones through Gmail, run `python set_email.py` (see [Email](#email)).
+
+## Run the tests
+
+```bash
+.venv/bin/python -m pytest
+```
+
+Each test uses a temporary `wedding_bundle_test_...` database and drops it afterwards. Details under [Test](#test).
+
+## Project layout
+
+| Path | What is in it |
+| --- | --- |
+| `app.py`, `serve.py` | The Flask app and the production server |
+| `*.py` (bookings, money, invoices, reminders, mailer, whatsapp, ...) | One module per area of the business |
+| `static/` | The family pages, admin and vendor pages, styles, fonts, photos, service worker |
+| `templates/` | Email and invoice templates |
+| `seed/` | Sample vendors loaded by `db.py` |
+| `tests/` | The automated tests |
+| `android/` | The Android app wrappers ([ANDROID.md](ANDROID.md)) |
+| `docs/screenshots/` | The pictures in this file |
+
+Secrets never go in the repository: `.env`, backups and login files are ignored by git.
 
 ## Setup
 
@@ -113,8 +190,8 @@ macOS / Linux:
 The server listens on http://127.0.0.1:5000. Stop it with Ctrl+C.
 
 Open http://127.0.0.1:5000 for the customer pages: pick a city and date, press
-**See who is free**, add vendors (one for each service), check the bundle and
-send the request. **My booking** shows a request again from its booking ID.
+**See who is free**, add vendors (one for each service: **Swap in** on another
+card replaces the one chosen), check the bundle and send the request. **My booking** shows a request again from its booking ID.
 
 ### Email
 
@@ -263,28 +340,47 @@ replace one, save a JPEG under the same name: 960 x 480 for services, 720 x 400
 for packages, 2400 x 760 for `hero.jpg` and 960 x 620 for `couple.jpg` (the phone
 header).
 
-The header of the family pages is styled by `static/header.css`. Below 960px its
-links sit in a menu behind the three-line button. The logo files are
-`static/art/logo*.svg`; the wordmark is the Rozha One typeface turned into shapes.
-Headings on the family and vendor pages use the same face, from `static/fonts`
-(SIL Open Font License, `OFL-rozha-one.txt`); the admin keeps Poppins.
+The family and vendor pages follow the founder's Stitch designs: maroon `#64122f`
+on a blush-white page, pill buttons, a maroon band behind the banner, a pill nav
+and, on phones, a flush bottom tab bar. Fonts: headings in Playfair Display and everything else in Poppins, both
+from `static/fonts` (SIL Open Font License, `OFL-playfair-display.txt` and
+`OFL.txt`). The admin keeps Poppins headings. Buttons share one shape, with the
+same corners and type everywhere (48px high, 44px inside cards), and sit at the
+foot of their cards so cards side by side line up. The header of the family pages is white and styled
+by `static/header.css`; below 960px its links sit in a menu behind the three-line
+button. The logo files are `static/art/logo*.svg`; the wordmark is the Rozha One
+typeface turned into shapes.
 
 The home banner's pictures take turns every six seconds (`static/hero.js` and
-`hero.css`), with a pause button and dots; they start paused for people who ask
-their device for less movement. Photos uploaded under **Settings** (up to six,
+`hero.css`), with a pause button and dots at the foot of the picture; they start
+paused for people who ask their device for less movement. Photos uploaded under
+**Settings** (up to six,
 kept in the database) replace the built-in ones. To add a built-in one, put a
 `<picture>` in
 `static/index.html` (a 2400×760 file for wide screens, 960×620 for phones) and
-credit it in `static/credits.html`. The search sits on the banner, and its lower
-edge is cut like the valance of a shamiana, with a marigold at each point (the
-admin's Today card has the same edge). Under it, **How booking works** gives the
-three steps, and the packages read like a rate card.
+credit it in `static/credits.html`. Under the headline a fine gold line with a
+bead, like the border of a wedding card, is the page's one ornament; the search
+card (city, date, guests) rests on the lower edge of the banner. Below it come
+four plain promises that hold for every booking, **Explore wedding services** (a
+picture for each service, with mehendi and honeymoon sharing **More services**),
+**Packages by budget**, **How booking works** (three steps on a thread of gold),
+**Styles you can ask for**, the questions families ask and the invitation to
+vendors.
 
-**Services for every part of the wedding** on the home page shows, for each
-service, three or four styles a family can ask for (`static/ideas.js`, pictures
-`static/photos/style-*.jpg`). They are illustrations, not vendors' work, and every
-tile opens that service's vendors; bookings do not record a style. Credit any new
-picture in `static/credits.html`.
+On a phone (narrower than 760px) the family pages work like an app. A bar at the
+bottom holds **Home**, **Services**, **My plan** (with the number of vendors
+added, which gives a small jump when someone is added) and **My booking**, and
+steps aside on the booking form. Packages swipe sideways. Once a search is made it
+folds into one line (city, date and guests) with **Change** to open it again, and
+the plan's total with **Continue** sits just above the bar. The styles are in
+`static/site.css`, the wiring in `static/app.js`.
+
+**Styles you can ask for** on the home page shows, one service at a time behind
+a row of tabs, three or four styles a family can ask for (`static/ideas.js`,
+pictures `static/photos/style-*.jpg`). They are illustrations, not vendors' work,
+and every tile opens that service's vendors; bookings do not record a style. A
+service with three styles gets a fourth tile that leads to all of them. Credit
+any new picture in `static/credits.html`.
 
 The footer of the family pages is one block in `static/index.html`, styled by
 `static/footer.css`. Its list of services comes from the same list as the
@@ -655,7 +751,7 @@ and help desk tickets by name, phone or booking ID.
 
 Under **Vendors**, give a vendor up to 12 extras with prices (0 for a free
 choice). Families tick them on the vendor page or at checkout. Under
-**Settings**, choose the accent colour of the whole site (rani pink, kesar, peacock, neelam or jamun).
+**Settings**, choose the accent colour of the whole site (maroon, the usual one, or rani pink, kesar, peacock, neelam or jamun).
 
 The key must be at least 16 characters; the server will not start with a shorter
 one. Ten wrong keys from one address lock it out for 15 minutes. To change the

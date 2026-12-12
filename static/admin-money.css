@@ -22,6 +22,7 @@
 .theme-choice { display: inline-flex; align-items: center; gap: 10px; min-height: 46px; padding: 8px 14px; color: var(--ink); background: var(--surface); border: 1px solid var(--line); border-radius: 10px; }
 .theme-choice[aria-pressed="true"] { border: 2px solid var(--ink); font-weight: 600; }
 .swatch { width: 26px; height: 26px; border-radius: 50%; border: 2px solid var(--line); }
+.theme-maroon .swatch { background: #742136; }
 .theme-rani .swatch { background: #d6246e; }
 .theme-kesar .swatch { background: #c2410c; }
 .theme-peacock .swatch { background: #0f766e; }

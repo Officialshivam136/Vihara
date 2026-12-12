@@ -65,7 +65,7 @@ def test_customer_page_links_to_admin_sign_in_only(client):
 
 @pytest.mark.parametrize("name", ["common.js", "app.js", "admin.js", "admin-charts.js", "style.css", "site.css",
                                   "packages.js", "join.js", "header.css", "art/logo.svg", "art/logo-light.svg",
-                                  "art/logo-mark.svg", "art/logo-paper.svg", "motion.js", "mode.js", "fonts/poppins-latin-700.woff2", "fonts/rozha-one-latin-400.woff2", "fonts/rozha-one-latin-ext-400.woff2", "art/icon-moon.svg", "art/icon-sun.svg", "art/icon-lock.svg", "hero.js", "hero.css", "footer.css", "ideas.js",
+                                  "art/logo-mark.svg", "art/logo-paper.svg", "motion.js", "mode.js", "fonts/poppins-latin-700.woff2", "fonts/playfair-display-latin.woff2", "fonts/playfair-display-latin-ext.woff2", "fonts/poppins-latin-400.woff2", "fonts/poppins-latin-500.woff2", "art/icon-moon.svg", "art/icon-sun.svg", "art/icon-lock.svg", "hero.js", "hero.css", "footer.css", "ideas.js",
                                   "photos/hero.jpg", "credits.html",
                                   "admin-money.js", "admin-money.css",
                                   "admin-share.js", "art/icon-settings.svg",

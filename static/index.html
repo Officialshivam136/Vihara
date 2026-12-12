@@ -12,7 +12,7 @@
   <link rel="stylesheet" href="/static/hero.css">
   <link rel="stylesheet" href="/theme.css">
   <link rel="manifest" href="/static/app.webmanifest">
-  <meta name="theme-color" content="#ffffff">
+  <meta name="theme-color" content="#fff8f7">
   <link rel="icon" href="/static/icons/app-192.png">
 </head>
 <body class="customer">
@@ -47,6 +47,9 @@
 
     <!-- The search bar. One copy, moved to whichever page needs it. -->
     <div id="finder" class="finder wrap">
+      <button type="button" id="finder-summary" class="finder-summary" aria-controls="search-form"
+              aria-expanded="true" hidden><span class="ico i-pin" aria-hidden="true"></span><span
+        id="finder-text"></span><span id="finder-change" class="finder-change">Change</span></button>
       <form id="search-form" class="search" novalidate>
         <div class="field">
           <span class="ico i-pin" aria-hidden="true"></span>
@@ -74,67 +77,85 @@
 
     <section id="view-home">
       <p id="offer" class="offer" role="note" hidden></p>
-      <div class="hero">
-        <div class="hero-pictures" aria-hidden="true">
-          <picture class="on">
-            <source media="(min-width: 760px)" srcset="/static/photos/hero.jpg">
-            <img src="/static/photos/couple.jpg" alt="">
-          </picture>
-          <picture data-lead="Makeup artists and photographers who are free on your date.">
-            <source media="(min-width: 760px)" data-srcset="/static/photos/hero-bride.jpg">
-            <img data-src="/static/photos/slide-bride.jpg" alt="">
-          </picture>
-          <picture data-lead="Mehendi artists across Delhi NCR and Bijnor, with prices up front.">
-            <source media="(min-width: 760px)" data-srcset="/static/photos/hero-mehendi.jpg">
-            <img data-src="/static/photos/slide-mehendi.jpg" alt="">
-          </picture>
-          <picture data-lead="Decorators, caterers and venues, all booked in one request.">
-            <source media="(min-width: 760px)" data-srcset="/static/photos/hero-mandap.jpg">
-            <img data-src="/static/photos/slide-mandap.jpg" alt="">
-          </picture>
-          <picture data-lead="Ready-made packages that fit your budget, from venue to honeymoon.">
-            <source media="(min-width: 760px)" data-srcset="/static/photos/hero-palace.jpg">
-            <img data-src="/static/photos/slide-palace.jpg" alt="">
-          </picture>
-        </div>
-        <div class="wrap hero-inner">
-          <h1 tabindex="-1">Wedding vendors who are free on your date</h1>
-          <p class="hero-lead">Caterers, photographers, decorators and more across Delhi NCR and
-            Bijnor. Choose the ones you like and send one request.</p>
-          <div class="hero-controls" role="group" aria-label="Banner pictures" hidden></div>
-          <div id="slot-home" class="hero-search"></div>
+      <!-- The banner sits in a maroon band; the search card overlaps its lower edge. -->
+      <div class="hero-band">
+        <div class="wrap">
+          <div class="hero">
+          <div class="hero-pictures" aria-hidden="true">
+            <picture class="on">
+              <source media="(min-width: 760px)" srcset="/static/photos/hero.jpg">
+              <img src="/static/photos/couple.jpg" alt="">
+            </picture>
+            <picture data-lead="Makeup artists and photographers who are free on your date.">
+              <source media="(min-width: 760px)" data-srcset="/static/photos/hero-bride.jpg">
+              <img data-src="/static/photos/slide-bride.jpg" alt="">
+            </picture>
+            <picture data-lead="Mehendi artists across Delhi NCR and Bijnor, with prices up front.">
+              <source media="(min-width: 760px)" data-srcset="/static/photos/hero-mehendi.jpg">
+              <img data-src="/static/photos/slide-mehendi.jpg" alt="">
+            </picture>
+            <picture data-lead="Decorators, caterers and venues, all booked in one request.">
+              <source media="(min-width: 760px)" data-srcset="/static/photos/hero-mandap.jpg">
+              <img data-src="/static/photos/slide-mandap.jpg" alt="">
+            </picture>
+            <picture data-lead="Ready-made packages that fit your budget, from venue to honeymoon.">
+              <source media="(min-width: 760px)" data-srcset="/static/photos/hero-palace.jpg">
+              <img data-src="/static/photos/slide-palace.jpg" alt="">
+            </picture>
+          </div>
+
+            <div class="hero-inner">
+              <h1 tabindex="-1">Wedding vendors who are free on your date</h1>
+              <p class="hero-lead">Caterers, photographers, decorators and more across Delhi NCR and
+                Bijnor. Choose the ones you like and send one request.</p>
+              <span class="flourish" aria-hidden="true"></span>
+            </div>
+            <div class="hero-controls" role="group" aria-label="Banner pictures" hidden></div>
+          </div>
         </div>
       </div>
+      <!-- The search card rests on the lower edge of the banner. -->
+      <div id="slot-home" class="wrap hero-search"></div>
 
-      <!-- The three steps of booking, in order. -->
-      <section class="how wrap" aria-labelledby="how-title">
-        <h2 id="how-title">How booking works</h2>
-        <ol class="how-steps">
-          <li><h3>Choose the city and date</h3>
-            <p>You see only the vendors who are free that day, with their prices.</p></li>
-          <li><h3>Add the vendors you like</h3>
-            <p>Caterer, photographer, decorator and the rest go into one plan with one total.</p></li>
-          <li><h3>Send one request</h3>
-            <p>We phone you, check with each vendor and confirm. Nothing is paid online.</p></li>
-        </ol>
-      </section>
+      <!-- What booking here gives you. Only what is true of every booking. -->
+      <div class="promises-wrap">
+        <ul class="wrap promises" aria-label="Booking with Vihara">
+          <li><span class="ico i-bundle" aria-hidden="true"></span>All wedding services in one place</li>
+          <li><span class="ico i-date" aria-hidden="true"></span>Only vendors free on your date</li>
+          <li><span class="ico i-pieces" aria-hidden="true"></span>Customisable wedding bundles</li>
+          <li><span class="ico i-rupee" aria-hidden="true"></span>Prices shown before you book</li>
+          <li><span class="ico i-headset" aria-hidden="true"></span>We call you to confirm</li>
+        </ul>
+      </div>
 
+      <!-- Every service with its picture; drawMenu() in app.js fills it. -->
       <section id="services" class="wrap block" aria-labelledby="services-title">
         <div class="section-head">
-          <h2 id="services-title" tabindex="-1">Services for every part of the wedding</h2>
-          <p class="lead">Tap a style to see who offers it. The pictures show styles you can ask
-            for, not a particular vendor's work: tell us the one you like when we call.</p>
+          <h2 id="services-title" tabindex="-1">Explore wedding services</h2>
+          <p class="lead">Choose a service to see who is free on your date, with their prices.</p>
         </div>
-        <div id="idea-rows"></div>
+        <ul id="quick-services" class="service-grid"></ul>
       </section>
 
-      <section id="packages" class="wrap block" aria-labelledby="packages-title">
-        <div class="section-head">
-          <h2 id="packages-title" tabindex="-1">Packages by budget</h2>
-          <p class="lead">Each one picks vendors who are free on your date and fit the budget.
-            You can change any of them before you book.</p>
+      <section id="packages" class="block band-section" aria-labelledby="packages-title">
+        <div class="wrap">
+          <div class="section-head">
+            <h2 id="packages-title" tabindex="-1">Curated wedding packages</h2>
+            <p class="lead">Each one picks vendors who are free on your date and fit the budget.
+              You can change any of them before you book.</p>
+          </div>
+          <ul class="packages" id="package-list"></ul>
         </div>
-        <ul class="packages" id="package-list"></ul>
+      </section>
+
+      <!-- Styles to ask for, one service at a time; ideas.js fills it. -->
+      <section id="styles" class="wrap block" aria-labelledby="styles-title">
+        <div class="section-head">
+          <h2 id="styles-title" tabindex="-1">Styles you can ask for</h2>
+          <p class="lead">The pictures show styles, not a particular vendor's work. Tell us the
+            one you like when we call.</p>
+        </div>
+        <div id="idea-rows"></div>
       </section>
 
       <section id="faq" class="wrap block" aria-labelledby="faq-title" hidden>
@@ -155,24 +176,39 @@
       </section>
     </section>
 
-    <section id="view-search" class="wrap" hidden>
-      <nav class="crumbs" aria-label="Breadcrumb"><a href="#/">Home</a><span id="crumb"></span></nav>
-      <div id="slot-search"></div>
-      <div class="listing-head">
-        <div>
-          <h1 tabindex="-1" id="listing-title">Wedding Services</h1>
-          <p class="hint" id="listing-count"></p>
-        </div>
-        <div class="field sorter">
-          <label for="sort">Sort by</label>
-          <select id="sort">
-            <option value="rating">Featured, then highest rated</option>
-            <option value="low">Price: low to high</option>
-            <option value="high">Price: high to low</option>
-          </select>
+    <section id="view-search" hidden>
+      <div class="list-top">
+        <div class="wrap">
+          <nav class="crumbs" aria-label="Breadcrumb"><a href="#/">Home</a><span id="crumb"></span></nav>
+          <div class="listing-head">
+            <div>
+              <h1 tabindex="-1" id="listing-title">Wedding Services</h1>
+              <p class="hint" id="listing-count"></p>
+            </div>
+            <div class="field sorter">
+              <label for="sort">Sort by</label>
+              <select id="sort">
+                <option value="rating">Featured, then highest rated</option>
+                <option value="low">Price: low to high</option>
+                <option value="high">Price: high to low</option>
+              </select>
+            </div>
+          </div>
+          <div id="slot-search"></div>
+          <nav id="service-tabs" class="tabs" aria-label="Services"></nav>
         </div>
       </div>
-      <nav id="service-tabs" class="tabs" aria-label="Services"></nav>
+
+      <div class="wrap list-main">
+      <!-- The three steps of booking, in order. -->
+      <ol class="how-steps">
+        <li><span class="ico i-date" aria-hidden="true"></span><h2>1. Choose city and date</h2>
+          <p>You see only the vendors who are free that day, with their prices.</p></li>
+        <li><span class="ico i-pieces" aria-hidden="true"></span><h2>2. Add the vendors you like</h2>
+          <p>Caterer, photographer, decorator and the rest go into one plan with one total.</p></li>
+        <li><span class="ico i-headset" aria-hidden="true"></span><h2>3. Send one request</h2>
+          <p>We phone you and check with each vendor. Nothing is paid online.</p></li>
+      </ol>
 
       <div id="results" class="planner" hidden>
         <details class="filters" id="filter-box">
@@ -218,6 +254,7 @@
           <button type="button" id="plan-continue" class="primary wide" disabled>Continue</button>
           <p class="hint small">No payment is taken now.</p>
         </aside>
+      </div>
       </div>
     </section>
 
@@ -564,6 +601,15 @@
       <p class="foot-end">No payment is taken online.</p>
     </div>
   </footer>
+
+  <!-- On a phone: the app's sections, always in reach at the bottom. -->
+  <nav id="tabbar" class="tabbar" aria-label="App sections">
+    <a href="#/" data-tab="home"><span class="ico i-dashboard" aria-hidden="true"></span><span>Home</span></a>
+    <a href="#/services" data-tab="services"><span class="ico i-sparkle" aria-hidden="true"></span><span>Vendors</span></a>
+    <a href="#/bundle" data-tab="plan" id="tab-plan"><span class="ico i-pieces" aria-hidden="true"></span><span>Bundle</span><span
+      class="badge" id="tab-count" hidden></span></a>
+    <a href="#/my-booking" data-tab="booking"><span class="ico i-bookings" aria-hidden="true"></span><span>Booking</span></a>
+  </nav>
 
   <aside id="bar" class="bar" aria-label="Your bundle" hidden>
     <div class="bar-text" aria-live="polite">

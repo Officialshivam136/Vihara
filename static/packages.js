@@ -38,16 +38,22 @@ const inLakh = (amount) => `₹${Number((amount / 100000).toFixed(2))} Lakh`;
 
 function drawPackageCards() {
   $("package-list").replaceChildren(...PACKAGES.map((pack) => el("li", {},
-    el("img", { src: `/static/photos/${pack.picture}.jpg`, alt: "", loading: "lazy" }),
     el("div", { class: "package-text" },
       el("h3", {}, pack.name),
       el("p", {}, pack.about),
       el("strong", {}, `Up to ${inLakh(pack.budget)}`),
       ...(pack.offer ? [el("p", { class: "pack-offer" }, pack.offer)] : []),
+      // Four services by name, so the cards stay close in height; the rest as a count.
       el("ul", { class: "chips", "aria-label": "Services included" },
-        ...pack.services.map((category) => el("li", {}, service(category).short))),
-      el("a", { class: "outline", href: `#/package/${pack.key}` },
-        "See who is in it", icon("arrow"))))));
+        ...pack.services.slice(0, 4).map((category) => el("li", {}, service(category).short)),
+        ...(pack.services.length > 4 ? [el("li", { class: "chip-more" },
+          `+${pack.services.length - 4} more`,
+          el("span", { class: "trap" },
+            `: ${pack.services.slice(4).map((category) => service(category).short).join(", ")}`))]
+          : [])),
+      el("div", { class: "package-foot" },
+        el("a", { class: "outline", href: `#/package/${pack.key}` },
+          "See who is in it", icon("arrow")))))));
 }
 
 /* Take the cheapest free vendor for each service, then spend what is left of the

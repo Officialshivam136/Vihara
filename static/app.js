@@ -9,48 +9,56 @@ if (location.pathname === "/") history.replaceState(null, "", `/app${location.ha
 const HONEYMOON = "honeymoon";
 
 // What each service is called, and the pictures shown for it. The pictures are
-// for illustration: they are not any vendor's own work.
+// for illustration: they are not any vendor's own work. "kinds" is the line under
+// the service's picture on the home page: the styles ideas.js shows for it.
 const SERVICES = {
   photographer: {
     icon: "camera",
     short: "Photography", label: "Photography", title: "Photographers", one: "photographer",
     about: "Wedding photography and films of your day.",
+    kinds: "Photos, films and pre-wedding shoots",
     photos: ["photography", "couple", "package-classic"],
   },
   caterer: {
     icon: "food",
     short: "Catering", label: "Catering & Food", title: "Caterers", one: "caterer",
     about: "Food and service for your guests.",
+    kinds: "Thalis, buffets, tandoor and sweets",
     photos: ["catering"],
   },
   decorator: {
     icon: "lamp",
     short: "Decor", label: "Decor & Lighting", title: "Decorators", one: "decorator",
     about: "Mandap, stage, flowers and lighting.",
+    kinds: "Mandap, stage, flowers and lights",
     photos: ["decor", "decor-2", "package-premium"],
   },
   venue: {
     icon: "venue",
     short: "Venue", label: "Venues", title: "Venues", one: "venue",
     about: "A place for your celebration.",
+    kinds: "Banquet halls, heritage and palace venues",
     photos: ["venues", "package-royal"],
   },
   makeup: {
     icon: "brush",
     short: "Makeup", label: "Makeup & Beauty", title: "Makeup artists", one: "makeup artist",
     about: "Bridal and groom looks for your functions.",
+    kinds: "Bridal looks, soft glam and jewellery",
     photos: ["makeup"],
   },
   entertainment: {
     icon: "music",
     short: "Music", label: "Entertainment", title: "Entertainment", one: "entertainment act",
     about: "Music and performers for your functions.",
+    kinds: "Dhol, DJ, live bands and dancers",
     photos: ["entertainment"],
   },
   invites: {
     icon: "envelope",
     short: "Invites", label: "Invites & Gifting", title: "Invitation makers", one: "invitation maker",
     about: "Invitations, favors and gifts.",
+    kinds: "Cards, mithai boxes and hampers",
     photos: ["invites"],
   },
   mehendi: {
@@ -101,6 +109,7 @@ const state = {
   sort: "rating",
   words: "",        // part of a vendor's name
   view: "home",
+  finderOpen: false, // a phone shows the search made in full, not in one line
   category: "",     // listing: one service, "more", or "" for all
   vendor: "",       // the vendor page being shown
   budget: 0,
@@ -302,9 +311,31 @@ async function search() {
   refresh();
 }
 
+// The search button asks to see who is free until there is a result to update.
+const labelSearch = () => {
+  $("explore").firstChild.textContent = state.view === "home" || !state.ready
+    ? "See who is free " : "Update ";
+};
+
+// On a phone, a search already made shrinks to one line: city, date and guests.
+// Change opens the form again; it shuts after Update and on another page.
+function drawFinder() {
+  const made = state.view !== "home" && state.ready;
+  const shut = made && !state.finderOpen;
+  $("finder-summary").hidden = !made;
+  $("finder-summary").setAttribute("aria-expanded", String(!shut));
+  $("finder").classList.toggle("compact", shut);
+  $("finder-change").textContent = shut ? "Change" : "Close";
+  const guests = Number($("guest-count").value);
+  $("finder-text").textContent = [state.city, niceDate(state.date),
+    guests > 0 ? `${guests} guests` : ""].filter(Boolean).join(", ");
+}
+
 // Whatever page is showing, bring its figures up to date.
 function refresh() {
   drawHeading();
+  labelSearch();
+  drawFinder();
   updateBar();
   if (state.view === "bundle") drawBuilder();
   if (state.view === "vendor") drawVendorPage();
@@ -431,6 +462,7 @@ function vendorCard(category, vendor) {
         ...(vendor.featured ? [el("span", { class: "featured-tag" }, "Featured")] : [])),
       el("span", { class: "meta" }, icon("pin"), basedIn(vendor)),
       stars(vendor),
+      ...(state.date ? [el("span", { class: "free-chip" }, `Free on ${niceDate(state.date)}`)] : []),
       ...(vendor.packages ? [el("span", { class: "meta" },
         `${vendor.packages.length} ${vendor.packages.length === 1 ? "package" : "packages"}`)] : []),
       ...(vendor.options ? [el("span", { class: "meta" },
@@ -439,8 +471,9 @@ function vendorCard(category, vendor) {
       ...(webLink(vendor) ? [workLink(vendor, "View work ↗")] : []),
     ),
     el("div", { class: "card-side" },
-      el("span", { class: "price-label" }, vendor.packages ? "From" : "Price"),
-      el("span", { class: "price" }, rupees.format(vendor.price)),
+      el("span", { class: "price-box" },
+        el("span", { class: "price-label" }, vendor.packages ? "From" : "Price"),
+        el("span", { class: "price" }, rupees.format(vendor.price))),
       el("label", { class: "pick" }, box,
         el("span", { class: "pick-text", "aria-hidden": "true" }),
         el("span", { class: "trap" }, `Add ${vendor.name} to your plan`)),
@@ -543,20 +576,19 @@ function drawHeading() {
   if (current) row.scrollLeft = current.offsetLeft - (row.clientWidth - current.offsetWidth) / 2;
 }
 
-// One vendor per category: once one is ticked, the others are disabled.
+// One vendor per category: ticking another one swaps it in.
 function syncSelection() {
   for (const list of document.querySelectorAll("ul[data-category]")) {
     const category = list.dataset.category;
     const chosen = state.selected[category];
     for (const box of list.querySelectorAll("input")) {
       box.checked = chosen?.id === box.value;
-      box.disabled = Boolean(chosen) && !box.checked;
       const card = box.closest(".card");
       card.classList.toggle("chosen", box.checked);
-      card.classList.toggle("blocked", box.disabled);
+      card.classList.toggle("other", Boolean(chosen) && !box.checked);
     }
     document.querySelector(`[data-note="${category}"]`).textContent = chosen
-      ? `One ${service(category).one} per bundle. Untick ${chosen.name} to choose another.`
+      ? `One ${service(category).one} per plan. Swap in another to replace ${chosen.name}.`
       : "";
   }
   updateBar();
@@ -637,6 +669,18 @@ function updateBar() {
     ? items.map((item) => item.vendor.name).join(", ")
     : "Choose at least one vendor";
   $("continue").disabled = !items.length || !state.ready;
+  // The count on My plan gives a small jump when someone is added.
+  const badge = $("tab-count");
+  const before = Number(badge.textContent) || 0;
+  badge.textContent = String(items.length);
+  badge.hidden = !items.length;
+  if (items.length > before) {
+    badge.classList.remove("bump");
+    void badge.offsetWidth; // start the animation again
+    badge.classList.add("bump");
+  }
+  $("tab-plan").setAttribute("aria-label", items.length
+    ? `Bundle, ${items.length} ${items.length === 1 ? "vendor" : "vendors"}` : "Bundle");
   // No bar until there are vendors to choose from: it would cover the search box.
   $("bar").hidden = state.view !== "search" || $("results").hidden;
   drawPlan(items);
@@ -708,7 +752,7 @@ function pickService(category) {
   else afterMove(`#/services/${category}`, askForSearch);
 }
 
-// The services, listed in the Explore menu and again in the footer.
+// The services, listed in the Explore menu, on the home page and in the footer.
 function drawMenu() {
   const entry = (href, ...content) => el("li", {}, el("a", { href }, ...content));
   $("explore-menu").replaceChildren(
@@ -717,6 +761,21 @@ function drawMenu() {
       icon(service(category).icon || "sparkle"), service(category).label)));
   $("foot-service-list").replaceChildren(...state.categories.map((category) =>
     entry(`#/services/${category}`, service(category).label)));
+  // The home page: a picture for each service. Mehendi and honeymoon share one.
+  const card = (href, photo, name, label, words) => el("li", {},
+    el("a", { class: "service-card", href },
+      el("img", { src: `/static/photos/${photo}.jpg`, alt: "", width: "480", height: "360",
+        loading: "lazy" }),
+      el("span", { class: "service-text" }, icon(name), el("strong", {}, label),
+        el("span", {}, words))));
+  const more = MORE.filter((category) => state.categories.includes(category));
+  const moreWords = more.map((category) => service(category).label.toLowerCase()).join(" and ");
+  $("quick-services").replaceChildren(
+    ...state.categories.filter((category) => !MORE.includes(category)).map((category) => card(
+      `#/services/${category}`, service(category).photos[0], service(category).icon || "sparkle",
+      service(category).label, service(category).kinds || service(category).about)),
+    ...(more.length ? [card("#/services/more", "more", "sparkle", "More services",
+      moreWords.charAt(0).toUpperCase() + moreWords.slice(1))] : []));
 }
 
 function openMenu(open) {
@@ -747,11 +806,21 @@ const NAV_FOR = {
   confirmation: "nav-booking",
 };
 
+// The app's sections at the bottom of a phone, and the pages each one covers.
+const TAB_FOR = { home: "home", search: "services", vendor: "services", bundle: "plan",
+  package: "plan", checkout: "plan", lookup: "booking", confirmation: "booking" };
+
 function markNav(view) {
   for (const id of new Set(Object.values(NAV_FOR))) {
     if (NAV_FOR[view] === id) $(id).setAttribute("aria-current", "page");
     else $(id).removeAttribute("aria-current");
   }
+  for (const tab of document.querySelectorAll("#tabbar a")) {
+    if (TAB_FOR[view] === tab.dataset.tab) tab.setAttribute("aria-current", "page");
+    else tab.removeAttribute("aria-current");
+  }
+  // While the booking form is filled in, it has the screen to itself.
+  $("tabbar").hidden = view === "checkout";
 }
 
 /* ---------- vendor page ---------- */
@@ -792,6 +861,8 @@ function drawVendorPage() {
     const day = niceDate(category === HONEYMOON ? state.honeymoonDate : state.date);
     status = free ? `Free on ${day}.` : `Not free on ${day}. Try another date.`;
     book.disabled = !free;
+    const other = state.selected[category];
+    if (free && other && !chosen) status += ` Adding them replaces ${other.name} in your plan.`;
   }
 
   const price = el("strong", {}, rupees.format(priceOf(vendor)));
@@ -1279,7 +1350,9 @@ function route() {
   const slot = $(`slot-${view}`);
   $("finder").hidden = !slot;
   if (slot) slot.append($("finder"));
-  $("explore").firstChild.textContent = view === "home" ? "See who is free " : "Update ";
+  state.finderOpen = false;
+  labelSearch();
+  drawFinder();
   if (view !== "search") $("bar").hidden = true; // on search, updateBar decides
   $("checkout-bar").hidden = view !== "checkout";
   window.scrollTo(0, 0);
@@ -1301,6 +1374,7 @@ function route() {
 }
 
 $("city").addEventListener("change", () => {
+  state.finderOpen = true; // being changed: it stays open until Update
   state.city = $("city").value;
   sessionStorage.setItem("city", state.city);
   state.selected = {}; // not everyone chosen may work in the new city
@@ -1308,6 +1382,7 @@ $("city").addEventListener("change", () => {
   search();
 });
 $("date").addEventListener("change", () => {
+  state.finderOpen = true;
   state.date = $("date").value;
   $("notice").hidden = true;
   search();
@@ -1341,7 +1416,14 @@ $("search-form").addEventListener("submit", (event) => {
   event.preventDefault();
   if (!state.date || !state.city || !$("err-date").hidden) askForSearch();
   else if (state.view === "home") location.hash = "#/services";
-  else search();
+  else {
+    state.finderOpen = false; // done: back to one line on a phone
+    search();
+  }
+});
+$("finder-summary").addEventListener("click", () => {
+  state.finderOpen = !state.finderOpen;
+  drawFinder();
 });
 for (const tile of document.querySelectorAll("[data-go]")) {
   tile.addEventListener("click", () => pickService(tile.dataset.go));
