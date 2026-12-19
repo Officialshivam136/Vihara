@@ -8,6 +8,7 @@
   <script src="/static/mode.js"></script>
   <link rel="stylesheet" href="/static/style.css">
   <link rel="stylesheet" href="/static/account.css">
+  <link rel="stylesheet" href="/static/auth-flow.css">
   <link rel="stylesheet" href="/theme.css">
   <link rel="icon" href="/static/icons/app-192.png">
 </head>
@@ -17,29 +18,121 @@
     <button type="button" id="install" class="secondary" hidden>Install app</button>
     <a class="back-home" href="/">Back to home</a>
   </header>
-  <main class="account">
-    <h1>My account</h1>
-    <p id="account-status" class="hint" role="status">Loading sign-in…</p>
-    <p id="account-error" class="error" role="alert" hidden></p>
+  <main class="account" style="max-width:1200px;padding-inline:16px;">
+    <div id="account-stage" class="su-stage" data-mode="login" role="region" aria-label="Vihara family sign in">
+      <div class="su-col su-col--right">
+        <div class="su-col-inner su-col-inner--wide">
+          <div data-rise class="su-brand-row">
+            <img src="/theme/logo.svg" alt="Vihara" width="136" height="33">
+            <span class="su-step-label">Family Account</span>
+          </div>
+          <div data-rise class="su-head">
+            <h1 class="su-title">My account</h1>
+            <p class="su-sub">Sign in or create an account to view all your wedding bookings.</p>
+          </div>
+          <p id="account-status" class="hint" role="status">Loading sign-in…</p>
+          <p id="account-error" class="error" role="alert" hidden></p>
 
-    <!-- Clerk draws its sign-in form here. -->
-    <div id="sign-in"></div>
+          <!-- Clerk draws its sign-in form here. -->
+          <div data-rise id="sign-in" style="margin-top:16px;"></div>
 
-    <section id="signed-in" hidden>
-      <div class="who-row">
-        <div id="user-button"></div>
-        <p id="who"></p>
-        <button type="button" id="sign-out" class="secondary">Sign out</button>
+          <section id="signed-in" hidden style="margin-top:18px;">
+            <div class="who-row">
+              <div id="user-button"></div>
+              <p id="who"></p>
+              <button type="button" id="sign-out" class="secondary">Sign out</button>
+            </div>
+            <h2>Your bookings</h2>
+            <ul id="my-bookings"></ul>
+            <p class="hint small">Only bookings made with your signed-in email are listed.
+              For any other, <a href="/app#/my-booking">enter its booking ID</a>.</p>
+          </section>
+          <noscript><p class="banner">Signing in needs JavaScript.</p></noscript>
+        </div>
       </div>
-      <h2>Your bookings</h2>
-      <ul id="my-bookings"></ul>
-      <p class="hint small">Only bookings made with your signed-in email are listed.
-        For any other, <a href="/app#/my-booking">enter its booking ID</a>.</p>
-    </section>
 
-    <noscript><p class="banner">Signing in needs JavaScript.</p></noscript>
+      <div data-part="panel" class="su-panel" aria-hidden="true">
+        <span class="su-panel__glow"></span>
+        <div class="su-panel__box">
+          <div data-layer="login" class="su-layer">
+            <div style="position:absolute;left:28px;top:26px;">
+              <span class="su-glass-chip">Vihara for Families</span>
+            </div>
+            <div class="su-panel-copy">
+              <h2 data-rise>Plan your wedding<br>in one calm place.</h2>
+              <div data-rise class="su-panel-stats">
+                <div><strong>All</strong><span>Bookings synced</span></div>
+                <div><strong>Verified</strong><span>Wedding pros</span></div>
+                <div><strong>Private</strong><span>Safe &amp; secure</span></div>
+              </div>
+            </div>
+          </div>
+
+          <div data-layer="signup" class="su-layer" style="opacity:0">
+            <div style="position:absolute;left:50%;top:26px;transform:translateX(-50%);">
+              <span class="su-glass-chip"><span class="su-live-dot"></span> Signed in</span>
+            </div>
+            <div class="su-caption">Welcome back to your wedding plans.</div>
+          </div>
+
+          <div data-layer="done" class="su-layer" style="opacity:0"></div>
+
+          <div class="su-posts">
+            <div data-post="0" class="su-post">
+              <img class="su-post__img" src="/static/photos/hero-palace.jpg" alt="">
+              <div class="su-post__title">Palace Venues</div>
+              <div class="su-post__meta"><span>Shortlist</span><span>Saved</span></div>
+            </div>
+            <div data-post="1" class="su-post">
+              <img class="su-post__img" src="/static/photos/hero-mandap.jpg" alt="">
+              <div class="su-post__title">Floral Mandaps</div>
+              <div class="su-post__meta"><span>Decor</span><span>Booked</span></div>
+            </div>
+            <div data-post="2" class="su-post">
+              <img class="su-post__img" src="/static/photos/hero-bride.jpg" alt="">
+              <div class="su-post__title">Bridal Looks</div>
+              <div class="su-post__meta"><span>Makeup</span><span>5.0 ★</span></div>
+            </div>
+            <div data-post="3" class="su-post">
+              <img class="su-post__img" src="/static/photos/catering.jpg" alt="">
+              <div class="su-post__title">Wedding Feasts</div>
+              <div class="su-post__meta"><span>Catering</span><span>Tasting</span></div>
+            </div>
+            <div data-post="4" class="su-post">
+              <img class="su-post__img" src="/static/photos/honeymoon.jpg" alt="">
+              <div class="su-post__title">Honeymoon Ideas</div>
+              <div class="su-post__meta"><span>Travel</span><span>Next</span></div>
+            </div>
+          </div>
+
+          <div data-part="card-wrap" class="su-card-wrap">
+            <div class="su-card">
+              <div class="su-card__cover">
+                <div class="su-card__dots"></div>
+                <span class="su-card__tag">Family Account</span>
+              </div>
+              <div class="su-card__avatar">
+                <span class="su-card__initials" id="account-card-initials">V</span>
+              </div>
+              <div class="su-card__body">
+                <h3 class="su-card__name" id="account-card-name">Welcome to Vihara</h3>
+                <p class="su-card__handle" id="account-card-handle">Signed in with email</p>
+                <div class="su-card__stats">
+                  <div><strong id="account-card-count">—</strong><span>Bookings</span></div>
+                  <div><strong>Active</strong><span>Account</span></div>
+                  <div><strong>Synced</strong><span>Live</span></div>
+                </div>
+              </div>
+              <div data-part="sheen" class="su-card__sheen"></div>
+            </div>
+          </div>
+        </div>
+      </div>
+      <div data-part="flight" class="su-flight" aria-hidden="true"></div>
+    </div>
   </main>
   <script src="/static/common.js"></script>
+  <script src="/static/auth-flow.js"></script>
   <script src="/static/account.js"></script>
   <script src="/static/motion.js" defer></script>
 </body>

@@ -10,6 +10,7 @@
   <link rel="stylesheet" href="/static/admin-money.css">
   <link rel="stylesheet" href="/static/admin-more.css">
   <link rel="stylesheet" href="/static/admin.css" media="screen">
+  <link rel="stylesheet" href="/static/auth-flow.css" media="screen">
   <link rel="stylesheet" href="/theme.css">
   <link rel="manifest" href="/static/admin.webmanifest">
   <meta name="theme-color" content="#2c0c17">
@@ -22,36 +23,149 @@
   </header>
 
   <main>
-    <section id="view-login" class="panel login" hidden>
-      <h1>Sign in</h1>
-      <form id="login" novalidate>
-        <div class="field" id="user-field" hidden>
-          <label for="username">Username</label>
-          <input id="username" name="username" autocomplete="username" maxlength="100"
-                 autocapitalize="none" spellcheck="false">
+    <section id="view-login" class="su-stage" data-mode="signup" hidden aria-label="Vihara admin sign in">
+      <div class="su-col su-col--left">
+        <div class="su-col-inner">
+          <div data-rise class="su-brand-row">
+            <img src="/theme/logo.svg" alt="Vihara" width="142" height="34">
+            <span class="su-step-label">Admin Portal</span>
+          </div>
+          <div data-rise class="su-head">
+            <h1 class="su-title">Welcome back</h1>
+            <p class="su-sub">Sign in to manage bookings, vendors, and wedding schedules.</p>
+          </div>
+          <div data-rise class="su-steps-wrap">
+            <form id="login" novalidate>
+              <div class="su-field" id="user-field" hidden>
+                <label for="username">Username</label>
+                <div class="su-input-wrap">
+                  <input id="username" name="username" autocomplete="username" maxlength="100"
+                         autocapitalize="none" spellcheck="false" placeholder="e.g. founder">
+                </div>
+              </div>
+              <div class="su-field">
+                <label for="key" id="key-label">Admin key</label>
+                <div class="su-input-wrap has-right">
+                  <input id="key" name="password" type="password" autocomplete="current-password"
+                         aria-describedby="err-key" placeholder="Enter your key or password">
+                  <button type="button" id="admin-pw-toggle" class="su-pw-toggle" aria-label="Show password">
+                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12s3-7 10-7 10 7 10 7-3 7-10 7-10-7-10-7Z"/><circle cx="12" cy="12" r="3"/></svg>
+                  </button>
+                </div>
+                <p class="error" id="err-key" role="alert" hidden></p>
+              </div>
+              <button type="submit" class="su-btn" id="admin-login-btn">Sign in</button>
+            </form>
+
+            <form id="login-code" novalidate hidden>
+              <p id="code-sent" class="su-sub" role="status"></p>
+              <div class="su-field">
+                <label for="sign-in-code">6-digit code from the SMS</label>
+                <div class="su-otp-row" id="admin-otp-row">
+                  <span class="su-otp-box"></span>
+                  <span class="su-otp-box"></span>
+                  <span class="su-otp-box"></span>
+                  <span class="su-otp-box"></span>
+                  <span class="su-otp-box"></span>
+                  <span class="su-otp-box"></span>
+                  <input id="sign-in-code" class="su-otp-native" inputmode="numeric" autocomplete="one-time-code" maxlength="6"
+                         aria-describedby="err-sign-in-code">
+                </div>
+                <p class="error" id="err-sign-in-code" role="alert" hidden></p>
+              </div>
+              <button type="submit" class="su-btn">Check code and sign in</button>
+              <p class="hint small">This phone or computer is then trusted for 30 days.</p>
+              <p><button type="button" id="code-back" class="link">Start again</button></p>
+            </form>
+          </div>
+          <p data-rise class="su-foot hint small" id="login-hint">The key is the ADMIN_KEY set when the server
+            was started. It is forgotten when you close the app or tab.</p>
         </div>
-        <div class="field">
-          <label for="key" id="key-label">Admin key</label>
-          <input id="key" name="password" type="password" autocomplete="current-password"
-                 aria-describedby="err-key">
-          <p class="error" id="err-key" role="alert" hidden></p>
+      </div>
+
+      <div data-part="panel" class="su-panel" aria-hidden="true">
+        <span class="su-panel__glow"></span>
+        <div class="su-panel__box">
+          <div data-layer="login" class="su-layer">
+            <div style="position:absolute;left:28px;top:26px;">
+              <span class="su-glass-chip">Vihara Operations</span>
+            </div>
+            <div class="su-panel-copy">
+              <h2 data-rise>Every wedding,<br>calmly coordinated.</h2>
+              <div data-rise class="su-panel-stats">
+                <div><strong>Live</strong><span>Bookings desk</span></div>
+                <div><strong>100%</strong><span>Trusted vendors</span></div>
+                <div><strong>24/7</strong><span>Audit trail</span></div>
+              </div>
+            </div>
+          </div>
+
+          <div data-layer="signup" class="su-layer">
+            <div style="position:absolute;left:50%;top:26px;transform:translateX(-50%);">
+              <span class="su-glass-chip"><span class="su-live-dot"></span> Secure admin sign-in</span>
+            </div>
+            <div class="su-caption">Your session card builds as you type.</div>
+          </div>
+
+          <div data-layer="done" class="su-layer" style="opacity:0">
+            <div class="su-done-head">
+              <h2 id="admin-welcome-title">Welcome back</h2>
+              <p id="admin-welcome-sub">Opening your Vihara workspace…</p>
+            </div>
+          </div>
+
+          <div class="su-posts">
+            <div data-post="0" class="su-post">
+              <img class="su-post__img" src="/static/photos/hero-palace.jpg" alt="">
+              <div class="su-post__title">Royal Palace Mandap</div>
+              <div class="su-post__meta"><span>Udaipur</span><span>Verified</span></div>
+            </div>
+            <div data-post="1" class="su-post">
+              <img class="su-post__img" src="/static/photos/decor.jpg" alt="">
+              <div class="su-post__title">Floral Stage Decor</div>
+              <div class="su-post__meta"><span>Delhi NCR</span><span>Booked</span></div>
+            </div>
+            <div data-post="2" class="su-post">
+              <img class="su-post__img" src="/static/photos/hero-bride.jpg" alt="">
+              <div class="su-post__title">Bridal Styling</div>
+              <div class="su-post__meta"><span>Gurugram</span><span>5.0 ★</span></div>
+            </div>
+            <div data-post="3" class="su-post">
+              <img class="su-post__img" src="/static/photos/catering.jpg" alt="">
+              <div class="su-post__title">Grand Wedding Feast</div>
+              <div class="su-post__meta"><span>Noida</span><span>Confirmed</span></div>
+            </div>
+            <div data-post="4" class="su-post">
+              <img class="su-post__img" src="/static/photos/hero-mehendi.jpg" alt="">
+              <div class="su-post__title">Mehendi Evening</div>
+              <div class="su-post__meta"><span>Bijnor</span><span>Upcoming</span></div>
+            </div>
+          </div>
+
+          <div data-part="card-wrap" class="su-card-wrap">
+            <div class="su-card">
+              <div class="su-card__cover">
+                <div class="su-card__dots"></div>
+                <span class="su-card__tag">Admin Access</span>
+              </div>
+              <div class="su-card__avatar">
+                <span class="su-card__initials" id="admin-card-initials">V</span>
+              </div>
+              <div class="su-card__body">
+                <h3 class="su-card__name" id="admin-card-name">Vihara Admin</h3>
+                <p class="su-card__handle" id="admin-card-handle">Ready to sign in</p>
+                <div class="su-card__stats">
+                  <div><strong>Active</strong><span>Session</span></div>
+                  <div><strong>12h</strong><span>Timeout</span></div>
+                  <div><strong>TLS</strong><span>Protected</span></div>
+                </div>
+              </div>
+              <div data-part="sheen" class="su-card__sheen"></div>
+            </div>
+          </div>
         </div>
-        <button type="submit" class="primary wide">Sign in</button>
-      </form>
-      <form id="login-code" novalidate hidden>
-        <p id="code-sent" role="status"></p>
-        <div class="field">
-          <label for="sign-in-code">Code from the SMS</label>
-          <input id="sign-in-code" inputmode="numeric" autocomplete="one-time-code" maxlength="10"
-                 aria-describedby="err-sign-in-code">
-          <p class="error" id="err-sign-in-code" role="alert" hidden></p>
-        </div>
-        <button type="submit" class="primary wide">Check code and sign in</button>
-        <p class="hint small">This phone or computer is then trusted for 30 days.</p>
-        <p><button type="button" id="code-back" class="link">Start again</button></p>
-      </form>
-      <p class="hint small" id="login-hint">The key is the ADMIN_KEY set when the server
-        was started. It is forgotten when you close the app or tab.</p>
+      </div>
+      <div data-part="flight" class="su-flight" aria-hidden="true"></div>
     </section>
 
     <div id="signed-in" class="shell" hidden>
@@ -1570,6 +1684,7 @@
   </main>
 
   <script src="/static/common.js"></script>
+  <script src="/static/auth-flow.js"></script>
   <script src="/static/admin-charts.js"></script>
   <script src="/static/admin-money.js"></script>
   <script src="/static/admin-share.js"></script>

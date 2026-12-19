@@ -38,7 +38,12 @@ async function drawBookings() {
   try {
     const token = await clerk.session.getToken();
     const reply = await api("/api/my/bookings", { headers: { Authorization: `Bearer ${token}` } });
+    const email = reply.emails[0] || "";
     $("who").textContent = reply.emails.join(", ");
+    if ($("account-card-name")) $("account-card-name").textContent = email.split("@")[0] || "Your Account";
+    if ($("account-card-handle")) $("account-card-handle").textContent = email || "Verified family account";
+    if ($("account-card-initials")) $("account-card-initials").textContent = email ? [...email][0].toUpperCase() : "V";
+    if ($("account-card-count")) $("account-card-count").textContent = String(reply.bookings.length);
     list.replaceChildren(...reply.bookings.map(bookingCard));
     if (!reply.bookings.length) {
       list.replaceChildren(el("li", {}, reply.emails.length
@@ -63,12 +68,18 @@ function draw() {
   if (user) {
     clerk.mountUserButton($("user-button"));
     drawBookings();
+    if (window.AuthFlow && $("account-stage")) {
+      window.AuthFlow.slidePanel($("account-stage"), "signup");
+    }
   } else {
     clerk.mountSignIn($("sign-in"), {
       withSignUp: true, // one form for new and returning families
       fallbackRedirectUrl: "/account",
       signUpFallbackRedirectUrl: "/account",
     });
+    if (window.AuthFlow && $("account-stage")) {
+      window.AuthFlow.enterPage($("account-stage"), "login");
+    }
   }
 }
 
@@ -94,6 +105,10 @@ async function startAccount() {
     showError("account-error", "Sign-in could not be loaded. Check your connection and reload "
       + "the page. You can still open a booking with its ID.");
   }
+}
+
+if (window.AuthFlow && $("account-stage")) {
+  window.AuthFlow.enterPage($("account-stage"), "login");
 }
 
 $("sign-out").addEventListener("click", () => clerk.signOut({ redirectUrl: "/account" }));

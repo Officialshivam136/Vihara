@@ -132,12 +132,33 @@ async function signIn(key, name) {
     ? sessionStorage.getItem(STORED_NAME) || "admin" : me.name);
   $("who-name").textContent = who;
   for (const id of ["who-initial", "top-initial"]) $(id).textContent = initial(who).textContent;
-  $("view-login").hidden = true; // hidden first, so the browser offers to save
-  $("signed-in").hidden = false;
-  $("key").value = "";
-  document.body.classList.add("in");
-  $("top-actions").prepend($("install")); // the page header is out of sight now
-  route();
+  const loginStage = $("view-login");
+  const showShell = () => {
+    loginStage.hidden = true; // hidden first, so the browser offers to save
+    delete loginStage.dataset.takeover;
+    $("signed-in").hidden = false;
+    $("key").value = "";
+    document.body.classList.add("in");
+    $("top-actions").prepend($("install")); // the page header is out of sight now
+    route();
+  };
+  if (!loginStage.hidden && window.AuthFlow && loginStage.dataset.takeover !== "1") {
+    loginStage.dataset.takeover = "1";
+    const cardName = $("admin-card-name");
+    const cardHandle = $("admin-card-handle");
+    const cardInit = $("admin-card-initials");
+    const wt = $("admin-welcome-title");
+    const ws = $("admin-welcome-sub");
+    if (cardName) cardName.textContent = who;
+    if (cardHandle) cardHandle.textContent = `${ROLE_NAMES[myRole]} · Signed in`;
+    if (cardInit) cardInit.textContent = initial(who).textContent;
+    if (wt) wt.textContent = `Welcome back, ${who}`;
+    if (ws) ws.textContent = "Opening your Vihara workspace…";
+    await window.AuthFlow.takeover(loginStage, { particles: true });
+    setTimeout(showShell, 650);
+  } else {
+    showShell();
+  }
 }
 
 // A device that typed a sign-in code keeps a signed note, for 30 days.
@@ -164,25 +185,39 @@ async function signInByPassword(username, password) {
     await signIn(reply.session, username);
   } catch (error) {
     showError("err-key", message(error.message));
+    if (window.AuthFlow) window.AuthFlow.shake($("login"));
   }
 }
 
 // The second step: a code sent to the phone on file.
 function askForCode(reply, username) {
   codeFor = { pending: reply.pending, username };
-  $("login").hidden = true;
-  $("login-code").hidden = false;
   $("code-sent").textContent = `We sent a code to the phone ending ${reply.phone_end}.`;
   showError("err-sign-in-code", "");
   $("sign-in-code").value = "";
-  $("sign-in-code").focus();
+  if (window.AuthFlow) {
+    window.AuthFlow.resetOtpBoxes($("view-login"));
+    window.AuthFlow.stepChange($("view-login"), $("login"), $("login-code")).then(() => {
+      if (adminRenderOtp) adminRenderOtp();
+      $("sign-in-code").focus();
+    });
+  } else {
+    $("login").hidden = true;
+    $("login-code").hidden = false;
+    $("sign-in-code").focus();
+  }
 }
 
 function leaveCodeStep() {
   codeFor = null;
-  $("login-code").hidden = true;
-  $("login").hidden = false;
   $("key").value = "";
+  if (window.AuthFlow) {
+    window.AuthFlow.resetOtpBoxes($("view-login"));
+    window.AuthFlow.stepChange($("view-login"), $("login-code"), $("login"));
+  } else {
+    $("login-code").hidden = true;
+    $("login").hidden = false;
+  }
 }
 
 async function sendCode(event) {
@@ -190,11 +225,16 @@ async function sendCode(event) {
   const code = $("sign-in-code").value.trim();
   if (!/^[0-9]{4,10}$/.test(code)) {
     showError("err-sign-in-code", "Enter the digits from the SMS.");
+    if (window.AuthFlow) {
+      $("admin-otp-row").setAttribute("data-wrong", "");
+      window.AuthFlow.shake($("admin-otp-row"));
+    }
     return;
   }
   const button = event.submitter;
   button.disabled = true;
   showError("err-sign-in-code", "");
+  $("admin-otp-row")?.removeAttribute("data-wrong");
   try {
     const reply = await api("/api/login/code", {
       method: "POST",
@@ -203,7 +243,10 @@ async function sendCode(event) {
     });
     localStorage.setItem(`adminDevice:${codeFor.username.toLowerCase()}`, reply.device);
     const { username } = codeFor;
-    leaveCodeStep();
+    if (window.AuthFlow) await window.AuthFlow.otpSuccess($("view-login"));
+    codeFor = null;
+    $("login-code").hidden = true;
+    $("login").hidden = false;
     await signIn(reply.session, username);
   } catch (error) {
     if (error.status === 401 && /lapsed/.test(error.message)) {
@@ -211,6 +254,10 @@ async function sendCode(event) {
       showError("err-key", message(error.message));
     } else {
       showError("err-sign-in-code", message(error.message));
+      if (window.AuthFlow) {
+        $("admin-otp-row")?.setAttribute("data-wrong", "");
+        window.AuthFlow.shake($("admin-otp-row"));
+      }
     }
   } finally {
     button.disabled = false;
@@ -272,11 +319,17 @@ function signOut(reason = "") {
   $("search").value = "";
   for (const chip of $("status-filter").children) chip.textContent = capital(chip.dataset.status || "all");
   $("signed-in").hidden = true;
-  $("view-login").hidden = false;
+  const loginStage = $("view-login");
+  delete loginStage.dataset.takeover;
+  loginStage.hidden = false;
+  if (window.AuthFlow) {
+    window.AuthFlow.enterPage(loginStage, "signup");
+  }
   document.body.classList.remove("in");
   document.querySelector("header.site").append($("install"));
   showError("app-error", "");
   showError("err-key", reason);
+  if (reason && window.AuthFlow) window.AuthFlow.shake($("login"));
 }
 
 /* ---------- loading ---------- */
@@ -1822,6 +1875,30 @@ new ResizeObserver(([entry]) => {
   trendWidth = width;
   if (records) requestAnimationFrame(() => records && drawTrend(customersFrom(records.bookings)));
 }).observe($("trend"));
+
+// Wire up live preview card, OTP boxes, and password visibility toggle
+const adminRenderOtp = window.AuthFlow && $("admin-otp-row")
+  ? window.AuthFlow.wireOtpRow($("sign-in-code"), $("admin-otp-row"))
+  : null;
+if ($("admin-pw-toggle")) {
+  $("admin-pw-toggle").addEventListener("click", () => {
+    const input = $("key");
+    const show = input.type === "password";
+    input.type = show ? "text" : "password";
+    $("admin-pw-toggle").setAttribute("aria-label", show ? "Hide password" : "Show password");
+  });
+}
+if ($("username")) {
+  $("username").addEventListener("input", () => {
+    const val = $("username").value.trim();
+    const nameEl = $("admin-card-name");
+    const handleEl = $("admin-card-handle");
+    const initEl = $("admin-card-initials");
+    if (nameEl) nameEl.textContent = val ? capital(val) : "Vihara Admin";
+    if (handleEl) handleEl.textContent = val ? `@${val.toLowerCase().replace(/\s+/g, ".")} · Team member` : "Ready to sign in";
+    if (initEl) initEl.textContent = val ? [...val][0].toUpperCase() : "V";
+  });
+}
 
 if (adminKey) signIn(adminKey);
 else signOut();

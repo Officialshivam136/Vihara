@@ -33,9 +33,61 @@ const JOIN_FIELDS = ["name", "category", "city", "serves", "price", "about", "li
 
 const joinValue = (field) => $(`v-${field}`).value.trim();
 
+let joinStep = 0;
+let joinRenderOtp = null;
+
+function setJoinStep(nextStep) {
+  const target = Math.max(0, Math.min(2, Number(nextStep) || 0));
+  const panes = [...document.querySelectorAll("[data-join-pane]")];
+  const fromEl = panes[joinStep];
+  const toEl = panes[target];
+  if (fromEl && toEl && fromEl !== toEl) {
+    if (window.AuthFlow) window.AuthFlow.stepChange($("join-stage"), fromEl, toEl);
+    else { fromEl.hidden = true; toEl.hidden = false; }
+  }
+  joinStep = target;
+  const counter = $("join-step-counter");
+  if (counter) counter.textContent = target === 2 ? "Last step" : `Step ${target + 1} of 3`;
+  document.querySelectorAll("[data-step-ind]").forEach((ind) => {
+    const idx = Number(ind.dataset.stepInd);
+    const stateName = idx < target ? "done" : idx === target ? "active" : "pending";
+    ind.dataset.state = stateName;
+    const dot = ind.querySelector(".su-step-item__dot");
+    if (dot) dot.textContent = stateName === "done" ? "✓" : String(idx + 1);
+  });
+}
+
+function updateJoinCard() {
+  const name = joinValue("name");
+  const cat = $("v-category").value;
+  const city = $("v-city").value;
+  const price = Number(joinValue("price"));
+  const nameEl = $("join-card-name");
+  const handleEl = $("join-card-handle");
+  const priceEl = $("join-card-price");
+  const cityEl = $("join-card-city");
+  const photosEl = $("join-card-photos");
+  const initEl = $("join-card-initials");
+  if (nameEl) nameEl.textContent = name || "Your Business";
+  if (handleEl) {
+    const catLabel = cat && typeof service === "function" ? service(cat).label : "";
+    handleEl.textContent = [catLabel, city].filter(Boolean).join(" · ") || "Choose your service & city";
+  }
+  if (priceEl) priceEl.textContent = price > 0 ? `₹${price.toLocaleString("en-IN")}` : "—";
+  if (cityEl) cityEl.textContent = city || "—";
+  if (photosEl) photosEl.textContent = `${join.photos.length} / ${MAX_WORK_PHOTOS}`;
+  if (initEl) initEl.textContent = name ? [...name][0].toUpperCase() : "V";
+}
+
 function drawJoin() {
   $("join-commission").textContent = `${state.commission}%`;
-  if (join.filled || !state.cities.main.length) return;
+  const stage = $("join-stage");
+  if (join.filled || !state.cities.main.length) {
+    if (stage && window.AuthFlow && stage.dataset.takeover !== "1") {
+      window.AuthFlow.enterPage(stage, stage.dataset.mode || "signup");
+    }
+    return;
+  }
   join.filled = true;
   $("v-category").replaceChildren(el("option", { value: "" }, "Choose your service"),
     ...state.categories.map((name) => el("option", { value: name }, service(name).label)));
@@ -47,6 +99,10 @@ function drawJoin() {
   $("v-beyond-cities").replaceChildren(...state.cities.beyond.map(box));
   showServes();
   showJoinStep();
+  updateJoinCard();
+  if (stage && window.AuthFlow) {
+    window.AuthFlow.enterPage(stage, "signup");
+  }
 }
 
 // A venue stands in one place; everyone else says where they travel.
@@ -80,6 +136,13 @@ function showJoinError(message) {
   const text = rule ? rule[2] : message.charAt(0).toUpperCase() + message.slice(1);
   showError(`err-v-${field}`, text);
   const node = $(`v-${field}`) || $(`err-v-${field}`);
+  const pane = node.closest("[data-join-pane]");
+  if (pane && Number(pane.dataset.joinPane) !== joinStep) {
+    setJoinStep(Number(pane.dataset.joinPane));
+  }
+  if (window.AuthFlow && node.closest(".su-field")) {
+    window.AuthFlow.shake(node.closest(".su-field"));
+  }
   node.scrollIntoView({ block: "center" });
   if (node.matches("input, select, textarea")) node.focus({ preventScroll: true });
 }
@@ -108,12 +171,40 @@ function drawJoinPhotos() {
   }));
   $("v-rights-box").hidden = !join.photos.length;
   $("v-photos").disabled = join.photos.length >= MAX_WORK_PHOTOS;
+  const preview = $("join-drop-preview");
+  const label = $("join-drop-label");
+  const cardAvatar = $("join-card-avatar");
+  if (join.photos.length) {
+    const firstSrc = join.photos[0].data;
+    if (preview) { preview.src = firstSrc; preview.hidden = false; }
+    if (label) label.hidden = true;
+    if (cardAvatar && !cardAvatar.querySelector("img")) {
+      const land = () => {
+        const img = document.createElement("img");
+        img.src = firstSrc;
+        img.alt = "";
+        cardAvatar.replaceChildren(img);
+      };
+      if (window.AuthFlow) window.AuthFlow.flyAvatar($("join-stage"), $("join-photo-drop"), cardAvatar, firstSrc, land);
+      else land();
+    } else if (cardAvatar && cardAvatar.querySelector("img")) {
+      cardAvatar.querySelector("img").src = firstSrc;
+    }
+  } else {
+    if (preview) { preview.hidden = true; preview.removeAttribute("src"); }
+    if (label) label.hidden = false;
+    if (cardAvatar && !cardAvatar.querySelector("#join-card-initials")) {
+      cardAvatar.replaceChildren(el("span", { class: "su-card__initials", id: "join-card-initials" },
+        joinValue("name") ? [...joinValue("name")][0].toUpperCase() : "V"));
+    }
+  }
+  updateJoinCard();
 }
 
-async function addJoinPhotos() {
+async function addJoinPhotos(droppedFiles) {
   showError("err-v-photos", "");
-  const files = [...$("v-photos").files];
-  $("v-photos").value = "";
+  const files = droppedFiles ? [...droppedFiles] : [...$("v-photos").files];
+  if (!droppedFiles) $("v-photos").value = "";
   const room = MAX_WORK_PHOTOS - join.photos.length;
   if (files.length > room) showError("err-v-photos", `Only ${MAX_WORK_PHOTOS} photos in all: the first ${room} were added.`);
   for (const file of files.slice(0, room)) {
@@ -153,6 +244,7 @@ async function joinPhoneChecked() {
     return false;
   }
   const reply = await post("/api/otp/verify", { customer_phone: phone, code: joinValue("code") });
+  if (window.AuthFlow && $("join-stage")) await window.AuthFlow.otpSuccess($("join-stage"));
   join.token = reply.phone_token;
   join.tokenFor = phone;
   return true;
@@ -189,8 +281,11 @@ async function submitJoin(event) {
       website: $("v-website").value,
       ...(state.phoneCheck ? { phone_token: join.token } : {}),
     });
-    $("join-done-text").textContent = `Thank you. We have ${reply.business}'s details and will `
+    const business = reply.business;
+    $("join-done-text").textContent = `Thank you. We have ${business}'s details and will `
       + `call ${joinValue("phone")} to check them. Families see you once we approve.`;
+    if ($("join-welcome-title")) $("join-welcome-title").textContent = `Welcome to Vihara, ${business}`;
+    if ($("join-welcome-sub")) $("join-welcome-sub").textContent = `We will call ${joinValue("phone")} shortly to verify your listing.`;
     $("join-form").reset();
     $("join-form").hidden = true;
     $("join-done").hidden = false;
@@ -200,6 +295,11 @@ async function submitJoin(event) {
     join.photos = [];
     drawJoinPhotos();
     showServes();
+    const stage = $("join-stage");
+    if (stage && window.AuthFlow) {
+      stage.dataset.takeover = "1";
+      window.AuthFlow.takeover(stage, { particles: true });
+    }
     $("join-done").scrollIntoView({ block: "center" });
     $("join-done-title").focus({ preventScroll: true });
   } catch (error) {
@@ -217,10 +317,11 @@ $("join-form").addEventListener("input", (event) => {
   const { id, name } = event.target;
   const field = name === "serves" ? "serves" : id.replace(/^v-/, "");
   if (JOIN_FIELDS.includes(field)) showError(`err-v-${field}`, "");
+  updateJoinCard();
 });
-$("v-photos").addEventListener("change", addJoinPhotos);
-$("v-category").addEventListener("change", showServes);
-$("v-city").addEventListener("change", showServes);
+$("v-photos").addEventListener("change", () => addJoinPhotos());
+$("v-category").addEventListener("change", () => { showServes(); updateJoinCard(); });
+$("v-city").addEventListener("change", () => { showServes(); updateJoinCard(); });
 $("v-phone").addEventListener("input", showJoinStep);
 $("v-all-main").addEventListener("click", () => {
   for (const input of $("v-main-cities").querySelectorAll("input")) input.checked = true;
@@ -230,14 +331,76 @@ $("v-resend").addEventListener("click", async () => {
   $("v-resend").disabled = true;
   try {
     await sendJoinCode();
+    if (joinRenderOtp) joinRenderOtp();
   } catch (error) {
     showJoinError(error.message);
   } finally {
     $("v-resend").disabled = false;
   }
 });
-$("join-again").addEventListener("click", () => {
+
+const resetJoinStage = () => {
   $("join-done").hidden = true;
   $("join-form").hidden = false;
+  const stage = $("join-stage");
+  if (stage) delete stage.dataset.takeover;
+  setJoinStep(0);
+  updateJoinCard();
+  if (stage && window.AuthFlow) {
+    window.AuthFlow.placePanel(stage, "signup");
+    window.AuthFlow.resetOtpBoxes(stage);
+  }
   $("v-name").focus();
+};
+$("join-again").addEventListener("click", resetJoinStage);
+if ($("join-again-stage")) $("join-again-stage").addEventListener("click", resetJoinStage);
+
+// Step navigation buttons
+document.querySelectorAll("[data-join-next]").forEach((btn) => {
+  btn.addEventListener("click", () => setJoinStep(Number(btn.dataset.joinNext)));
 });
+document.querySelectorAll("[data-join-prev]").forEach((btn) => {
+  btn.addEventListener("click", () => setJoinStep(Number(btn.dataset.joinPrev)));
+});
+
+// Segmented mode switch (Showcase <-> Register liquid sweep!)
+document.querySelectorAll("[data-join-mode]").forEach((btn) => {
+  btn.addEventListener("click", () => {
+    const mode = btn.dataset.joinMode;
+    const sw = $("join-mode-switch");
+    if (sw) sw.dataset.mode = mode === "signup" ? "right" : "left";
+    document.querySelectorAll("[data-join-mode]").forEach((b) => {
+      b.setAttribute("aria-pressed", String(b === btn));
+    });
+    if (window.AuthFlow && $("join-stage")) {
+      window.AuthFlow.slidePanel($("join-stage"), mode);
+    }
+  });
+});
+
+// Circular photo drop zone drag & drop + click
+const joinDrop = $("join-photo-drop");
+if (joinDrop) {
+  joinDrop.addEventListener("click", () => !$("v-photos").disabled && $("v-photos").click());
+  joinDrop.addEventListener("keydown", (e) => {
+    if ((e.key === "Enter" || e.key === " ") && !$("v-photos").disabled) {
+      e.preventDefault();
+      $("v-photos").click();
+    }
+  });
+  joinDrop.addEventListener("dragenter", (e) => { e.preventDefault(); joinDrop.setAttribute("data-hover", ""); });
+  joinDrop.addEventListener("dragover", (e) => e.preventDefault());
+  joinDrop.addEventListener("dragleave", () => joinDrop.removeAttribute("data-hover"));
+  joinDrop.addEventListener("drop", (e) => {
+    e.preventDefault();
+    joinDrop.removeAttribute("data-hover");
+    if (e.dataTransfer && e.dataTransfer.files && e.dataTransfer.files.length) {
+      addJoinPhotos(e.dataTransfer.files);
+    }
+  });
+}
+
+// 6-box OTP visual row
+if (window.AuthFlow && $("join-otp-row")) {
+  joinRenderOtp = window.AuthFlow.wireOtpRow($("v-code"), $("join-otp-row"));
+}

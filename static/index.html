@@ -10,6 +10,7 @@
   <link rel="stylesheet" href="/static/header.css">
   <link rel="stylesheet" href="/static/footer.css">
   <link rel="stylesheet" href="/static/hero.css">
+  <link rel="stylesheet" href="/static/auth-flow.css">
   <link rel="stylesheet" href="/theme.css">
   <link rel="manifest" href="/static/app.webmanifest">
   <meta name="theme-color" content="#fff8f7">
@@ -295,151 +296,297 @@
       <div id="package-page"></div>
     </section>
 
-    <section id="view-join" class="wrap slim" hidden>
-      <h1 tabindex="-1">Register your business</h1>
-      <p class="lead">For wedding vendors in Delhi NCR and Bijnor. It takes about two minutes.</p>
+    <section id="view-join" class="wrap" hidden>
+      <div id="join-stage" class="su-stage" data-mode="signup" role="region" aria-label="Register your business">
+        <div class="su-col su-col--left">
+          <div class="su-col-inner su-col-inner--wide">
+            <div data-rise class="su-brand-row">
+              <img src="/theme/logo.svg" alt="Vihara" width="136" height="33">
+              <span class="su-step-label" id="join-step-counter">Step 1 of 3</span>
+            </div>
 
-      <div id="join-done" class="panel receipt" hidden>
-        <h2 id="join-done-title" tabindex="-1">Application received</h2>
-        <p id="join-done-text"></p>
-        <button type="button" id="join-again" class="secondary">Register another service</button>
+            <div data-rise class="su-head">
+              <h1 class="su-title" tabindex="-1">Register your business</h1>
+              <p class="su-sub">For wedding vendors in Delhi NCR and Bijnor. It takes about two minutes.</p>
+            </div>
+
+            <div data-rise class="su-switch" id="join-mode-switch" data-mode="right" role="group" aria-label="View mode">
+              <span class="su-switch__pill" aria-hidden="true"></span>
+              <button type="button" class="su-switch__opt" data-join-mode="login" aria-pressed="false">Showcase</button>
+              <button type="button" class="su-switch__opt" data-join-mode="signup" aria-pressed="true">Register</button>
+            </div>
+
+            <div data-rise class="su-stepper" id="join-stepper" aria-label="Registration steps">
+              <div class="su-step-item" data-step-ind="0" data-state="active">
+                <span class="su-step-item__meta"><span class="su-step-item__dot">1</span> Business</span>
+                <span class="su-step__track"><span class="su-step__fill"></span></span>
+              </div>
+              <div class="su-step-item" data-step-ind="1" data-state="pending">
+                <span class="su-step-item__meta"><span class="su-step-item__dot">2</span> Portfolio</span>
+                <span class="su-step__track"><span class="su-step__fill"></span></span>
+              </div>
+              <div class="su-step-item" data-step-ind="2" data-state="pending">
+                <span class="su-step-item__meta"><span class="su-step-item__dot">3</span> Verify</span>
+                <span class="su-step__track"><span class="su-step__fill"></span></span>
+              </div>
+            </div>
+
+            <div id="join-done" class="panel receipt" hidden>
+              <h2 id="join-done-title" tabindex="-1">Application received</h2>
+              <p id="join-done-text"></p>
+              <button type="button" id="join-again" class="su-btn su-btn--ghost">Register another service</button>
+            </div>
+
+            <form id="join-form" class="join-form su-steps-wrap" novalidate>
+              <!-- Step 1: Business details -->
+              <div class="su-pane" data-join-pane="0">
+                <div class="su-field">
+                  <label for="v-name">Business name</label>
+                  <div class="su-input-wrap">
+                    <input id="v-name" maxlength="100" autocomplete="organization" placeholder="e.g. Royal Marigold Decor" aria-describedby="err-v-name">
+                  </div>
+                  <p class="error" id="err-v-name" role="alert" hidden></p>
+                </div>
+                <div class="su-pair">
+                  <div class="su-field">
+                    <label for="v-category">Service</label>
+                    <select id="v-category" aria-describedby="err-v-category"></select>
+                    <p class="error" id="err-v-category" role="alert" hidden></p>
+                  </div>
+                  <div class="su-field">
+                    <label for="v-price">Starting price (₹)</label>
+                    <input id="v-price" type="number" inputmode="numeric" min="1" step="1000"
+                           placeholder="e.g. 50000" aria-describedby="err-v-price">
+                    <p class="error" id="err-v-price" role="alert" hidden></p>
+                  </div>
+                </div>
+                <div class="su-field">
+                  <label for="v-city">City you are based in</label>
+                  <select id="v-city" aria-describedby="err-v-city"></select>
+                  <p class="error" id="err-v-city" role="alert" hidden></p>
+                </div>
+                <div class="su-field">
+                  <label for="v-about">About your work (optional)</label>
+                  <textarea id="v-about" rows="2" maxlength="500" placeholder="Tell families what makes your style special" aria-describedby="err-v-about"></textarea>
+                  <p class="error" id="err-v-about" role="alert" hidden></p>
+                </div>
+                <button type="button" class="su-btn" data-join-next="1">Continue to portfolio &rarr;</button>
+              </div>
+
+              <!-- Step 2: Portfolio & cities -->
+              <div class="su-pane" data-join-pane="1" hidden>
+                <div class="su-drop-row">
+                  <div class="su-photo-circle" id="join-photo-drop" role="button" tabindex="0" aria-label="Upload photos of your work">
+                    <img id="join-drop-preview" alt="" hidden>
+                    <span class="su-photo-circle__label" id="join-drop-label">Add photo<br>up to 6</span>
+                    <span class="su-photo-circle__ripple" data-part="drop-ripple"></span>
+                  </div>
+                  <div style="flex:1;min-width:0;">
+                    <strong style="font-size:0.9rem;">Photos of your work</strong>
+                    <p class="hint small" style="margin:3px 0 8px;">Drag a photo onto the circle or browse. First photo previews on your card.</p>
+                    <input id="v-photos" type="file" accept="image/*" multiple aria-describedby="err-v-photos" style="font-size:0.8rem;max-width:100%;">
+                  </div>
+                </div>
+                <p class="error" id="err-v-photos" role="alert" hidden></p>
+                <ul id="v-photo-list" class="work-thumbs"></ul>
+                <label class="agree" id="v-rights-box" hidden>
+                  <input id="v-rights" type="checkbox" aria-describedby="err-v-rights">
+                  <span>These photos are my own work, and the people in them agreed to be shown.</span>
+                </label>
+                <p class="error" id="err-v-rights" role="alert" hidden></p>
+
+                <div class="su-pair">
+                  <div class="su-field">
+                    <label for="v-link">Portfolio link (optional)</label>
+                    <input id="v-link" type="url" maxlength="500" placeholder="https://instagram.com/..." aria-describedby="err-v-link">
+                    <p class="error" id="err-v-link" role="alert" hidden></p>
+                  </div>
+                  <div class="su-field">
+                    <label for="v-drive">Google Drive (optional)</label>
+                    <input id="v-drive" type="url" maxlength="500" placeholder="https://drive.google.com/..." aria-describedby="err-v-drive v-drive-hint">
+                    <p class="error" id="err-v-drive" role="alert" hidden></p>
+                  </div>
+                </div>
+                <p class="hint small" id="v-drive-hint" style="margin:4px 0 0;">Share Drive folders as "Anyone with the link can view".</p>
+
+                <fieldset id="v-serves" class="city-picker" style="margin-top:12px;">
+                  <legend>Cities you serve</legend>
+                  <button type="button" id="v-all-main" class="link">Tick all main cities</button>
+                  <div id="v-main-cities" class="city-grid"></div>
+                  <p class="city-group">Beyond Delhi NCR</p>
+                  <div id="v-beyond-cities" class="city-grid"></div>
+                  <details>
+                    <summary>More of Delhi NCR</summary>
+                    <div id="v-other-cities" class="city-grid"></div>
+                  </details>
+                </fieldset>
+                <p class="error" id="err-v-serves" role="alert" hidden></p>
+
+                <div class="su-btn-row">
+                  <button type="button" class="su-btn su-btn--ghost" data-join-prev="0">&larr; Back</button>
+                  <button type="button" class="su-btn" data-join-next="2">Continue to verify &rarr;</button>
+                </div>
+              </div>
+
+              <!-- Step 3: Contact, OTP, Consent -->
+              <div class="su-pane" data-join-pane="2" hidden>
+                <div class="su-pair">
+                  <div class="su-field">
+                    <label for="v-contact">Your name</label>
+                    <input id="v-contact" maxlength="100" autocomplete="name" aria-describedby="err-v-contact">
+                    <p class="error" id="err-v-contact" role="alert" hidden></p>
+                  </div>
+                  <div class="su-field">
+                    <label for="v-phone">Mobile number</label>
+                    <input id="v-phone" type="tel" maxlength="100" autocomplete="tel" aria-describedby="err-v-phone">
+                    <p class="error" id="err-v-phone" role="alert" hidden></p>
+                  </div>
+                </div>
+                <div class="su-field">
+                  <label for="v-email">Email</label>
+                  <input id="v-email" type="email" autocomplete="email" maxlength="254"
+                         spellcheck="false" aria-describedby="err-v-email">
+                  <p class="error" id="err-v-email" role="alert" hidden></p>
+                </div>
+                <p class="hint small" style="margin:6px 0 0;">Families never see your number or email.</p>
+
+                <fieldset class="channel-picker" id="v-code-channel" hidden style="margin-top:10px;">
+                  <legend>Send my code</legend>
+                  <label><input type="radio" name="v-channel" value="whatsapp"> On WhatsApp</label>
+                  <label><input type="radio" name="v-channel" value="sms"> By SMS</label>
+                </fieldset>
+                <div class="su-field" id="v-code-field" hidden>
+                  <label for="v-code" id="v-code-label">Code we sent by SMS</label>
+                  <div class="su-otp-row" id="join-otp-row">
+                    <span class="su-otp-box"></span>
+                    <span class="su-otp-box"></span>
+                    <span class="su-otp-box"></span>
+                    <span class="su-otp-box"></span>
+                    <span class="su-otp-box"></span>
+                    <span class="su-otp-box"></span>
+                    <input id="v-code" class="su-otp-native" inputmode="numeric" autocomplete="one-time-code" maxlength="6"
+                           aria-describedby="err-v-code">
+                  </div>
+                  <p class="error" id="err-v-code" role="alert" hidden></p>
+                  <p class="hint small" id="v-code-status" role="status"></p>
+                  <button type="button" id="v-resend" class="link">Send a new code</button>
+                </div>
+
+                <!-- A trap for automated form fillers: people never see it. -->
+                <div class="trap" aria-hidden="true">
+                  <label for="v-website">Leave this empty</label>
+                  <input id="v-website" tabindex="-1" autocomplete="off">
+                </div>
+
+                <div class="su-field" style="margin-top:14px;">
+                  <label class="agree">
+                    <input id="v-consent" type="checkbox" aria-describedby="err-v-consent">
+                    <span>List my business with these details. I agree to pay
+                      <strong id="join-commission"></strong> commission on bookings confirmed
+                      through Vihara, and to the
+                      <a href="/privacy" target="_blank">privacy notice</a>.</span>
+                  </label>
+                  <p class="error" id="err-v-consent" role="alert" hidden></p>
+                </div>
+                <p class="error" id="err-v-general" role="alert" hidden></p>
+
+                <div class="su-btn-row">
+                  <button type="button" class="su-btn su-btn--ghost" data-join-prev="1">&larr; Back</button>
+                  <button type="submit" id="v-submit" class="su-btn">Send my application</button>
+                </div>
+              </div>
+            </form>
+          </div>
+        </div>
+
+        <div data-part="panel" class="su-panel" aria-hidden="true">
+          <span class="su-panel__glow"></span>
+          <div class="su-panel__box">
+            <div data-layer="login" class="su-layer">
+              <div style="position:absolute;left:28px;top:26px;">
+                <span class="su-glass-chip">Trusted Partner Network</span>
+              </div>
+              <div class="su-panel-copy">
+                <h2 data-rise>Where wedding pros<br>meet ready families.</h2>
+                <div data-rise class="su-panel-stats">
+                  <div><strong>Delhi NCR</strong><span>&amp; Bijnor</span></div>
+                  <div><strong>Verified</strong><span>Vendor badges</span></div>
+                  <div><strong>Direct</strong><span>Bookings desk</span></div>
+                </div>
+              </div>
+            </div>
+
+            <div data-layer="signup" class="su-layer">
+              <div style="position:absolute;left:50%;top:26px;transform:translateX(-50%);">
+                <span class="su-glass-chip"><span class="su-live-dot"></span> Live profile preview</span>
+              </div>
+              <div class="su-caption">Your vendor card builds as you type.</div>
+            </div>
+
+            <div data-layer="done" class="su-layer" style="opacity:0">
+              <div class="su-done-head">
+                <h2 id="join-welcome-title">Welcome to Vihara</h2>
+                <p id="join-welcome-sub">Your application is with our team for a quick call.</p>
+              </div>
+              <div class="su-done-actions">
+                <button type="button" id="join-again-stage">Register another service</button>
+                <a class="ghost" href="#/">Back to home</a>
+              </div>
+            </div>
+
+            <div class="su-posts">
+              <div data-post="0" class="su-post">
+                <img class="su-post__img" src="/static/photos/hero-mandap.jpg" alt="">
+                <div class="su-post__title">Marigold Mandap</div>
+                <div class="su-post__meta"><span>Venue &amp; Decor</span><span>★ 4.9</span></div>
+              </div>
+              <div data-post="1" class="su-post">
+                <img class="su-post__img" src="/static/photos/photography.jpg" alt="">
+                <div class="su-post__title">Candid Moments</div>
+                <div class="su-post__meta"><span>Photography</span><span>★ 5.0</span></div>
+              </div>
+              <div data-post="2" class="su-post">
+                <img class="su-post__img" src="/static/photos/makeup.jpg" alt="">
+                <div class="su-post__title">Bridal Soft Glam</div>
+                <div class="su-post__meta"><span>Makeup</span><span>★ 4.9</span></div>
+              </div>
+              <div data-post="3" class="su-post">
+                <img class="su-post__img" src="/static/photos/catering.jpg" alt="">
+                <div class="su-post__title">Royal Feast</div>
+                <div class="su-post__meta"><span>Catering</span><span>★ 4.8</span></div>
+              </div>
+              <div data-post="4" class="su-post">
+                <img class="su-post__img" src="/static/photos/mehendi.jpg" alt="">
+                <div class="su-post__title">Heritage Mehendi</div>
+                <div class="su-post__meta"><span>Mehendi</span><span>★ 5.0</span></div>
+              </div>
+            </div>
+
+            <div data-part="card-wrap" class="su-card-wrap">
+              <div class="su-card">
+                <div class="su-card__cover">
+                  <div class="su-card__dots"></div>
+                  <span class="su-card__tag">Live Preview</span>
+                </div>
+                <div class="su-card__avatar" id="join-card-avatar">
+                  <span class="su-card__initials" id="join-card-initials">V</span>
+                </div>
+                <div class="su-card__body">
+                  <h3 class="su-card__name" id="join-card-name">Your Business</h3>
+                  <p class="su-card__handle" id="join-card-handle">Choose your service &amp; city</p>
+                  <div class="su-card__stats">
+                    <div><strong id="join-card-price">—</strong><span>Starting</span></div>
+                    <div><strong id="join-card-photos">0 / 6</strong><span>Photos</span></div>
+                    <div><strong id="join-card-city">—</strong><span>Based in</span></div>
+                  </div>
+                </div>
+                <div data-part="sheen" class="su-card__sheen"></div>
+              </div>
+            </div>
+          </div>
+        </div>
+        <div data-part="flight" class="su-flight" aria-hidden="true"></div>
       </div>
-
-      <form id="join-form" class="join-form" novalidate>
-        <fieldset class="panel">
-          <legend>Your business</legend>
-          <div class="field">
-            <label for="v-name">Business name</label>
-            <input id="v-name" maxlength="100" autocomplete="organization" aria-describedby="err-v-name">
-            <p class="error" id="err-v-name" role="alert" hidden></p>
-          </div>
-          <div class="pair">
-            <div class="field">
-              <label for="v-category">Service</label>
-              <select id="v-category" aria-describedby="err-v-category"></select>
-              <p class="error" id="err-v-category" role="alert" hidden></p>
-            </div>
-            <div class="field">
-              <label for="v-price">Starting price (₹)</label>
-              <input id="v-price" type="number" inputmode="numeric" min="1" step="1000"
-                     placeholder="e.g. 50000" aria-describedby="err-v-price">
-              <p class="error" id="err-v-price" role="alert" hidden></p>
-            </div>
-          </div>
-          <div class="field">
-            <label for="v-about">About your work (optional)</label>
-            <textarea id="v-about" rows="3" maxlength="500" aria-describedby="err-v-about"></textarea>
-            <p class="error" id="err-v-about" role="alert" hidden></p>
-          </div>
-        </fieldset>
-
-        <fieldset class="panel">
-          <legend>Show families your work</legend>
-          <p class="hint small">Families see these on your page once we approve you, so they
-            know what to expect for the price. All optional.</p>
-          <div class="field">
-            <label for="v-link">Link to your work</label>
-            <input id="v-link" type="url" maxlength="500" placeholder="https://instagram.com/yourpage"
-                   aria-describedby="err-v-link">
-            <p class="error" id="err-v-link" role="alert" hidden></p>
-          </div>
-          <div class="field">
-            <label for="v-drive">Google Drive folder of your work</label>
-            <input id="v-drive" type="url" maxlength="500" placeholder="https://drive.google.com/drive/folders/..."
-                   aria-describedby="err-v-drive v-drive-hint">
-            <p class="hint small" id="v-drive-hint">Share it as "Anyone with the link can view".</p>
-            <p class="error" id="err-v-drive" role="alert" hidden></p>
-          </div>
-          <div class="field">
-            <label for="v-photos">Photos of your work (up to 6)</label>
-            <input id="v-photos" type="file" accept="image/*" multiple aria-describedby="err-v-photos">
-            <p class="error" id="err-v-photos" role="alert" hidden></p>
-            <ul id="v-photo-list" class="work-thumbs"></ul>
-          </div>
-          <label class="agree" id="v-rights-box" hidden>
-            <input id="v-rights" type="checkbox" aria-describedby="err-v-rights">
-            <span>These photos are my own work, and the people in them agreed to be shown.</span>
-          </label>
-          <p class="error" id="err-v-rights" role="alert" hidden></p>
-        </fieldset>
-
-        <fieldset class="panel">
-          <legend>Where you work</legend>
-          <div class="field">
-            <label for="v-city">City you are based in</label>
-            <select id="v-city" aria-describedby="err-v-city"></select>
-            <p class="error" id="err-v-city" role="alert" hidden></p>
-          </div>
-          <fieldset id="v-serves" class="city-picker">
-            <legend>Cities you serve</legend>
-            <button type="button" id="v-all-main" class="link">Tick all main cities</button>
-            <div id="v-main-cities" class="city-grid"></div>
-            <p class="city-group">Beyond Delhi NCR</p>
-            <div id="v-beyond-cities" class="city-grid"></div>
-            <details>
-              <summary>More of Delhi NCR</summary>
-              <div id="v-other-cities" class="city-grid"></div>
-            </details>
-          </fieldset>
-          <p class="error" id="err-v-serves" role="alert" hidden></p>
-        </fieldset>
-
-        <fieldset class="panel">
-          <legend>How we reach you</legend>
-          <div class="pair">
-            <div class="field">
-              <label for="v-contact">Your name</label>
-              <input id="v-contact" maxlength="100" autocomplete="name" aria-describedby="err-v-contact">
-              <p class="error" id="err-v-contact" role="alert" hidden></p>
-            </div>
-            <div class="field">
-              <label for="v-phone">Mobile number</label>
-              <input id="v-phone" type="tel" maxlength="100" autocomplete="tel"
-                     aria-describedby="err-v-phone">
-              <p class="error" id="err-v-phone" role="alert" hidden></p>
-            </div>
-          </div>
-          <div class="field">
-            <label for="v-email">Email</label>
-            <input id="v-email" type="email" autocomplete="email" maxlength="254"
-                   spellcheck="false" aria-describedby="err-v-email">
-            <p class="error" id="err-v-email" role="alert" hidden></p>
-          </div>
-          <p class="hint small">Families never see your number or email.</p>
-          <fieldset class="channel-picker" id="v-code-channel" hidden>
-            <legend>Send my code</legend>
-            <label><input type="radio" name="v-channel" value="whatsapp"> On WhatsApp</label>
-            <label><input type="radio" name="v-channel" value="sms"> By SMS</label>
-          </fieldset>
-          <div class="field" id="v-code-field" hidden>
-            <label for="v-code" id="v-code-label">Code we sent by SMS</label>
-            <input id="v-code" inputmode="numeric" autocomplete="one-time-code" maxlength="10"
-                   aria-describedby="err-v-code">
-            <p class="error" id="err-v-code" role="alert" hidden></p>
-            <p class="hint" id="v-code-status" role="status"></p>
-            <button type="button" id="v-resend" class="link">Send a new code</button>
-          </div>
-        </fieldset>
-
-        <!-- A trap for automated form fillers: people never see it. -->
-        <div class="trap" aria-hidden="true">
-          <label for="v-website">Leave this empty</label>
-          <input id="v-website" tabindex="-1" autocomplete="off">
-        </div>
-
-        <div class="field">
-          <label class="agree">
-            <input id="v-consent" type="checkbox" aria-describedby="err-v-consent">
-            <span>List my business with these details. I agree to pay
-              <strong id="join-commission"></strong> commission on bookings confirmed
-              through Vihara, and to the
-              <a href="/privacy" target="_blank">privacy notice</a>.</span>
-          </label>
-          <p class="error" id="err-v-consent" role="alert" hidden></p>
-        </div>
-        <p class="error" id="err-v-general" role="alert" hidden></p>
-        <button type="submit" id="v-submit" class="primary wide">Send my application</button>
-      </form>
     </section>
 
     <section id="view-lookup" class="wrap slim" hidden>
@@ -624,6 +771,7 @@
   </div>
 
   <script src="/static/common.js"></script>
+  <script src="/static/auth-flow.js"></script>
   <script src="/static/packages.js"></script>
   <script src="/static/ideas.js"></script>
   <script src="/static/join.js"></script>
