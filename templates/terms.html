@@ -1,0 +1,58 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Terms and cancellation policy | {{ business.name }}</title>
+  <meta name="description" content="Booking terms, payment stages, and cancellation rules for {{ business.name }}.">
+  <meta property="og:title" content="Terms and cancellation policy | {{ business.name }}">
+  <meta property="og:description" content="Booking terms, payment stages, and cancellation rules for {{ business.name }}.">
+  <meta property="og:type" content="website">
+  <meta property="og:image" content="{{ site_url }}/static/photos/couple.jpg">
+  <meta name="twitter:card" content="summary_large_image">
+  <script src="/static/mode.js"></script>
+  <link rel="stylesheet" href="/static/style.css">
+  <link rel="stylesheet" href="/theme.css">
+  <link rel="icon" href="/static/icons/app-192.png">
+</head>
+<body>
+  <header class="site">
+    <a class="brand" href="/">{% if business.name == "Vihara" %}<img src="/theme/logo.svg" alt="Vihara" width="163" height="40">{% else %}{{ business.name }}{% endif %}</a>
+    <a class="back-home" href="/">Back to home</a>
+  </header>
+  <main class="reading">
+    <h1>Terms and cancellation policy</h1>
+    <p class="hint">Last reviewed for {{ business.name }}. Questions: <strong>{{ business.contact or "[set PRIVACY_CONTACT before going online]" }}</strong>.</p>
+
+    <h2>1. Sending a booking request</h2>
+    <p>{{ business.name }} helps families request wedding vendors across Delhi NCR and Bijnor in one place. Submitting a bundle request on the website does not charge you online and does not guarantee availability until our team calls you and each chosen vendor confirms.</p>
+    {% if expiry_days %}
+    <p>Requests that are not confirmed within <strong>{{ expiry_days }} days</strong> expire automatically so the vendors' dates are released for other families.</p>
+    {% endif %}
+
+    <h2>2. Prices and payments</h2>
+    <ul>
+      <li>Prices shown before booking are indicative package or starting prices shared by the vendor.</li>
+      <li>Extras, custom requirements, travel outside a vendor's base city, and applicable GST (when invoiced) are confirmed with you before final payment.</li>
+      <li>No online payment is collected during checkout on this site. Payment milestones are shared on your booking invoice after confirmation.</li>
+    </ul>
+
+    <h2>3. Cancellations and refunds</h2>
+    <ul>
+      <li>To cancel or change a confirmed booking, contact our team with your Booking ID as early as possible.</li>
+      <li>Refund eligibility depends on how many days remain before your wedding date and on the cancellation terms noted on your confirmed booking.</li>
+      <li>Vendor advances already committed for blocked dates, custom printing, or non-refundable materials may be deducted from any refundable amount.</li>
+    </ul>
+
+    <h2>4. Vendors and illustrative photos</h2>
+    <p>Services are delivered directly by the independent vendors you choose. While we review vendor details before listing them, families should review vendor portfolios, packages, and written deliverables before confirming.</p>
+    <p>Category, style, and banner photographs on the site are for illustration unless specifically labelled as a vendor's own work. See <a href="/credits">Photo credits</a>.</p>
+
+    <h2>5. Privacy and records</h2>
+    <p>We handle personal details strictly as described in our <a href="/privacy">Privacy notice</a>. Contact details for lapsed, cancelled, and completed bookings are erased <strong>{{ retention_months }} months</strong> after the wedding date.</p>
+
+    <h2>6. Contact</h2>
+    <p>Reach us via <a href="/contact">Contact us</a>{% if business.contact %} or at <strong>{{ business.contact }}</strong>{% endif %}.</p>
+  </main>
+</body>
+</html>

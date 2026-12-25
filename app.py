@@ -213,6 +213,14 @@ def create_app(db=None, commission_percent=None, admin_key=None):
     def favicon():
         return send_from_directory(STATIC / "icons", "app-192.png", mimetype="image/png")
 
+    @app.get("/health")
+    def health():
+        try:
+            db.command("ping")
+            return jsonify(ok=True, db=True)
+        except PyMongoError:
+            return jsonify(ok=False, db=False), 503
+
     @app.get("/robots.txt")
     def robots_txt():
         base = (site or request.url_root).rstrip("/")
@@ -225,19 +233,103 @@ def create_app(db=None, commission_percent=None, admin_key=None):
             "Disallow: /quote/\n"
             "Disallow: /review/\n"
             "Disallow: /account\n"
+            "Disallow: /health\n"
             f"Sitemap: {base}/sitemap.xml\n"
         )
         return Response(body, mimetype="text/plain")
 
+    CITY_SLUGS = (
+        ("delhi-wedding-vendors", "Delhi"),
+        ("noida-wedding-vendors", "Noida"),
+        ("gurugram-wedding-vendors", "Gurugram"),
+        ("ghaziabad-wedding-vendors", "Ghaziabad"),
+        ("faridabad-wedding-vendors", "Faridabad"),
+        ("bijnor-wedding-vendors", "Bijnor"),
+    )
+    CATEGORY_META = {
+        "photographer": ("Photographers", "photography"),
+        "caterer": ("Caterers", "catering"),
+        "decorator": ("Decorators", "decor"),
+        "venue": ("Venues", "venues"),
+        "makeup": ("Makeup artists", "makeup"),
+        "entertainment": ("Entertainment", "entertainment"),
+        "invites": ("Invites & gifting", "invites"),
+        "mehendi": ("Mehendi artists", "mehendi"),
+        "honeymoon": ("Honeymoon partners", "honeymoon"),
+    }
+
     @app.get("/sitemap.xml")
     def sitemap_xml():
         base = (site or request.url_root).rstrip("/")
-        pages = ["/", "/app", "/contact", "/privacy", "/credits"]
+        pages = ["/", "/app", "/contact", "/privacy", "/terms", "/credits",
+                 *[f"/{slug}" for slug, _ in CITY_SLUGS]]
         urls = "".join(f"<url><loc>{base}{path}</loc></url>" for path in pages)
         xml = ('<?xml version="1.0" encoding="UTF-8"?>'
                '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">'
                f"{urls}</urlset>")
         return Response(xml, mimetype="application/xml")
+
+    @app.get("/terms")
+    def terms_page():
+        return render_template(
+            "terms.html",
+            business=business,
+            site_url=(site or request.url_root).rstrip("/"),
+            expiry_days=expiry_days,
+            retention_months=retention_months,
+        )
+
+    def render_city_page(slug, city):
+        vendors = list(db.vendors.find(
+            {"hidden": {"$ne": True}, "$or": [{"city": city}, {"serves": city}]},
+            {"name": 1, "category": 1, "city": 1, "price": 1, "rating": 1, "featured_until": 1},
+        ).sort([("category", 1), ("rating", -1), ("name", 1)]))
+        vendors.sort(key=lambda v: (v["category"], not growth.is_featured(v)))
+        def _inr(amount):
+            s = str(int(amount or 0))
+            if len(s) <= 3:
+                return f"₹{s}"
+            head, tail = s[:-3], s[-3:]
+            groups = []
+            while len(head) > 2:
+                groups.append(head[-2:])
+                head = head[:-2]
+            if head:
+                groups.append(head)
+            return f"₹{','.join(reversed(groups))},{tail}"
+
+        grouped = {}
+        for v in vendors:
+            cat = v["category"]
+            title, photo = CATEGORY_META.get(cat, (cat.title(), "venues"))
+            grouped.setdefault(cat, {"title": title, "vendors": []})["vendors"].append({
+                "id": str(v["_id"]),
+                "name": v["name"],
+                "city": v["city"],
+                "price": v["price"],
+                "price_text": _inr(v["price"]),
+                "rating": v.get("rating") or 0,
+                "featured": growth.is_featured(v),
+                "photo": photo,
+            })
+        return render_template(
+            "city.html",
+            business=business,
+            site_url=(site or request.url_root).rstrip("/"),
+            slug=slug,
+            city=city,
+            count=len(vendors),
+            groups=list(grouped.values()),
+            city_links=CITY_SLUGS,
+        )
+
+    for _slug, _city in CITY_SLUGS:
+        app.add_url_rule(
+            f"/{_slug}",
+            endpoint=f"city_{_slug}",
+            view_func=lambda s=_slug, c=_city: render_city_page(s, c),
+            methods=["GET"],
+        )
 
     @app.get("/services")
     @app.get("/vendors")

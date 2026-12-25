@@ -33,8 +33,8 @@ DEFAULT_THEME = "maroon"
 # Dark pages lighten the accent by a rule (dark_colours). A deep accent comes out
 # too dull to read that way, so it names its own dark colours here.
 DARK_OWN = {
-    "maroon": {"accent": "#ffb1c2", "accent-deep": "#600e2c", "accent-soft": "#3d2229",
-               "accent-bright": "#ffc4d1", "accent-strong": "#ffd9e0"},
+    "maroon": {"accent": "#e6c27a", "accent-deep": "#1b0b12", "accent-soft": "#2a1d19",
+               "accent-bright": "#f5d896", "accent-strong": "#c99840"},
 }
 
 # The wine shades drawn in the logo files, and what replaces each in a theme.

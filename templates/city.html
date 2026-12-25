@@ -1,0 +1,143 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Wedding vendors in {{ city }} | {{ business.name }}</title>
+  <meta name="description" content="Find photographers, caterers, decorators, venues, makeup artists and more serving {{ city }}. Check live date availability and send one bundle request.">
+  <meta property="og:title" content="Wedding vendors in {{ city }} | {{ business.name }}">
+  <meta property="og:description" content="Compare wedding vendors serving {{ city }} with prices up front and book them in one request.">
+  <meta property="og:type" content="website">
+  <meta property="og:url" content="{{ site_url }}/{{ slug }}">
+  <meta property="og:image" content="{{ site_url }}/static/photos/couple.jpg">
+  <meta name="twitter:card" content="summary_large_image">
+  <link rel="canonical" href="{{ site_url }}/{{ slug }}">
+  <script src="/static/mode.js"></script>
+  <link rel="stylesheet" href="/static/style.css">
+  <link rel="stylesheet" href="/static/site.css">
+  <link rel="stylesheet" href="/static/header.css">
+  <link rel="stylesheet" href="/static/footer.css">
+  <link rel="stylesheet" href="/static/spatial.css">
+  <link rel="stylesheet" href="/static/extras.css">
+  <link rel="stylesheet" href="/theme.css">
+  <link rel="icon" href="/static/icons/app-192.png">
+</head>
+<body class="customer">
+  <header class="site">
+    <a class="brand" href="/"><img src="/theme/logo.svg" alt="{{ business.name }}" width="179" height="44" data-logo-swap></a>
+    <nav class="main-nav" aria-label="Main">
+      <a class="nav-link" href="/app#/services">All vendors</a>
+      <a class="nav-link" href="/app#packages">Packages</a>
+      <a class="nav-link" href="/app#/bundle">Build your bundle</a>
+      <a class="nav-link" href="/app#/join">For vendors</a>
+    </nav>
+    <div class="head-actions">
+      <button type="button" class="mode-toggle round" aria-label="Dark mode" aria-pressed="false"><span class="ico" aria-hidden="true"></span></button>
+      <a class="signin" href="/app#/my-booking"><span class="ico i-user" aria-hidden="true"></span><span class="signin-text">My booking</span></a>
+    </div>
+  </header>
+
+  <main>
+    <section class="list-top city-seo-hero">
+      <div class="wrap">
+        <nav class="crumbs" aria-label="Breadcrumb">
+          <a href="/">Home</a>
+          <span>{{ city }}</span>
+        </nav>
+        <div class="listing-head">
+          <div>
+            <h1>Wedding vendors in {{ city }}</h1>
+            <p class="hint">{{ count }} verified {{ "vendor" if count == 1 else "vendors" }} serving {{ city }}. Pick your wedding date to check who is free and book in one request.</p>
+          </div>
+          <a class="band-action" href="/app#/services">Check live dates <span class="ico i-arrow" aria-hidden="true"></span></a>
+        </div>
+        <div class="tabs" aria-label="Explore nearby cities">
+          {% for other_slug, other_city in city_links %}
+            <a href="/{{ other_slug }}"{% if other_city == city %} aria-current="page"{% endif %}>{{ other_city }}</a>
+          {% endfor %}
+        </div>
+      </div>
+    </section>
+
+    <div class="wrap list-main">
+      {% if groups %}
+        {% for group in groups %}
+          <section class="city-seo-group">
+            <h2>{{ group.title }} <span>({{ group.vendors|length }})</span></h2>
+            <ul class="city-seo-grid">
+              {% for v in group.vendors %}
+                <li class="city-seo-card" data-tilt-card>
+                  <a class="city-seo-photo" href="/app#/vendor/{{ v.id }}" tabindex="-1" aria-hidden="true">
+                    <img src="/static/photos/{{ v.photo }}.jpg" alt="" loading="lazy">
+                  </a>
+                  <div class="city-seo-body">
+                    <div class="city-seo-top">
+                      <h3 class="city-seo-name">{{ v.name }}{% if v.featured %} <span class="featured-tag">Featured</span>{% endif %}</h3>
+                      <p class="meta"><span class="ico i-pin" aria-hidden="true"></span>{% if v.city == city %}{{ city }}{% else %}Based in {{ v.city }}{% endif %}</p>
+                      {% if v.rating %}
+                        <p class="meta"><span class="star" aria-hidden="true">★</span>{{ "%.1f"|format(v.rating) }} out of 5</p>
+                      {% else %}
+                        <p class="meta"><span class="new-badge">New on {{ business.name }}</span></p>
+                      {% endif %}
+                    </div>
+                    <div class="city-seo-foot">
+                      <div class="city-seo-price">
+                        <span class="price-label">Starting</span>
+                        <strong class="price">{{ v.price_text }}</strong>
+                      </div>
+                      <a class="details city-seo-btn" href="/app#/vendor/{{ v.id }}">View details</a>
+                    </div>
+                  </div>
+                </li>
+              {% endfor %}
+            </ul>
+          </section>
+        {% endfor %}
+      {% else %}
+        <div class="empty">
+          <p>No vendors are listed for {{ city }} yet. Offer a wedding service here?</p>
+          <p><a class="outline" href="/app#/join">Register as a vendor</a></p>
+        </div>
+      {% endif %}
+    </div>
+  </main>
+
+  <footer class="site-foot">
+    <div class="wrap foot-top">
+      <div class="foot-intro">
+        <p class="foot-brand"><img src="/theme/logo-light.svg" alt="{{ business.name }}" width="155" height="38" loading="lazy"></p>
+        <p class="foot-about">Wedding vendors across Delhi NCR and Bijnor in one request.</p>
+      </div>
+      <nav>
+        <h2>Cities</h2>
+        <ul>
+          {% for other_slug, other_city in city_links %}
+            <li><a href="/{{ other_slug }}">{{ other_city }}</a></li>
+          {% endfor %}
+        </ul>
+      </nav>
+      <nav>
+        <h2>Plan</h2>
+        <ul>
+          <li><a href="/app#/services">All vendors</a></li>
+          <li><a href="/app#/bundle">Build your bundle</a></li>
+          <li><a href="/app#/my-booking">My booking</a></li>
+        </ul>
+      </nav>
+      <nav>
+        <h2>Information</h2>
+        <ul>
+          <li><a href="/contact">Contact us</a></li>
+          <li><a href="/privacy">Privacy notice</a></li>
+          <li><a href="/terms">Terms &amp; refunds</a></li>
+          <li><a href="/credits">Photo credits</a></li>
+        </ul>
+      </nav>
+    </div>
+    <div class="wrap">
+      <p class="foot-end">No payment is taken online.</p>
+    </div>
+  </footer>
+  <script src="/static/spatial.js" defer></script>
+</body>
+</html>
