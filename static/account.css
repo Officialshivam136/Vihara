@@ -1,10 +1,25 @@
-/* The My account page (/account). Colours and buttons come from style.css. */
+/* My account page (/account). Matches Vihara's hairline editorial ledger. */
 .account { max-width: 640px; }
 #sign-in { display: flex; justify-content: center; }
 .who-row { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; }
-.who-row p { flex: 1; min-width: 0; margin: 0; font-weight: 600; overflow-wrap: anywhere; }
-#my-bookings { margin: 0; padding: 0; list-style: none; }
-#my-bookings > li { margin-bottom: 14px; padding: 16px; background: var(--surface); border: 1px solid var(--line); border-radius: 14px; box-shadow: var(--lift); }
-#my-bookings h3 { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; margin: 0 0 4px; font: 700 1.1rem var(--display); color: var(--accent); }
-#my-bookings .status { font: 600 0.85rem system-ui, sans-serif; }
-#my-bookings p { margin: 4px 0; }
+.who-row p { flex: 1; min-width: 0; margin: 0; font-weight: 500; overflow-wrap: anywhere; }
+#my-bookings { margin: 12px 0 0; padding: 0; list-style: none; }
+#my-bookings > li {
+  margin-bottom: 12px;
+  padding: 16px 20px;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: var(--r-card);
+}
+#my-bookings h3 {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin: 0 0 6px;
+  font: 500 1.05rem var(--heading);
+  color: var(--ink);
+}
+#my-bookings .status { font: 500 0.78rem var(--display); }
+#my-bookings p { margin: 4px 0; font-size: 0.9rem; color: var(--muted); }

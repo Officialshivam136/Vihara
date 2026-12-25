@@ -10,10 +10,11 @@
   <link rel="stylesheet" href="/static/admin-money.css">
   <link rel="stylesheet" href="/static/admin-more.css">
   <link rel="stylesheet" href="/static/admin.css" media="screen">
+  <link rel="stylesheet" href="/static/spatial.css" media="screen">
   <link rel="stylesheet" href="/static/auth-flow.css" media="screen">
   <link rel="stylesheet" href="/theme.css">
   <link rel="manifest" href="/static/admin.webmanifest">
-  <meta name="theme-color" content="#2c0c17">
+  <meta name="theme-color" content="#16070d">
   <link rel="icon" href="/static/icons/admin-192.png">
 </head>
 <body class="admin">
@@ -31,7 +32,7 @@
             <span class="su-step-label">Admin Portal</span>
           </div>
           <div data-rise class="su-head">
-            <h1 class="su-title">Welcome back</h1>
+            <h1 class="su-title">Admin sign-in</h1>
             <p class="su-sub">Sign in to manage bookings, vendors, and wedding schedules.</p>
           </div>
           <div data-rise class="su-steps-wrap">
@@ -87,36 +88,36 @@
         <span class="su-panel__glow"></span>
         <div class="su-panel__box">
           <div data-layer="login" class="su-layer">
-            <div style="position:absolute;left:28px;top:26px;">
-              <span class="su-glass-chip">Vihara Operations</span>
+            <div class="su-chip-slot su-chip-slot--left">
+              <span class="su-glass-chip">Vihara operations</span>
             </div>
             <div class="su-panel-copy">
               <h2 data-rise>Every wedding,<br>calmly coordinated.</h2>
               <div data-rise class="su-panel-stats">
-                <div><strong>Live</strong><span>Bookings desk</span></div>
-                <div><strong>100%</strong><span>Trusted vendors</span></div>
-                <div><strong>24/7</strong><span>Audit trail</span></div>
+                <div><strong>Desk</strong><span>Live bookings</span></div>
+                <div><strong>Verified</strong><span>Vendor checks</span></div>
+                <div><strong>Logged</strong><span>Audit trail</span></div>
               </div>
             </div>
           </div>
 
           <div data-layer="signup" class="su-layer">
-            <div style="position:absolute;left:50%;top:26px;transform:translateX(-50%);">
-              <span class="su-glass-chip"><span class="su-live-dot"></span> Secure admin sign-in</span>
+            <div class="su-chip-slot su-chip-slot--center">
+              <span class="su-glass-chip">Admin sign-in</span>
             </div>
-            <div class="su-caption">Your session card builds as you type.</div>
+            <div class="su-caption">Session details update as you type.</div>
           </div>
 
-          <div data-layer="done" class="su-layer" style="opacity:0">
+          <div data-layer="done" class="su-layer su-layer--hidden">
             <div class="su-done-head">
-              <h2 id="admin-welcome-title">Welcome back</h2>
+              <h2 id="admin-welcome-title">Signed in</h2>
               <p id="admin-welcome-sub">Opening your Vihara workspace…</p>
             </div>
           </div>
 
           <div class="su-posts">
             <div data-post="0" class="su-post">
-              <img class="su-post__img" src="/static/photos/hero-palace.jpg" alt="">
+              <img class="su-post__img" src="/static/photos/slide-palace.jpg" alt="">
               <div class="su-post__title">Royal Palace Mandap</div>
               <div class="su-post__meta"><span>Udaipur</span><span>Verified</span></div>
             </div>
@@ -126,7 +127,7 @@
               <div class="su-post__meta"><span>Delhi NCR</span><span>Booked</span></div>
             </div>
             <div data-post="2" class="su-post">
-              <img class="su-post__img" src="/static/photos/hero-bride.jpg" alt="">
+              <img class="su-post__img" src="/static/photos/slide-bride.jpg" alt="">
               <div class="su-post__title">Bridal Styling</div>
               <div class="su-post__meta"><span>Gurugram</span><span>5.0 ★</span></div>
             </div>
@@ -136,7 +137,7 @@
               <div class="su-post__meta"><span>Noida</span><span>Confirmed</span></div>
             </div>
             <div data-post="4" class="su-post">
-              <img class="su-post__img" src="/static/photos/hero-mehendi.jpg" alt="">
+              <img class="su-post__img" src="/static/photos/slide-mehendi.jpg" alt="">
               <div class="su-post__title">Mehendi Evening</div>
               <div class="su-post__meta"><span>Bijnor</span><span>Upcoming</span></div>
             </div>
@@ -203,7 +204,7 @@
                 <span class="badge" id="badge-applications" title="Applications to review" hidden></span></a>
               <a href="#availability" id="tab-availability"><span class="ico i-date"></span><span class="label">Availability</span></a>
               <a href="#performance" id="tab-performance" data-needs="manager"><span class="ico i-check"></span><span class="label">Performance</span></a>
-              <a href="#reviews" id="tab-reviews" data-needs="manager"><span class="ico i-sparkle"></span><span class="label">Reviews</span>
+              <a href="#reviews" id="tab-reviews" data-needs="manager"><span class="ico i-pencil"></span><span class="label">Reviews</span>
                 <span class="badge" id="badge-reviews" title="Reviews to read" hidden></span></a>
             </div>
           </div>
@@ -1700,6 +1701,7 @@
   <script src="/static/admin-extra.js"></script>
   <script src="/static/admin.js"></script>
   <script src="/static/admin-shell.js"></script>
+  <script src="/static/spatial.js" defer></script>
   <script src="/static/motion.js" defer></script>
 </body>
 </html>

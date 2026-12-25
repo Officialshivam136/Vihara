@@ -1,132 +1,275 @@
-/* The home banner: a wedding photograph with the headline on it and the search
-   card resting on its lower edge, as in the founder's first design. hero.js changes
-   the pictures and draws the dots. Mobile first: the words sit at the foot of the
-   picture; from 760px they sit on its darker left side. */
+/* Volumetric 3D Hero Stage — deep velvet-wine theater with ambient golden canvas,
+   lamp beams, metallic champagne-gold typography, and an interactive 3D tilting
+   arch card deck with floating depth badges. Zero text ever overlaps couple faces. */
 
-#view-home { --overhang: 16px; } /* how far the search card reaches below the picture */
-
-/* a maroon band behind the banner; on phones the picture runs edge to edge */
-.hero-band { background: var(--accent); }
-.hero-band > .wrap { max-width: none; padding-inline: 0; }
-
-.hero {
+.hero-band {
   position: relative;
-  isolation: isolate;
-  display: flex;
-  align-items: flex-end;
-  min-height: 300px;
-  padding: 72px 20px calc(var(--overhang) + 28px);
-  color: #fff;
-  background: var(--accent-night);
+  overflow: hidden;
+  padding: 28px 0 48px;
+  color: #f6efe6;
+  background:
+    radial-gradient(85% 65% at 75% 32%, rgba(162, 32, 74, 0.42), transparent 62%),
+    radial-gradient(60% 55% at 15% 88%, rgba(214, 162, 76, 0.2), transparent 60%),
+    linear-gradient(155deg, #120409 0%, #2b0a17 50%, #15060c 100%);
+  border-bottom: 1px solid rgba(230, 194, 122, 0.26);
+}
+[data-mode="dark"] .hero-band {
+  background:
+    radial-gradient(85% 65% at 75% 32%, rgba(145, 28, 66, 0.34), transparent 62%),
+    radial-gradient(60% 55% at 15% 88%, rgba(230, 194, 122, 0.16), transparent 60%),
+    linear-gradient(155deg, #090306 0%, #1e0811 52%, #0c0408 100%);
+}
+.hero-band > .wrap {
+  position: relative;
+  z-index: 2;
+  max-width: 1220px;
+  padding-inline: 16px;
 }
 
-.hero-pictures { position: absolute; inset: 0; z-index: -1; overflow: hidden; }
+.hero {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-areas:
+    "copy"
+    "deck";
+  gap: 28px;
+  align-items: center;
+}
+
+/* ---------- copy side ---------- */
+.hero-inner {
+  grid-area: copy;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  min-width: 0;
+}
+.hero h1 {
+  max-width: 13ch;
+  margin: 0 0 14px;
+  font: 600 clamp(2.25rem, 4.4vw + 0.9rem, 4.05rem) / 1.03 var(--heading);
+  letter-spacing: -0.025em;
+  color: #fbf5ee;
+  text-wrap: balance;
+  text-shadow: 0 12px 36px rgba(0, 0, 0, 0.36);
+}
+.hero h1.own-words { max-width: 13ch; }
+.hero-foil {
+  display: inline;
+  background: linear-gradient(120deg, #fff4d4 0%, #e6c072 48%, #c98f35 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+.hero-lead {
+  max-width: 44ch;
+  min-height: 2.6lh;
+  margin: 0;
+  font-size: clamp(0.95rem, 0.35vw + 0.85rem, 1.08rem);
+  line-height: 1.55;
+  color: rgba(246, 239, 230, 0.8);
+  transition: opacity 280ms var(--ease);
+}
+.hero-lead.swap { opacity: 0; }
+
+.hero-pills {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 20px 0 0;
+  padding: 0;
+  list-style: none;
+}
+.hero-pills li {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 12px;
+  font-size: 0.78rem;
+  font-weight: 500;
+  color: rgba(255, 244, 224, 0.88);
+  background: rgba(255, 255, 255, 0.06);
+  border: 1px solid rgba(230, 194, 122, 0.24);
+  border-radius: 999px;
+  -webkit-backdrop-filter: blur(10px);
+  backdrop-filter: blur(10px);
+}
+.hero-pills .ico { width: 14px; height: 14px; color: #f0ca78; }
+
+.flourish { display: none; }
+
+/* ---------- interactive 3D floating card deck ---------- */
+.hero-deck-wrap {
+  grid-area: deck;
+  position: relative;
+  perspective: 1300px;
+  padding: 8px 6px 24px;
+}
+.hero-deck-stage {
+  position: relative;
+  transform-style: preserve-3d;
+  border-radius: 26px;
+}
+/* Layered backing plates for real 3D physical thickness */
+.hero-deck-back,
+.hero-deck-back-2 {
+  position: absolute;
+  inset: 0;
+  border-radius: 26px;
+  pointer-events: none;
+}
+.hero-deck-back {
+  background: linear-gradient(145deg, rgba(230, 194, 122, 0.28), rgba(145, 28, 66, 0.35));
+  border: 1px solid rgba(230, 194, 122, 0.42);
+  transform: translate3d(-12px, 12px, -34px) rotate(-3.5deg);
+  box-shadow: 0 32px 64px rgba(0, 0, 0, 0.52);
+}
+.hero-deck-back-2 {
+  background: rgba(255, 255, 255, 0.05);
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  transform: translate3d(12px, -10px, -62px) rotate(3deg);
+}
+
+.hero-media {
+  position: relative;
+  aspect-ratio: 4 / 3;
+  overflow: hidden;
+  border-radius: 24px;
+  border: 1px solid rgba(240, 206, 134, 0.44);
+  background: #1b0810;
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.28),
+    0 34px 70px -16px rgba(0, 0, 0, 0.72);
+}
+.hero-pictures { position: absolute; inset: 0; overflow: hidden; }
 .hero-pictures picture { position: absolute; inset: 0; opacity: 0; }
 .hero-pictures picture.on { opacity: 1; }
-.hero-pictures img { display: block; width: 100%; height: 100%; object-fit: cover; object-position: center 25%; }
-/* darkens the part the words sit on */
+.hero-pictures img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: center 20%;
+}
 .hero-pictures::after {
   content: "";
   position: absolute;
-  inset: 0;
-  background: linear-gradient(to bottom, rgb(var(--shade-hero) / 28%) 0%, rgb(var(--shade-hero) / 0%) 22%,
-    rgb(var(--shade-hero) / 55%) 50%, rgb(var(--shade-hero) / 90%) 100%);
+  inset: auto 0 0;
+  height: 92px;
+  background: linear-gradient(to top, rgba(16, 4, 9, 0.7), transparent);
+  pointer-events: none;
 }
 
-.hero-inner { position: relative; width: 100%; }
-.hero h1 {
-  max-width: 12em;
-  margin: 0 0 12px;
-  font: 700 clamp(2rem, 2.2vw + 1.4rem, 3rem) / 1.17 var(--heading);
-  letter-spacing: -0.01em;
-  color: #fff;
-  text-wrap: balance;
-  text-shadow: 0 2px 24px rgb(var(--shade-warm) / 40%);
+/* Floating 3D glass depth chips */
+.hero-float {
+  display: none;
+  position: absolute;
+  z-index: 6;
+  padding: 10px 14px;
+  background: rgba(18, 6, 12, 0.86);
+  border: 1px solid rgba(230, 194, 122, 0.38);
+  border-radius: 14px;
+  -webkit-backdrop-filter: blur(18px);
+  backdrop-filter: blur(18px);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.16),
+    0 18px 40px rgba(0, 0, 0, 0.46);
+  pointer-events: none;
+  transform: translateZ(48px);
 }
-.hero h1.own-words { max-width: 12em; }
-.hero-lead {
-  max-width: 46ch;
-  min-height: 3lh; /* the lines take turns; what is below stays put */
-  margin: 0;
-  font-size: clamp(0.95rem, 0.3vw + 0.9rem, 1.12rem);
-  line-height: 1.55;
-  color: rgb(255 255 255 / 88%);
-  text-shadow: 0 1px 12px rgb(var(--shade-warm) / 50%);
-  transition: opacity 0.3s ease;
+.hero-float strong {
+  display: block;
+  font: 600 0.84rem/1.2 var(--display);
+  color: #fff6e6;
 }
-.hero-lead.swap { opacity: 0; animation: none; }
+.hero-float span {
+  display: block;
+  margin-top: 2px;
+  font-size: 0.72rem;
+  color: rgba(240, 210, 146, 0.88);
+}
+.hero-float--top { top: -18px; left: -18px; }
+.hero-float--bot { bottom: 18px; right: -14px; }
 
-/* The one ornament: a short gold rule under the headline. */
-.flourish { display: block; width: 64px; height: 2px; margin-top: 20px; background: var(--zari); border-radius: 2px; }
-
-/* The search card rests on the lower edge of the picture. */
-.hero-search { position: relative; z-index: 1; margin-top: calc(-1 * var(--overhang)); }
-.hero-search .search { margin: 0; border-color: var(--line); box-shadow: var(--lift-high); }
-.promises-wrap { margin-top: 24px; }
-
-/* ---------- pause button and dots, in a corner of the picture ---------- */
+/* Slide controls */
 .hero-controls {
   position: absolute;
-  top: 12px;
-  right: 12px;
+  z-index: 5;
+  left: 14px;
+  bottom: 14px;
   display: inline-flex;
   align-items: center;
-  padding: 0 6px;
-  background: rgb(0 0 0 / 30%);
+  padding: 4px 8px;
+  background: rgba(16, 5, 10, 0.62);
+  border: 1px solid rgba(255, 255, 255, 0.18);
   border-radius: 999px;
-  -webkit-backdrop-filter: blur(6px);
-  backdrop-filter: blur(6px);
+  -webkit-backdrop-filter: blur(12px);
+  backdrop-filter: blur(12px);
 }
 .hero-controls[hidden] { display: none; }
 .hero-controls button {
   display: grid;
   place-items: center;
-  width: 26px;
-  min-height: 30px;
+  width: 24px;
+  height: 26px;
   padding: 0;
   background: transparent;
   border: 0;
-  border-radius: 8px;
+  border-radius: 999px;
 }
-.hero-controls button:focus-visible { outline: 2px solid var(--gold-soft); outline-offset: 0; }
-.hero-dot::before { content: ""; width: 7px; height: 7px; background: rgb(255 255 255 / 50%); border-radius: 999px; }
+.hero-controls button:focus-visible { outline: 2px solid #f0d08a; outline-offset: 0; }
+.hero-dot::before { content: ""; width: 6px; height: 6px; background: rgba(255, 255, 255, 0.48); border-radius: 999px; }
 .hero-dot:hover::before { background: #fff; }
-.hero-dot[aria-current="true"]::before { width: 18px; background: var(--gold-soft); }
-.hero-dot[aria-current="true"] { width: 32px; }
-/* two bars to pause, a triangle to play */
-.hero-pause::before { content: ""; width: 8px; height: 10px; border: solid #fff; border-width: 0 3px; }
-.hero-pause.paused::before { width: 0; height: 0; border-width: 5px 0 5px 9px; border-color: transparent transparent transparent #fff; }
+.hero-dot[aria-current="true"] { width: 28px; }
+.hero-dot[aria-current="true"]::before { width: 18px; height: 5px; background: #f0ca78; }
+.hero-pause::before { content: ""; width: 7px; height: 9px; border: solid #fff; border-width: 0 2px; }
+.hero-pause.paused::before { width: 0; height: 0; border-width: 4.5px 0 4.5px 8px; border-color: transparent transparent transparent #fff; }
 
-/* Wide enough for the words to sit beside the picture's subject. */
+/* Floating search command dock overlapping hero seam */
+.hero-search {
+  position: relative;
+  z-index: 10;
+  margin-top: -28px;
+  margin-bottom: 24px;
+}
+.hero-search .search { margin: 0; }
+.promises-wrap { margin-top: 20px; }
+
+/* ---------- desktop spatial stage ---------- */
 @media (min-width: 760px) {
-  #view-home { --overhang: 56px; }
-  .hero-band { padding: 24px 0 0; }
-  .hero-band > .wrap { max-width: 1180px; padding-inline: 24px; }
-  .hero { align-items: center; min-height: 480px; padding: 64px 56px calc(var(--overhang) + 48px); border-radius: 24px; overflow: hidden; }
-  .hero-pictures img { object-position: right 22%; }
+  .hero-band { padding: 48px 0 88px; }
+  .hero-band > .wrap { padding-inline: 24px; }
+  .hero {
+    grid-template-columns: minmax(0, 0.94fr) minmax(0, 1.06fr);
+    grid-template-areas: "copy deck";
+    gap: 44px;
+  }
+  .hero-deck-wrap { padding: 24px 20px 24px 24px; }
+  .hero-float { display: block; }
+  .hero-media { aspect-ratio: 16 / 11; }
   .hero-pictures .own img { object-position: center; }
-  .hero-pictures::after {
-    background:
-      linear-gradient(to top, rgb(var(--shade-hero) / 55%), transparent 36%),
-      linear-gradient(90deg, rgb(var(--shade-hero) / 88%) 0%, rgb(var(--shade-hero) / 70%) 38%, rgb(var(--shade-hero) / 20%) 62%, transparent 78%);
-  }
-  .own-photos .hero-pictures::after {
-    background:
-      linear-gradient(to top, rgb(var(--shade-hero) / 60%), transparent 36%),
-      linear-gradient(90deg, rgb(var(--shade-hero) / 90%) 0%, rgb(var(--shade-hero) / 78%) 46%, transparent 74%);
-  }
-  .hero-lead { min-height: 2lh; }
-  /* bottom right of the picture, above the search card */
-  .hero-controls { top: auto; bottom: calc(var(--overhang) + 16px); right: 20px; }
-  .hero-search .search { max-width: none; }
-  .promises-wrap { margin-top: 40px; }
+  .hero-search { margin-top: -48px; margin-bottom: 32px; }
+}
+
+@media (min-width: 960px) {
+  .hero-band { padding: 124px 0 104px; }
+  .hero { gap: 60px; }
+  .hero-search { margin-top: -54px; }
 }
 
 @media (prefers-reduced-motion: reduce) { .hero-lead { transition: none; } }
 @media (prefers-reduced-motion: no-preference) {
-  .hero-pictures picture { transition: opacity 1.4s ease; }
-  /* the picture on show draws slowly closer */
-  .hero-pictures img { transition: transform 1.4s ease; }
-  .hero-pictures picture.on img { transform: scale(1.06); transition: transform 7.5s linear; }
-  .hero-dot::before { transition: width 0.3s, background-color 0.3s; }
+  .hero-pictures picture { transition: opacity 1.1s var(--ease); }
+  .hero-pictures picture.on img { transform: scale(1.05); transition: transform 7s linear; }
+  .hero-dot::before { transition: width 260ms var(--ease), background-color 200ms var(--ease); }
+  .hero-float--top { animation: float-gentle-a 6s ease-in-out infinite; }
+  .hero-float--bot { animation: float-gentle-b 7s ease-in-out infinite; }
+  @keyframes float-gentle-a {
+    0%, 100% { transform: translateZ(48px) translateY(0px); }
+    50% { transform: translateZ(48px) translateY(-7px); }
+  }
+  @keyframes float-gentle-b {
+    0%, 100% { transform: translateZ(48px) translateY(0px); }
+    50% { transform: translateZ(48px) translateY(6px); }
+  }
 }

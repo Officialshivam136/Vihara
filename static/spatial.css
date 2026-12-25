@@ -1,0 +1,312 @@
+/* Vihara Spatial 3D Engine (Aceternity-inspired, 100% self-hosted CSP-safe).
+   Provides perspective tilt cards, specular spotlight tracking, animated
+   moving-border accents, volumetric lamp beams, 3D scroll parallax ribbons,
+   infinite kinetic marquee, and tactile floating glass docks. */
+
+/* ---------- 3D tilt card primitive ---------- */
+[data-tilt-card] {
+  --rx: 0deg;
+  --ry: 0deg;
+  --mx: 50%;
+  --my: 50%;
+  --lift-z: 0px;
+  --glare-op: 0;
+  position: relative;
+  transform-style: preserve-3d;
+  transform: perspective(1000px) rotateX(var(--rx)) rotateY(var(--ry)) translateZ(var(--lift-z));
+  transition: transform 280ms var(--ease), box-shadow 280ms var(--ease), border-color 220ms var(--ease);
+  will-change: transform;
+}
+[data-tilt-card].is-tilting {
+  transition: transform 80ms linear, box-shadow 180ms var(--ease), border-color 180ms var(--ease);
+}
+[data-tilt-card]::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: 4;
+  pointer-events: none;
+  border-radius: inherit;
+  opacity: var(--glare-op);
+  background: radial-gradient(
+    360px circle at var(--mx) var(--my),
+    rgba(255, 232, 184, 0.22),
+    rgba(255, 232, 184, 0.04) 42%,
+    transparent 70%
+  );
+  transition: opacity 240ms var(--ease);
+}
+[data-tilt-card] .z-float {
+  transform: translateZ(26px);
+  transform-style: preserve-3d;
+}
+[data-tilt-card] .z-float-lg {
+  transform: translateZ(42px);
+  transform-style: preserve-3d;
+}
+
+/* ---------- Animated traveling gold border (Moving Border) ---------- */
+@property --border-angle {
+  syntax: "<angle>";
+  initial-value: 0deg;
+  inherits: false;
+}
+.moving-border {
+  position: relative;
+  isolation: isolate;
+}
+.moving-border::before {
+  content: "";
+  position: absolute;
+  inset: -1px;
+  z-index: -1;
+  border-radius: inherit;
+  padding: 1.5px;
+  background: conic-gradient(
+    from var(--border-angle),
+    rgba(226, 192, 125, 0.14) 0deg,
+    rgba(226, 192, 125, 0.14) 240deg,
+    rgba(245, 214, 146, 0.92) 305deg,
+    rgba(255, 138, 166, 0.72) 340deg,
+    rgba(226, 192, 125, 0.14) 360deg
+  );
+  -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+  -webkit-mask-composite: xor;
+  mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+  mask-composite: exclude;
+  pointer-events: none;
+  animation: border-orbit 7s linear infinite;
+}
+@keyframes border-orbit {
+  to { --border-angle: 360deg; }
+}
+
+/* ---------- Ambient particle canvas inside velvet stages ---------- */
+.spatial-canvas {
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+  opacity: 0.85;
+}
+
+/* ---------- Volumetric spotlight / lamp beams ---------- */
+.lamp-beams {
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  overflow: hidden;
+  pointer-events: none;
+}
+.lamp-beams::before,
+.lamp-beams::after {
+  content: "";
+  position: absolute;
+  border-radius: 50%;
+  filter: blur(88px);
+}
+.lamp-beams::before {
+  top: -18%;
+  left: -8%;
+  width: 56vw;
+  max-width: 720px;
+  height: 520px;
+  background: radial-gradient(circle, rgba(196, 46, 94, 0.34), transparent 70%);
+}
+.lamp-beams::after {
+  top: -12%;
+  right: -6%;
+  width: 48vw;
+  max-width: 640px;
+  height: 480px;
+  background: radial-gradient(circle, rgba(226, 179, 92, 0.24), transparent 70%);
+}
+
+/* ---------- Infinite kinetic marquee ---------- */
+.marquee-wrap {
+  position: relative;
+  overflow: hidden;
+  padding: 18px 0;
+  background: var(--surface);
+  border-top: 1px solid var(--line);
+  border-bottom: 1px solid var(--line);
+  -webkit-mask-image: linear-gradient(90deg, transparent 0%, #000 8%, #000 92%, transparent 100%);
+  mask-image: linear-gradient(90deg, transparent 0%, #000 8%, #000 92%, transparent 100%);
+}
+.marquee-track {
+  display: flex;
+  width: max-content;
+  gap: 16px;
+  animation: marquee-scroll 34s linear infinite;
+}
+.marquee-wrap:hover .marquee-track { animation-play-state: paused; }
+.marquee-group {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.marquee-group li {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  padding: 8px 16px;
+  font-size: 0.84rem;
+  font-weight: 500;
+  white-space: nowrap;
+  color: var(--ink);
+  background: var(--raised);
+  border: 1px solid var(--line);
+  border-radius: 999px;
+}
+.marquee-group .ico { width: 16px; height: 16px; color: var(--accent); }
+.marquee-city {
+  padding: 8px 14px;
+  font: 500 0.78rem/1 var(--display);
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--zari-ink);
+  background: transparent;
+  border: 1px solid color-mix(in srgb, var(--zari) 40%, transparent);
+  border-radius: 999px;
+}
+@keyframes marquee-scroll {
+  from { transform: translateX(0); }
+  to { transform: translateX(calc(-50% - 8px)); }
+}
+
+/* ---------- 3D scroll-driven perspective gallery ribbon ---------- */
+.gallery-3d {
+  position: relative;
+  overflow: hidden;
+  padding: 88px 0;
+  background:
+    radial-gradient(60% 50% at 50% 0%, rgba(164, 34, 78, 0.28), transparent 72%),
+    linear-gradient(180deg, #16070d 0%, #240b15 55%, #14060b 100%);
+  color: #f6efe6;
+  perspective: 1400px;
+  border-top: 1px solid rgba(226, 192, 125, 0.22);
+  border-bottom: 1px solid rgba(226, 192, 125, 0.22);
+}
+.gallery-3d .section-head h2 { color: #faf3ea; }
+.gallery-3d .section-head .lead { color: rgba(246, 239, 230, 0.72); }
+
+.gallery-3d__stage {
+  display: grid;
+  gap: 20px;
+  transform-style: preserve-3d;
+  transform: rotateX(var(--stage-rx, 10deg)) scale(0.98);
+  transition: transform 240ms linear;
+}
+.gallery-3d__row {
+  display: flex;
+  gap: 20px;
+  width: max-content;
+  transform: translate3d(var(--row-tx, 0px), 0, 0);
+  will-change: transform;
+}
+.gallery-3d__tile {
+  position: relative;
+  flex: none;
+  width: 240px;
+  aspect-ratio: 4 / 3;
+  overflow: hidden;
+  border-radius: 16px;
+  border: 1px solid rgba(226, 192, 125, 0.26);
+  background: #230c15;
+  box-shadow: 0 24px 48px rgba(0, 0, 0, 0.48);
+  transform-style: preserve-3d;
+}
+.gallery-3d__tile img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  transition: transform 550ms var(--ease);
+}
+.gallery-3d__tile:hover img { transform: scale(1.08); }
+.gallery-3d__cap {
+  position: absolute;
+  inset: auto 0 0;
+  padding: 28px 14px 12px;
+  font: 500 0.85rem/1.2 var(--display);
+  color: #fff;
+  background: linear-gradient(to top, rgba(16, 5, 10, 0.84), transparent);
+}
+@media (min-width: 760px) {
+  .gallery-3d { padding: 108px 0; }
+  .gallery-3d__tile { width: 320px; }
+}
+
+/* ---------- 3D section eyebrow ---------- */
+.eyebrow-3d {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0 0 16px;
+  padding: 6px 14px;
+  font: 500 0.78rem/1 var(--display);
+  letter-spacing: 0.03em;
+  color: #f4d898;
+  background: rgba(255, 255, 255, 0.07);
+  border: 1px solid rgba(230, 194, 122, 0.36);
+  border-radius: 999px;
+  -webkit-backdrop-filter: blur(12px);
+  backdrop-filter: blur(12px);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.16), 0 8px 24px rgba(0, 0, 0, 0.25);
+}
+.eyebrow-3d::before {
+  content: "";
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: #f4c86a;
+  box-shadow: 0 0 10px rgba(244, 200, 106, 0.9);
+}
+
+.eyebrow-light {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0 0 12px;
+  padding: 5px 12px;
+  font: 500 0.74rem/1.2 var(--display);
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--accent);
+  background: var(--accent-soft);
+  border: 1px solid color-mix(in srgb, var(--accent) 22%, transparent);
+  border-radius: 999px;
+}
+[data-mode="dark"] .eyebrow-light {
+  color: #f4d898;
+  background: rgba(230, 194, 122, 0.1);
+  border-color: rgba(230, 194, 122, 0.28);
+}
+
+/* ---------- 3D floating scroll-reveal ---------- */
+@media (prefers-reduced-motion: no-preference) {
+  .reveal-3d {
+    opacity: 0;
+    transform: perspective(1000px) translateY(28px) rotateX(8deg) scale(0.98);
+    transform-origin: 50% 100%;
+    transition: opacity 620ms var(--ease), transform 680ms var(--ease);
+  }
+  .reveal-3d.is-visible {
+    opacity: 1;
+    transform: perspective(1000px) translateY(0) rotateX(0deg) scale(1);
+  }
+}
+
+/* ---------- reduced motion safeguard ---------- */
+@media (prefers-reduced-motion: reduce) {
+  .moving-border::before,
+  .marquee-track { animation: none; }
+  [data-tilt-card] { transform: none !important; transition: none !important; }
+  .gallery-3d__stage, .gallery-3d__row { transform: none !important; }
+  .spatial-canvas { display: none; }
+}

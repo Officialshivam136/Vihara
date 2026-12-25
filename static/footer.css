@@ -1,37 +1,59 @@
-/* The footer on the family pages: the deep maroon of the theme with the light logo
-   and zari-gold headings, so the page ends on a deep base. Mobile first: one stack.
-   Wide screens put it all in one row. */
+/* Deep velvet-wine footer with champagne-gold headings & crisp balance. */
 .site-foot {
-  --foot-text: rgb(255 255 255 / 74%);
-  --foot-head: #ffdea5;
-  padding: 40px 0 16px;
-  font-size: 0.9rem;
+  --foot-text: rgba(246, 239, 230, 0.72);
+  --foot-head: #ebd08f;
+  padding: 56px 0 28px;
+  font-size: 0.875rem;
   color: var(--foot-text);
-  background: var(--accent);
+  background: linear-gradient(180deg, #16070d 0%, #0d0408 100%);
+  border-top: 1px solid rgba(230, 194, 122, 0.25);
 }
-[data-mode="dark"] .site-foot { background: var(--accent-night); }
-.foot-top { display: grid; grid-template-columns: 1fr 1fr; gap: 24px 16px; }
+[data-mode="dark"] .site-foot {
+  background: #090306;
+  border-top-color: rgba(230, 194, 122, 0.16);
+}
+
+.foot-top { display: grid; grid-template-columns: 1fr 1fr; gap: 32px 16px; }
 .foot-intro, .foot-services { grid-column: 1 / -1; }
-.foot-services { grid-row: 3; } /* so Plan and Information share a row */
+.foot-services { grid-row: 3; }
 .foot-brand { margin: 0; }
-.foot-brand img { display: block; width: auto; height: 38px; max-width: 100%; }
-.foot-about { max-width: 32ch; margin: 12px 0 0; line-height: 1.55; }
+.foot-brand img { display: block; width: auto; height: 34px; max-width: 100%; }
+.foot-about { max-width: 34ch; margin: 12px 0 0; line-height: 1.55; }
 .foot-contact { display: flex; flex-direction: column; align-items: flex-start; gap: 4px; margin: 12px 0 0; overflow-wrap: anywhere; }
 .foot-contact[hidden] { display: none; }
 .foot-contact a { color: #fff; }
 
-.site-foot h2 { margin: 0 0 8px; font: 600 1.05rem/1.4 var(--heading); letter-spacing: 0; color: var(--foot-head); }
+.site-foot h2 {
+  margin: 0 0 12px;
+  font: 600 0.85rem/1.3 var(--display);
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--foot-head);
+}
 .site-foot ul { margin: 0; padding: 0; list-style: none; }
 .foot-services ul { display: flex; flex-wrap: wrap; column-gap: 20px; }
-.site-foot a { display: inline-block; padding: 4px 0; line-height: 1.4; color: var(--foot-text); text-decoration: none; }
+.site-foot a {
+  display: inline-block;
+  padding: 5px 0;
+  line-height: 1.4;
+  color: var(--foot-text);
+  text-decoration: none;
+  transition: color 180ms var(--ease);
+}
 .site-foot a:hover { color: #fff; text-decoration: underline; text-underline-offset: 4px; }
 .site-foot a:focus-visible { outline: 2px solid var(--foot-head); outline-offset: 2px; }
 
-.foot-end { margin: 28px 0 0; padding-top: 16px; font-size: 0.8rem; text-align: center; color: rgb(255 255 255 / 60%); border-top: 1px solid rgb(255 255 255 / 12%); }
+.foot-end {
+  margin: 36px 0 0;
+  padding-top: 20px;
+  font-size: 0.8125rem;
+  color: rgba(246, 239, 230, 0.56);
+  border-top: 1px solid rgba(246, 239, 230, 0.12);
+}
 
 @media (min-width: 900px) {
-  .site-foot { padding-top: 56px; }
-  .foot-top { grid-template-columns: minmax(0, 1.3fr) auto minmax(0, 2.2fr) auto; gap: 16px 48px; }
+  .site-foot { padding-top: 68px; }
+  .foot-top { grid-template-columns: minmax(0, 1.35fr) auto minmax(0, 2.2fr) auto; gap: 16px 48px; }
   .foot-intro, .foot-services { grid-column: auto; grid-row: auto; }
   .foot-services ul { display: grid; grid-template-columns: repeat(3, auto); justify-content: start; column-gap: 28px; }
 }

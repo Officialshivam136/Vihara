@@ -1,28 +1,46 @@
-/* Admin: money, invoices and a vendor's extras. Loaded after style.css. */
+/* Admin: money, invoices, themes, and vendor extras. */
 
 .gst-fields { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 0 12px; }
-.share-quick { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-bottom: 10px; }
+.share-quick { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-bottom: 12px; }
 .share-quick input { width: 100px; }
-#share-box h3 { margin: 18px 0 8px; font-size: 1rem; }
+#share-box h3 { margin: 20px 0 8px; font-size: 0.95rem; font-weight: 500; }
 #share-rows { margin-bottom: 12px; }
-.share-amount { max-width: 130px; text-align: right; }
-.row-actions { display: inline-flex; flex-wrap: wrap; gap: 12px; }
+.share-amount { max-width: 132px; text-align: right; font-variant-numeric: tabular-nums; }
+.row-actions { display: inline-flex; flex-wrap: wrap; gap: 8px; }
 #share-box { margin: 16px 0 0; }
 #gst-box { margin-bottom: 16px; }
-#receipt-actions .outline { display: inline-flex; align-items: center; padding: 8px 14px; border: 1px solid var(--accent); border-radius: 8px; text-decoration: none; }
+#receipt-actions .outline {
+  display: inline-flex;
+  align-items: center;
+  min-height: 36px;
+  padding: 0 14px;
+  border: 1px solid var(--field-line);
+  border-radius: var(--r-ctl);
+  text-decoration: none;
+}
 #receipt-actions .outline[hidden] { display: none; }
 #view-receipt > * { max-width: 720px; }
 
-/* ---------- vendors ---------- */
-.vendor-filter { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 11rem); gap: 8px; margin-bottom: 8px; }
+.vendor-filter { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 11rem); gap: 8px; margin-bottom: 12px; }
 .vendor-all > .panel:last-child { margin-bottom: 0; }
 
-/* ---------- theme choices, each shown in its own colour ---------- */
-.themes { display: flex; flex-wrap: wrap; gap: 10px; }
-.theme-choice { display: inline-flex; align-items: center; gap: 10px; min-height: 46px; padding: 8px 14px; color: var(--ink); background: var(--surface); border: 1px solid var(--line); border-radius: 10px; }
-.theme-choice[aria-pressed="true"] { border: 2px solid var(--ink); font-weight: 600; }
-.swatch { width: 26px; height: 26px; border-radius: 50%; border: 2px solid var(--line); }
-.theme-maroon .swatch { background: #742136; }
+/* ---------- theme swatches ---------- */
+.themes { display: flex; flex-wrap: wrap; gap: 8px; }
+.theme-choice {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 40px;
+  padding: 0 12px;
+  font-size: 0.875rem;
+  color: var(--ink);
+  background: var(--surface);
+  border: 1px solid var(--line-strong);
+  border-radius: var(--r-ctl);
+}
+.theme-choice[aria-pressed="true"] { border-color: var(--ink); box-shadow: 0 0 0 1px var(--ink); font-weight: 500; }
+.swatch { width: 18px; height: 18px; border-radius: var(--r-xs); border: 1px solid var(--line-strong); }
+.theme-maroon .swatch { background: #64122f; }
 .theme-rani .swatch { background: #d6246e; }
 .theme-kesar .swatch { background: #c2410c; }
 .theme-peacock .swatch { background: #0f766e; }
@@ -30,9 +48,19 @@
 .theme-jamun .swatch { background: #7e22ce; }
 
 .tiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 12px; margin: 0 0 16px; }
-.tiles div { padding: 14px 16px; background: var(--surface); border: 1px solid var(--line); border-radius: 12px; }
-.tiles dt { font-size: 0.85rem; color: var(--muted); }
-.tiles dd { margin: 4px 0 0; font: 700 1.35rem var(--display); color: var(--accent); }
+.tiles div {
+  padding: 16px;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: var(--r-card);
+}
+.tiles dt { font-size: 0.8rem; color: var(--muted); }
+.tiles dd {
+  margin: 6px 0 0;
+  font: 500 1.4rem/1.1 var(--figure);
+  font-variant-numeric: tabular-nums;
+  color: var(--ink);
+}
 
 .money-layout { display: grid; grid-template-columns: minmax(0, 1fr); gap: 16px; align-items: start; }
 .money-layout > .panel { margin: 0; }
@@ -40,42 +68,56 @@
   .money-layout { grid-template-columns: minmax(0, 1fr) 360px; }
 }
 .struck { color: var(--muted); text-decoration: line-through; }
+.booking .held { margin-top: 0; font-size: 0.875rem; }
 
-.booking .held { margin-top: 0; font-size: 0.9rem; }
-
-.extra-row { display: grid; grid-template-columns: minmax(0, 1fr) 96px auto; gap: 6px; align-items: center; margin-bottom: 6px; }
+.extra-row { display: grid; grid-template-columns: minmax(0, 1fr) 96px auto; gap: 8px; align-items: center; margin-bottom: 8px; }
 .extra-row input { min-width: 0; }
 
-/* ---------- the invoice, drawn like the sheet it prints as ---------- */
+/* ---------- printable invoice sheet ---------- */
 #view-invoice > * { max-width: 720px; }
-#view-invoice > .actions { margin: 0 0 10px; }
+#view-invoice > .actions { margin: 0 0 12px; }
 .invoice-sheet:empty { display: none; }
 .invoice-sheet {
-  --ink: #2b1b20; --muted: #6f5a60; --line: #eaddd3; --surface: #fff; --accent: #6e1631; --gold: #b8893e;
-  padding: 24px; color: var(--ink); background: #fff; border: 1px solid var(--line); border-radius: 12px; overflow-wrap: anywhere;
+  --ink: #1f1719;
+  --muted: #5d5154;
+  --line: rgba(31, 23, 25, 0.12);
+  --surface: #fff;
+  --accent: #64122f;
+  --gold: #b88b35;
+  padding: 32px;
+  color: var(--ink);
+  background: #fff;
+  border: 1px solid var(--line);
+  border-radius: var(--r-card);
+  overflow-wrap: anywhere;
 }
 .invoice-sheet p { margin: 2px 0; }
-.invoice-sheet header { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 12px; padding-bottom: 14px; border-bottom: 2px solid var(--accent); }
+.invoice-sheet header {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 12px;
+  padding-bottom: 16px;
+  border-bottom: 1px solid var(--gold);
+}
 .invoice-sheet header img { display: block; max-width: 100%; height: auto; }
-.invoice-sheet .seller { font: 700 1.5rem var(--display); color: var(--accent); }
-.invoice-title h1 { margin: 0; font-size: 1.4rem; }
-.invoice-parties { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 12px 24px; margin: 16px 0; }
-.invoice-parties h2 { margin: 0 0 4px; font-size: 0.85rem; font-weight: 600; color: var(--muted); }
-.invoice-sheet table { margin-bottom: 12px; background: none; font-size: 0.95rem; }
+.invoice-sheet .seller { font: 500 1.4rem var(--heading); color: var(--accent); }
+.invoice-title h1 { margin: 0; font-size: 1.35rem; font-weight: 500; }
+.invoice-parties { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 16px 24px; margin: 20px 0; }
+.invoice-parties h2 { margin: 0 0 4px; font-size: 0.8rem; font-weight: 500; color: var(--muted); }
+.invoice-sheet table { margin-bottom: 12px; background: none; font-size: 0.9rem; }
 .invoice-sheet td { padding: 8px 0; vertical-align: top; }
 .invoice-sheet td:first-child { padding-right: 12px; white-space: normal; }
-.invoice-sheet td span { display: block; color: var(--muted); font-size: 0.85rem; }
+.invoice-sheet td span { display: block; color: var(--muted); font-size: 0.82rem; }
 .invoice-sheet tr.extra td { padding-top: 0; color: var(--muted); }
-.invoice-sheet tr.extra td:first-child { padding-left: 14px; }
-.invoice-sheet tr.grand td { font-weight: 700; border-top: 2px solid var(--accent); }
+.invoice-sheet tr.extra td:first-child { padding-left: 16px; }
+.invoice-sheet tr.grand td { font-weight: 500; border-top: 1px solid var(--ink); }
 
-/* Seven places in the menu: four to a row on a phone. */
 @media (max-width: 899px) {
   .admin .admin-nav { grid-template-columns: repeat(4, minmax(0, 1fr)); }
-  .admin .admin-nav a { min-height: 46px; }
+  .admin .admin-nav a { min-height: 44px; }
 }
 
-/* Printing an invoice: the sheet alone, on white. */
 @media print {
   @page { margin: 14mm; }
   body.admin { background: #fff; }

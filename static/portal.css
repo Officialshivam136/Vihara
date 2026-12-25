@@ -1,62 +1,117 @@
-/* The vendor's private page and the review page. */
+/* Vendor portal, contact, quote, and review pages.
+   Unified with Vihara's editorial paper, hairline rules, and 8px/12px radii. */
+
 button.back-home { cursor: pointer; }
 
-.totals { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 12px; margin: 16px 0; }
-.totals div { padding: 12px 16px; background: var(--surface); border: 1px solid var(--line); border-radius: 12px; }
-.totals dt { color: var(--muted); font-size: 0.85rem; }
-.totals dd { margin: 4px 0 0; font-size: 1.4rem; font-weight: 700; font-variant-numeric: tabular-nums; }
+.totals {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(156px, 1fr));
+  gap: 12px;
+  margin: 20px 0;
+}
+.totals div {
+  padding: 16px;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: var(--r-card);
+}
+.totals dt { color: var(--muted); font-size: 0.8125rem; }
+.totals dd {
+  margin: 6px 0 0;
+  font: 500 1.45rem/1.1 var(--figure);
+  font-variant-numeric: tabular-nums;
+  color: var(--ink);
+}
 
-.booking { padding: 16px; }
+.booking { padding: 20px; }
 .sums { margin: 12px 0 0; }
-.sums div { display: flex; justify-content: space-between; gap: 12px; padding: 4px 0; border-top: 1px solid var(--line); }
+.sums div { display: flex; justify-content: space-between; gap: 12px; padding: 6px 0; border-top: 1px solid var(--line); }
 .sums dd { margin: 0; text-align: right; font-variant-numeric: tabular-nums; }
-.sums div:last-child { font-weight: 700; }
-.paid-list { margin: 12px 0 0; padding-left: 20px; color: var(--muted); font-size: 0.88rem; }
+.sums div:last-child { font-weight: 500; }
+.paid-list { margin: 12px 0 0; padding-left: 20px; color: var(--muted); font-size: 0.875rem; }
 
-.ask { margin: 0 0 16px; min-width: 0; }
-.ask legend { padding: 0 4px; font-weight: 700; text-transform: capitalize; }
-.star-row { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 8px; }
-.star-row label { display: flex; align-items: center; gap: 6px; min-height: 40px; padding: 4px 12px; border: 1px solid var(--line); border-radius: 999px; cursor: pointer; }
-.star-row input { flex: none; width: 18px; height: 18px; min-height: 0; margin: 0; padding: 0; accent-color: var(--accent); }
+.ask {
+  margin: 0 0 16px;
+  padding: 16px;
+  min-width: 0;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: var(--r-card);
+}
+.ask legend { padding: 0 4px; font-weight: 500; text-transform: capitalize; }
+.star-row { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 12px; }
+.star-row label {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 36px;
+  padding: 0 12px;
+  font-size: 0.875rem;
+  background: var(--surface);
+  border: 1px solid var(--line-strong);
+  border-radius: var(--r-ctl);
+  cursor: pointer;
+}
+.star-row label:has(input:checked) { border-color: var(--accent); background: var(--accent-soft); }
+.star-row input { flex: none; width: 16px; height: 16px; min-height: 0; margin: 0; padding: 0; accent-color: var(--accent); }
 .star-row span { white-space: nowrap; }
 .ask textarea { width: 100%; }
 
-/* the vendor's own dates and photos */
-.part { margin-top: 32px; }
-#bookings-part > h2, .part > h2 { margin-bottom: 4px; }
-.cal-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin: 12px 0 8px; }
-.cal-head h3 { margin: 0; }
+/* ---------- vendor calendar ---------- */
+.part { margin-top: 40px; padding-top: 24px; border-top: 1px solid var(--line); }
+#bookings-part > h2, .part > h2 { margin: 0 0 8px; }
+.cal-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin: 16px 0 12px; }
+.cal-head h3 { margin: 0; font-size: 1rem; font-weight: 500; }
 .calendar { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 4px; }
-.calendar .dow { font-size: 0.75rem; text-align: center; color: var(--muted); }
-.calendar button { min-height: 52px; padding: 4px; font-size: 0.85rem; line-height: 1.2; text-align: left; vertical-align: top; color: var(--ink); background: var(--surface); border: 1px solid var(--line); border-radius: 8px; }
+.calendar .dow { font-size: 0.72rem; font-weight: 500; text-align: center; color: var(--muted); padding-bottom: 4px; }
+.calendar button {
+  min-height: 48px;
+  padding: 6px;
+  font-size: 0.8125rem;
+  font-variant-numeric: tabular-nums;
+  line-height: 1.2;
+  text-align: left;
+  vertical-align: top;
+  color: var(--ink);
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: var(--r-ctl);
+}
 .calendar button:hover:not(:disabled) { border-color: var(--accent); }
 .calendar button small { display: block; font-size: 0.68rem; color: var(--muted); }
-.calendar button.blocked { background: var(--warn-bg); border-color: var(--marigold); }
+.calendar button.blocked { background: var(--warn-bg); border-color: color-mix(in srgb, var(--marigold) 55%, transparent); }
 .calendar button.booked { background: var(--accent-soft); border-color: var(--accent); }
 .calendar button:disabled { opacity: 0.45; cursor: default; }
 .calendar button.booked:disabled { opacity: 1; }
 .calendar .blank { visibility: hidden; }
-.cal-key { display: flex; flex-wrap: wrap; gap: 4px 16px; margin-top: 10px; font-size: 0.8rem; color: var(--muted); }
-.cal-key span::before { content: ""; display: inline-block; width: 12px; height: 12px; margin-right: 6px; vertical-align: -1px; border: 1px solid var(--line); border-radius: 3px; }
+.cal-key { display: flex; flex-wrap: wrap; gap: 4px 16px; margin-top: 12px; font-size: 0.8rem; color: var(--muted); }
+.cal-key span::before { content: ""; display: inline-block; width: 10px; height: 10px; margin-right: 6px; vertical-align: -1px; border: 1px solid var(--line-strong); border-radius: 3px; }
 .cal-key .k-blocked::before { background: var(--warn-bg); border-color: var(--marigold); }
 .cal-key .k-booked::before { background: var(--accent-soft); border-color: var(--accent); }
 #waiting-photos img { opacity: 0.75; }
-#photo-form { margin-top: 12px; }
+#photo-form { margin-top: 16px; }
 
-/* requests waiting for the vendor's answer */
+/* ---------- requests ---------- */
 #requests-part { margin-top: 24px; }
 .request textarea { width: 100%; margin-top: 12px; }
 .answer-row { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 8px; }
-.status.accepted { color: #1c5c30; background: #e3f2e6; border-color: #6aa67b; }
-.status.declined { color: var(--ink); background: var(--warn-bg); border-color: var(--marigold); }
+.status.accepted { color: #1b6b42; background: #ebf5ef; border-color: rgba(27, 107, 66, 0.28); }
+.status.declined { color: var(--ink); background: var(--warn-bg); border-color: color-mix(in srgb, var(--marigold) 40%, transparent); }
 
-/* what the vendor offers */
-#offer-form h3 { margin: 24px 0 4px; }
+/* ---------- packages & extras editor ---------- */
+#offer-form h3 { margin: 24px 0 4px; font-size: 1rem; font-weight: 500; }
 #offer-waiting { display: grid; gap: 8px; margin: 12px 0; }
 #offer-waiting p { margin: 0; }
-.offer-row { position: relative; margin: 12px 0; padding: 12px 16px; border: 1px solid var(--line); border-radius: 12px; background: var(--surface); }
-.offer-row legend { padding: 0 4px; font-weight: 600; }
-.offer-row label { display: grid; gap: 4px; font-size: 0.88rem; color: var(--muted); }
+.offer-row {
+  position: relative;
+  margin: 12px 0;
+  padding: 16px;
+  border: 1px solid var(--line);
+  border-radius: var(--r-card);
+  background: var(--surface);
+}
+.offer-row legend { padding: 0 4px; font-weight: 500; }
+.offer-row label { display: grid; gap: 4px; font-size: 0.85rem; color: var(--muted); }
 .offer-row textarea, .offer-row input { width: 100%; color: var(--ink); }
 .offer-pair { display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 1fr); gap: 12px; margin-bottom: 8px; }
 .extra-row { align-items: end; grid-template-columns: minmax(0, 2fr) minmax(0, 1fr) auto; }
@@ -65,19 +120,32 @@ button.back-home { cursor: pointer; }
 @media (max-width: 520px) {
   .offer-pair, .extra-row { grid-template-columns: 1fr; }
 }
-[data-mode="dark"] .status.accepted { color: #7be0b3; background: #0f3a2b; border-color: #1f6b50; }
+[data-mode="dark"] .status.accepted { color: #72cf9e; background: rgba(91, 194, 140, 0.14); border-color: rgba(91, 194, 140, 0.28); }
 
-/* the contact form */
-#contact-form, #contact-sent { margin-top: 16px; }
+/* ---------- contact form ---------- */
+#contact-form, #contact-sent { margin-top: 20px; }
 .contact-who { display: grid; gap: 8px; margin: 0 0 16px; padding: 0; border: 0; }
-.contact-who legend { margin-bottom: 4px; font-weight: 600; }
-.contact-who label { display: flex; align-items: center; gap: 8px; font-weight: normal; }
-.contact-who input { width: 18px; height: 18px; min-height: 18px; margin: 0; accent-color: var(--accent); }
+.contact-who legend { margin-bottom: 4px; font-size: 0.875rem; font-weight: 500; }
+.contact-who label { display: flex; align-items: center; gap: 8px; font-weight: 400; }
+.contact-who input { width: 16px; height: 16px; min-height: 16px; margin: 0; accent-color: var(--accent); }
 #contact-form textarea { width: 100%; }
 
-/* a quote sent to a family */
-.quote-lines { list-style: none; padding: 0; margin: 16px 0; }
-.quote-lines li { display: flex; justify-content: space-between; gap: 16px; padding: 14px 0; border-bottom: 1px solid var(--line); }
-.quote-lines p { margin: 4px 0 0; }
-.quote-total { display: flex; justify-content: space-between; font-size: 1.2rem; margin: 8px 0 16px; }
-.quote-note { padding: 12px 14px; border-left: 3px solid var(--accent); background: var(--accent-soft); border-radius: 4px; }
+/* ---------- wedding quote ledger ---------- */
+.quote-lines { list-style: none; padding: 0; margin: 20px 0; border-top: 1px solid var(--line); }
+.quote-lines li { display: flex; justify-content: space-between; gap: 16px; padding: 14px 0; border-bottom: 1px solid var(--line); font-variant-numeric: tabular-nums; }
+.quote-lines p { margin: 4px 0 0; color: var(--muted); }
+.quote-total {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  font-size: 1.15rem;
+  font-weight: 500;
+  font-variant-numeric: tabular-nums;
+  margin: 12px 0 20px;
+}
+.quote-note {
+  padding: 12px 16px;
+  border-left: 3px solid var(--zari);
+  background: var(--raised);
+  border-radius: var(--r-ctl);
+}

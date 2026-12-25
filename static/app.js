@@ -57,12 +57,12 @@ const SERVICES = {
   invites: {
     icon: "envelope",
     short: "Invites", label: "Invites & Gifting", title: "Invitation makers", one: "invitation maker",
-    about: "Invitations, favors and gifts.",
+    about: "Invitations, favours and gifts.",
     kinds: "Cards, mithai boxes and hampers",
     photos: ["invites"],
   },
   mehendi: {
-    icon: "sparkle",
+    icon: "brush",
     short: "Mehendi", label: "Mehendi", title: "Mehendi artists", one: "mehendi artist",
     about: "Mehendi for the bride and family.",
     photos: ["mehendi", "more"],
@@ -758,7 +758,7 @@ function drawMenu() {
   $("explore-menu").replaceChildren(
     entry("#/services", icon("bundle"), "All services"),
     ...state.categories.map((category) => entry(`#/services/${category}`,
-      icon(service(category).icon || "sparkle"), service(category).label)));
+      icon(service(category).icon || "bundle"), service(category).label)));
   $("foot-service-list").replaceChildren(...state.categories.map((category) =>
     entry(`#/services/${category}`, service(category).label)));
   // The home page: a picture for each service. Mehendi and honeymoon share one.
@@ -774,7 +774,7 @@ function drawMenu() {
     ...state.categories.filter((category) => !MORE.includes(category)).map((category) => card(
       `#/services/${category}`, service(category).photos[0], service(category).icon || "sparkle",
       service(category).label, service(category).kinds || service(category).about)),
-    ...(more.length ? [card("#/services/more", "more", "sparkle", "More services",
+    ...(more.length ? [card("#/services/more", "more", "bundle", "More services",
       moreWords.charAt(0).toUpperCase() + moreWords.slice(1))] : []));
 }
 

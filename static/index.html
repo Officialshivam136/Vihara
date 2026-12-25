@@ -10,10 +10,11 @@
   <link rel="stylesheet" href="/static/header.css">
   <link rel="stylesheet" href="/static/footer.css">
   <link rel="stylesheet" href="/static/hero.css">
+  <link rel="stylesheet" href="/static/spatial.css">
   <link rel="stylesheet" href="/static/auth-flow.css">
   <link rel="stylesheet" href="/theme.css">
   <link rel="manifest" href="/static/app.webmanifest">
-  <meta name="theme-color" content="#fff8f7">
+  <meta name="theme-color" content="#16060c">
   <link rel="icon" href="/static/icons/app-192.png">
 </head>
 <body class="customer">
@@ -22,7 +23,7 @@
     <nav class="main-nav" id="site-menu" aria-label="Main">
       <div class="explore">
         <button type="button" id="nav-services" class="nav-link" aria-expanded="false"
-                aria-controls="explore-menu"><span class="ico i-sparkle" aria-hidden="true"></span>Services<span
+                aria-controls="explore-menu"><span class="ico i-bundle" aria-hidden="true"></span>Services<span
           class="caret" aria-hidden="true"></span></button>
         <ul id="explore-menu" class="menu" hidden></ul>
       </div>
@@ -51,7 +52,7 @@
       <button type="button" id="finder-summary" class="finder-summary" aria-controls="search-form"
               aria-expanded="true" hidden><span class="ico i-pin" aria-hidden="true"></span><span
         id="finder-text"></span><span id="finder-change" class="finder-change">Change</span></button>
-      <form id="search-form" class="search" novalidate>
+      <form id="search-form" class="search moving-border" novalidate>
         <div class="field">
           <span class="ico i-pin" aria-hidden="true"></span>
           <label for="city">City</label>
@@ -78,60 +79,98 @@
 
     <section id="view-home">
       <p id="offer" class="offer" role="note" hidden></p>
-      <!-- The banner sits in a maroon band; the search card overlaps its lower edge. -->
+      <!-- Volumetric 3D velvet hero with ambient canvas & tilting arch photo deck. -->
       <div class="hero-band">
+        <div class="lamp-beams" aria-hidden="true"></div>
+        <canvas class="spatial-canvas" aria-hidden="true"></canvas>
         <div class="wrap">
           <div class="hero">
-          <div class="hero-pictures" aria-hidden="true">
-            <picture class="on">
-              <source media="(min-width: 760px)" srcset="/static/photos/hero.jpg">
-              <img src="/static/photos/couple.jpg" alt="">
-            </picture>
-            <picture data-lead="Makeup artists and photographers who are free on your date.">
-              <source media="(min-width: 760px)" data-srcset="/static/photos/hero-bride.jpg">
-              <img data-src="/static/photos/slide-bride.jpg" alt="">
-            </picture>
-            <picture data-lead="Mehendi artists across Delhi NCR and Bijnor, with prices up front.">
-              <source media="(min-width: 760px)" data-srcset="/static/photos/hero-mehendi.jpg">
-              <img data-src="/static/photos/slide-mehendi.jpg" alt="">
-            </picture>
-            <picture data-lead="Decorators, caterers and venues, all booked in one request.">
-              <source media="(min-width: 760px)" data-srcset="/static/photos/hero-mandap.jpg">
-              <img data-src="/static/photos/slide-mandap.jpg" alt="">
-            </picture>
-            <picture data-lead="Ready-made packages that fit your budget, from venue to honeymoon.">
-              <source media="(min-width: 760px)" data-srcset="/static/photos/hero-palace.jpg">
-              <img data-src="/static/photos/slide-palace.jpg" alt="">
-            </picture>
-          </div>
-
             <div class="hero-inner">
-              <h1 tabindex="-1">Wedding vendors who are free on your date</h1>
+              <p class="eyebrow-3d">Delhi NCR · Bijnor · One Request</p>
+              <h1 tabindex="-1">Wedding vendors who are <span class="hero-foil">free on your date</span></h1>
               <p class="hero-lead">Caterers, photographers, decorators and more across Delhi NCR and
                 Bijnor. Choose the ones you like and send one request.</p>
-              <span class="flourish" aria-hidden="true"></span>
+              <ul class="hero-pills" aria-label="Booking highlights">
+                <li><span class="ico i-rupee" aria-hidden="true"></span>Prices up front</li>
+                <li><span class="ico i-shield" aria-hidden="true"></span>No online payment</li>
+                <li><span class="ico i-headset" aria-hidden="true"></span>Team calls to confirm</li>
+              </ul>
             </div>
-            <div class="hero-controls" role="group" aria-label="Banner pictures" hidden></div>
+
+            <div class="hero-deck-wrap">
+              <div class="hero-deck-stage">
+                <div class="hero-deck-back-2" aria-hidden="true"></div>
+                <div class="hero-deck-back" aria-hidden="true"></div>
+                <div class="hero-media">
+                  <div class="hero-pictures" aria-hidden="true">
+                    <picture class="on">
+                      <img src="/static/photos/couple.jpg" alt="">
+                    </picture>
+                    <picture data-lead="Makeup artists and photographers who are free on your date.">
+                      <img data-src="/static/photos/slide-bride.jpg" alt="">
+                    </picture>
+                    <picture data-lead="Mehendi artists across Delhi NCR and Bijnor, with prices up front.">
+                      <img data-src="/static/photos/slide-mehendi.jpg" alt="">
+                    </picture>
+                    <picture data-lead="Decorators, caterers and venues, all booked in one request.">
+                      <img data-src="/static/photos/slide-mandap.jpg" alt="">
+                    </picture>
+                    <picture data-lead="Ready-made packages that fit your budget, from venue to honeymoon.">
+                      <img data-src="/static/photos/slide-palace.jpg" alt="">
+                    </picture>
+                  </div>
+                  <div class="hero-controls" role="group" aria-label="Banner pictures" hidden></div>
+                </div>
+                <div class="hero-float hero-float--top" aria-hidden="true">
+                  <strong>Verified dates</strong>
+                  <span>Only vendors free that day</span>
+                </div>
+                <div class="hero-float hero-float--bot" aria-hidden="true">
+                  <strong>One bundle</strong>
+                  <span>Single confirmation call</span>
+                </div>
+              </div>
+            </div>
           </div>
         </div>
       </div>
-      <!-- The search card rests on the lower edge of the banner. -->
+      <!-- Floating glass search command dock overlapping hero seam. -->
       <div id="slot-home" class="wrap hero-search"></div>
 
-      <!-- What booking here gives you. Only what is true of every booking. -->
-      <div class="promises-wrap">
-        <ul class="wrap promises" aria-label="Booking with Vihara">
-          <li><span class="ico i-bundle" aria-hidden="true"></span>All wedding services in one place</li>
-          <li><span class="ico i-date" aria-hidden="true"></span>Only vendors free on your date</li>
-          <li><span class="ico i-pieces" aria-hidden="true"></span>Customisable wedding bundles</li>
-          <li><span class="ico i-rupee" aria-hidden="true"></span>Prices shown before you book</li>
-          <li><span class="ico i-headset" aria-hidden="true"></span>We call you to confirm</li>
-        </ul>
+      <!-- Kinetic infinite marquee strip. -->
+      <div class="marquee-wrap" aria-label="Booking with Vihara">
+        <div class="marquee-track">
+          <ul class="marquee-group promises">
+            <li><span class="ico i-bundle" aria-hidden="true"></span>All wedding services in one place</li>
+            <li class="marquee-city">Delhi</li>
+            <li><span class="ico i-date" aria-hidden="true"></span>Only vendors free on your date</li>
+            <li class="marquee-city">Noida</li>
+            <li><span class="ico i-pieces" aria-hidden="true"></span>Customisable wedding bundles</li>
+            <li class="marquee-city">Gurugram</li>
+            <li><span class="ico i-rupee" aria-hidden="true"></span>Prices shown before you book</li>
+            <li class="marquee-city">Bijnor</li>
+            <li><span class="ico i-headset" aria-hidden="true"></span>We call you to confirm</li>
+            <li class="marquee-city">Ghaziabad</li>
+          </ul>
+          <ul class="marquee-group promises" aria-hidden="true">
+            <li><span class="ico i-bundle" aria-hidden="true"></span>All wedding services in one place</li>
+            <li class="marquee-city">Delhi</li>
+            <li><span class="ico i-date" aria-hidden="true"></span>Only vendors free on your date</li>
+            <li class="marquee-city">Noida</li>
+            <li><span class="ico i-pieces" aria-hidden="true"></span>Customisable wedding bundles</li>
+            <li class="marquee-city">Gurugram</li>
+            <li><span class="ico i-rupee" aria-hidden="true"></span>Prices shown before you book</li>
+            <li class="marquee-city">Bijnor</li>
+            <li><span class="ico i-headset" aria-hidden="true"></span>We call you to confirm</li>
+            <li class="marquee-city">Ghaziabad</li>
+          </ul>
+        </div>
       </div>
 
-      <!-- Every service with its picture; drawMenu() in app.js fills it. -->
+      <!-- Asymmetric 3D Bento Grid; drawMenu() in app.js fills it. -->
       <section id="services" class="wrap block" aria-labelledby="services-title">
         <div class="section-head">
+          <span class="eyebrow-light">Services</span>
           <h2 id="services-title" tabindex="-1">Explore wedding services</h2>
           <p class="lead">Choose a service to see who is free on your date, with their prices.</p>
         </div>
@@ -139,8 +178,10 @@
       </section>
 
       <section id="packages" class="block band-section" aria-labelledby="packages-title">
+        <div class="lamp-beams" aria-hidden="true"></div>
         <div class="wrap">
           <div class="section-head">
+            <span class="eyebrow-3d">Ready-made bundles</span>
             <h2 id="packages-title" tabindex="-1">Curated wedding packages</h2>
             <p class="lead">Each one picks vendors who are free on your date and fit the budget.
               You can change any of them before you book.</p>
@@ -149,9 +190,35 @@
         </div>
       </section>
 
+      <!-- Scroll-driven 3D perspective wedding showcase ribbon (credited photos). -->
+      <section class="gallery-3d" aria-labelledby="gallery-3d-title">
+        <div class="wrap section-head">
+          <span class="eyebrow-3d">Celebration lookbook</span>
+          <h2 id="gallery-3d-title">Moments we help bring together</h2>
+          <p class="lead">Illustrative wedding photography across mandaps, feasts, mehendi, venues and celebrations.</p>
+        </div>
+        <div class="gallery-3d__stage" aria-hidden="true">
+          <div class="gallery-3d__row">
+            <div class="gallery-3d__tile"><img src="/static/photos/slide-mandap.jpg" alt=""><span class="gallery-3d__cap">Mandap &amp; Decor</span></div>
+            <div class="gallery-3d__tile"><img src="/static/photos/slide-bride.jpg" alt=""><span class="gallery-3d__cap">Bridal Styling</span></div>
+            <div class="gallery-3d__tile"><img src="/static/photos/catering.jpg" alt=""><span class="gallery-3d__cap">Wedding Feasts</span></div>
+            <div class="gallery-3d__tile"><img src="/static/photos/slide-palace.jpg" alt=""><span class="gallery-3d__cap">Heritage Venues</span></div>
+            <div class="gallery-3d__tile"><img src="/static/photos/slide-mehendi.jpg" alt=""><span class="gallery-3d__cap">Mehendi Art</span></div>
+          </div>
+          <div class="gallery-3d__row">
+            <div class="gallery-3d__tile"><img src="/static/photos/photography.jpg" alt="" loading="lazy"><span class="gallery-3d__cap">Candid Photography</span></div>
+            <div class="gallery-3d__tile"><img src="/static/photos/decor.jpg" alt="" loading="lazy"><span class="gallery-3d__cap">Floral Stages</span></div>
+            <div class="gallery-3d__tile"><img src="/static/photos/entertainment.jpg" alt="" loading="lazy"><span class="gallery-3d__cap">Music &amp; Dhol</span></div>
+            <div class="gallery-3d__tile"><img src="/static/photos/makeup.jpg" alt="" loading="lazy"><span class="gallery-3d__cap">Soft Glam</span></div>
+            <div class="gallery-3d__tile"><img src="/static/photos/honeymoon.jpg" alt="" loading="lazy"><span class="gallery-3d__cap">Honeymoon Ideas</span></div>
+          </div>
+        </div>
+      </section>
+
       <!-- Styles to ask for, one service at a time; ideas.js fills it. -->
       <section id="styles" class="wrap block" aria-labelledby="styles-title">
         <div class="section-head">
+          <span class="eyebrow-light">Inspiration</span>
           <h2 id="styles-title" tabindex="-1">Styles you can ask for</h2>
           <p class="lead">The pictures show styles, not a particular vendor's work. Tell us the
             one you like when we call.</p>
@@ -165,14 +232,21 @@
       </section>
 
       <section id="for-vendors" class="block join-band" aria-labelledby="join-band-title">
-        <div class="wrap">
-          <div>
+        <div class="lamp-beams" aria-hidden="true"></div>
+        <div class="wrap join-pavilion">
+          <div class="join-copy">
+            <span class="eyebrow-3d">For wedding pros</span>
             <h2 id="join-band-title" tabindex="-1">Offer a wedding service in Delhi NCR or Bijnor?</h2>
             <p>Register your business in about two minutes. We check your details, then
               families can book you.</p>
+            <a class="band-action" href="#/join">Register as a vendor <span
+              class="ico i-arrow" aria-hidden="true"></span></a>
           </div>
-          <a class="band-action" href="#/join">Register as a vendor <span
-            class="ico i-arrow" aria-hidden="true"></span></a>
+          <div class="join-collage" aria-hidden="true">
+            <div class="join-collage-card join-collage-card--a"><img src="/static/photos/decor-2.jpg" alt=""></div>
+            <div class="join-collage-card join-collage-card--b"><img src="/static/photos/slide-bride.jpg" alt=""></div>
+            <div class="join-collage-card join-collage-card--c"><img src="/static/photos/catering.jpg" alt=""></div>
+          </div>
         </div>
       </section>
     </section>
@@ -381,10 +455,10 @@
                     <span class="su-photo-circle__label" id="join-drop-label">Add photo<br>up to 6</span>
                     <span class="su-photo-circle__ripple" data-part="drop-ripple"></span>
                   </div>
-                  <div style="flex:1;min-width:0;">
-                    <strong style="font-size:0.9rem;">Photos of your work</strong>
-                    <p class="hint small" style="margin:3px 0 8px;">Drag a photo onto the circle or browse. First photo previews on your card.</p>
-                    <input id="v-photos" type="file" accept="image/*" multiple aria-describedby="err-v-photos" style="font-size:0.8rem;max-width:100%;">
+                  <div class="su-drop-copy">
+                    <strong class="su-drop-title">Photos of your work</strong>
+                    <p class="hint small su-drop-hint">Drag a photo onto the circle or browse. First photo previews on your card.</p>
+                    <input id="v-photos" class="su-file-input" type="file" accept="image/*" multiple aria-describedby="err-v-photos">
                   </div>
                 </div>
                 <p class="error" id="err-v-photos" role="alert" hidden></p>
@@ -407,9 +481,9 @@
                     <p class="error" id="err-v-drive" role="alert" hidden></p>
                   </div>
                 </div>
-                <p class="hint small" id="v-drive-hint" style="margin:4px 0 0;">Share Drive folders as "Anyone with the link can view".</p>
+                <p class="hint small su-note-top" id="v-drive-hint">Share Drive folders as "Anyone with the link can view".</p>
 
-                <fieldset id="v-serves" class="city-picker" style="margin-top:12px;">
+                <fieldset id="v-serves" class="city-picker su-section-gap">
                   <legend>Cities you serve</legend>
                   <button type="button" id="v-all-main" class="link">Tick all main cities</button>
                   <div id="v-main-cities" class="city-grid"></div>
@@ -448,9 +522,9 @@
                          spellcheck="false" aria-describedby="err-v-email">
                   <p class="error" id="err-v-email" role="alert" hidden></p>
                 </div>
-                <p class="hint small" style="margin:6px 0 0;">Families never see your number or email.</p>
+                <p class="hint small su-note-top">Families never see your number or email.</p>
 
-                <fieldset class="channel-picker" id="v-code-channel" hidden style="margin-top:10px;">
+                <fieldset class="channel-picker su-section-gap" id="v-code-channel" hidden>
                   <legend>Send my code</legend>
                   <label><input type="radio" name="v-channel" value="whatsapp"> On WhatsApp</label>
                   <label><input type="radio" name="v-channel" value="sms"> By SMS</label>
@@ -478,7 +552,7 @@
                   <input id="v-website" tabindex="-1" autocomplete="off">
                 </div>
 
-                <div class="su-field" style="margin-top:14px;">
+                <div class="su-field su-section-gap">
                   <label class="agree">
                     <input id="v-consent" type="checkbox" aria-describedby="err-v-consent">
                     <span>List my business with these details. I agree to pay
@@ -503,8 +577,8 @@
           <span class="su-panel__glow"></span>
           <div class="su-panel__box">
             <div data-layer="login" class="su-layer">
-              <div style="position:absolute;left:28px;top:26px;">
-                <span class="su-glass-chip">Trusted Partner Network</span>
+              <div class="su-chip-slot su-chip-slot--left">
+                <span class="su-glass-chip">Partner network</span>
               </div>
               <div class="su-panel-copy">
                 <h2 data-rise>Where wedding pros<br>meet ready families.</h2>
@@ -517,13 +591,13 @@
             </div>
 
             <div data-layer="signup" class="su-layer">
-              <div style="position:absolute;left:50%;top:26px;transform:translateX(-50%);">
-                <span class="su-glass-chip"><span class="su-live-dot"></span> Live profile preview</span>
+              <div class="su-chip-slot su-chip-slot--center">
+                <span class="su-glass-chip">Profile preview</span>
               </div>
-              <div class="su-caption">Your vendor card builds as you type.</div>
+              <div class="su-caption">Your vendor card updates as you type.</div>
             </div>
 
-            <div data-layer="done" class="su-layer" style="opacity:0">
+            <div data-layer="done" class="su-layer su-layer--hidden">
               <div class="su-done-head">
                 <h2 id="join-welcome-title">Welcome to Vihara</h2>
                 <p id="join-welcome-sub">Your application is with our team for a quick call.</p>
@@ -536,7 +610,7 @@
 
             <div class="su-posts">
               <div data-post="0" class="su-post">
-                <img class="su-post__img" src="/static/photos/hero-mandap.jpg" alt="">
+                <img class="su-post__img" src="/static/photos/slide-mandap.jpg" alt="">
                 <div class="su-post__title">Marigold Mandap</div>
                 <div class="su-post__meta"><span>Venue &amp; Decor</span><span>★ 4.9</span></div>
               </div>
@@ -752,7 +826,7 @@
   <!-- On a phone: the app's sections, always in reach at the bottom. -->
   <nav id="tabbar" class="tabbar" aria-label="App sections">
     <a href="#/" data-tab="home"><span class="ico i-dashboard" aria-hidden="true"></span><span>Home</span></a>
-    <a href="#/services" data-tab="services"><span class="ico i-sparkle" aria-hidden="true"></span><span>Vendors</span></a>
+    <a href="#/services" data-tab="services"><span class="ico i-search" aria-hidden="true"></span><span>Vendors</span></a>
     <a href="#/bundle" data-tab="plan" id="tab-plan"><span class="ico i-pieces" aria-hidden="true"></span><span>Bundle</span><span
       class="badge" id="tab-count" hidden></span></a>
     <a href="#/my-booking" data-tab="booking"><span class="ico i-bookings" aria-hidden="true"></span><span>Booking</span></a>
@@ -778,6 +852,7 @@
   <script src="/static/tips.js"></script>
   <script src="/static/app.js"></script>
   <script src="/static/hero.js"></script>
+  <script src="/static/spatial.js" defer></script>
   <script src="/static/motion.js" defer></script>
 </body>
 </html>

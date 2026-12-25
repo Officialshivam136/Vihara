@@ -8,7 +8,7 @@ from datetime import date, datetime, timedelta, timezone
 from decimal import ROUND_HALF_UP, Decimal, InvalidOperation
 
 from bson import ObjectId
-from flask import Flask, abort, jsonify, render_template, request, send_from_directory
+from flask import Flask, Response, abort, jsonify, redirect, render_template, request, send_from_directory
 from pymongo.errors import DuplicateKeyError, OperationFailure, PyMongoError
 from pymongo.uri_parser import parse_uri
 from werkzeug.exceptions import HTTPException
@@ -208,6 +208,73 @@ def create_app(db=None, commission_percent=None, admin_key=None):
     @app.get("/app")  # where the installed phone app starts
     def home():
         return send_from_directory(STATIC, "index.html")
+
+    @app.get("/favicon.ico")
+    def favicon():
+        return send_from_directory(STATIC / "icons", "app-192.png", mimetype="image/png")
+
+    @app.get("/robots.txt")
+    def robots_txt():
+        base = (site or request.url_root).rstrip("/")
+        body = (
+            "User-agent: *\n"
+            "Allow: /\n"
+            "Disallow: /admin\n"
+            "Disallow: /api/\n"
+            "Disallow: /vendor/\n"
+            "Disallow: /quote/\n"
+            "Disallow: /review/\n"
+            "Disallow: /account\n"
+            f"Sitemap: {base}/sitemap.xml\n"
+        )
+        return Response(body, mimetype="text/plain")
+
+    @app.get("/sitemap.xml")
+    def sitemap_xml():
+        base = (site or request.url_root).rstrip("/")
+        pages = ["/", "/app", "/contact", "/privacy", "/credits"]
+        urls = "".join(f"<url><loc>{base}{path}</loc></url>" for path in pages)
+        xml = ('<?xml version="1.0" encoding="UTF-8"?>'
+               '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">'
+               f"{urls}</urlset>")
+        return Response(xml, mimetype="application/xml")
+
+    @app.get("/services")
+    @app.get("/vendors")
+    def go_services():
+        return redirect("/app#/services", code=302)
+
+    @app.get("/services/<category>")
+    def go_service_category(category):
+        if not re.fullmatch(r"[a-z0-9-]+", category):
+            abort(404, "not found")
+        return redirect(f"/app#/services/{category}", code=302)
+
+    @app.get("/packages")
+    def go_packages():
+        return redirect("/app#packages", code=302)
+
+    @app.get("/package/<key>")
+    def go_package_detail(key):
+        if not re.fullmatch(r"[a-z0-9-]+", key):
+            abort(404, "not found")
+        return redirect(f"/app#/package/{key}", code=302)
+
+    @app.get("/bundle")
+    def go_bundle():
+        return redirect("/app#/bundle", code=302)
+
+    @app.get("/join")
+    def go_join():
+        return redirect("/app#/join", code=302)
+
+    @app.get("/my-booking")
+    def go_my_booking():
+        return redirect("/app#/my-booking", code=302)
+
+    @app.get("/tips")
+    def go_tips():
+        return redirect("/app#/tips", code=302)
 
     @app.get("/sw.js")
     def service_worker():
